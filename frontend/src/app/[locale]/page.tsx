@@ -1,17 +1,30 @@
-import { useTranslations } from "next-intl";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
-import { LocaleSwitcher } from "@/components/site/LocaleSwitcher";
+import { CoreCoursesSection } from "@/features/home/components/CoreCoursesSection";
+import { ExpertiseSection } from "@/features/home/components/ExpertiseSection";
+import { FaqSection } from "@/features/home/components/FaqSection";
+import { HeroSection } from "@/features/home/components/HeroSection";
+import { IntroSection } from "@/features/home/components/IntroSection";
+import { NextStepSection } from "@/features/home/components/NextStepSection";
+import { VoicesSection } from "@/features/home/components/VoicesSection";
 
-// Placeholder until T2.4 builds the Home page from the prototype.
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Home");
+  const tMeta = await getTranslations("Metadata");
+  return { title: `${tMeta("title")} | ${t("metaTitle")}` };
+}
+
 export default function HomePage() {
-  const t = useTranslations("HomePage");
-
   return (
-    <div className="container-site flex flex-1 flex-col justify-center gap-6 py-24">
-      <p className="eyebrow border-l border-foreground/30 pl-3">{t("eyebrow")}</p>
-      <h1 className="text-display">{t("title")}</h1>
-      <p className="text-lead text-muted-foreground">{t("comingSoon")}</p>
-      <LocaleSwitcher />
-    </div>
+    <>
+      <HeroSection />
+      <CoreCoursesSection />
+      <IntroSection />
+      <ExpertiseSection />
+      <VoicesSection />
+      <FaqSection />
+      <NextStepSection />
+    </>
   );
 }

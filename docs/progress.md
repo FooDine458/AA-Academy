@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-16 23:40 | T2.4 Home page | done (awaiting review)
+- Branch: feat/T2.4-home-page (based on feat/T1.2-site-layout; merge the earlier branches first)
+- Done: Home page from PDF pages 3 to 5 in `features/home/components/`: HeroSection (cream hero under the floating header, stats, dark card, featured course card), CoreCoursesSection (red band, 9 subjects linking to `/courses?category=<code>`, "We empower" audiences, curved edge), IntroSection (Who we are / What we do cards), ExpertiseSection (programs headline, Our Expertise poster and six items), VoicesSection (three testimonials), FaqSection (shadcn accordion, contact aside), NextStepSection. All text in `messages` under `Home` (en from the prototype; km is a first draft). Page metadata per locale. Placeholder `HomePage` messages removed.
+- Not done: PLAN lists featured courses, upcoming events and trainer highlights for Home; the prototype has none of these sections except one featured course, so I followed the prototype. Featured course and hero stats are static in `features/home/data.ts` until the Courses API is wired (T2.10/T3.8). No photos: the hero card and expertise poster use the prototype's dark gradients until real images arrive (T1.4).
+- Next step: confirm with the user whether Home also needs events and trainer sections; then T2.5 About pages (PDF pages 7 to 10) or T1.3 base components.
+- Files touched: frontend/src/features/home/**, src/app/[locale]/page.tsx, src/components/ui/accordion.tsx (shadcn), src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, build ✓ (/en and /km static), tests n/a. Checked at 1280 and 375 px in en and km; FAQ opens and closes; no console errors.
+- Blockers / questions: FAQ answers are written by me from facts in the prototype (language shown per course, certificate of completion, fees in USD); the Academy must approve them. Subject-to-category mapping (Cybersecurity to IT; Business Management, Digital Marketing and Financial Management to BUS; Tax Planning to TAX) needs sign-off.
+- Requests for backend: a way to mark a course or offering as featured for the Home hero (for example `GET /api/courses?featured=true`).
+
 ## 2026-12-16 23:00 | T1.2 Site layout | done (awaiting review)
 - Branch: feat/T1.2-site-layout (based on feat/T0.6-i18n; merge T0.3, T0.5, T0.6, then this)
 - Done: `SiteHeader` (floating white bar, wordmark logo, nav pill group with Training and About dropdowns via shadcn NavigationMenu, Membership, Contact, compact locale switch, red Login / Register), `MobileNav` (below lg: sheet with grouped links, locale switch, Login), `SiteFooter` (dark footer: logo, Contact us, address, phone, email, Follow us, copyright year via `"use cache"`). Skip-to-content link; `<main id="main-content">` now lives in `app/[locale]/layout.tsx`, so pages render a `<div>`, not `<main>`. Nav config in `components/site/nav-items.ts`; contact details in `lib/site-config.ts` (fake: 012-000-111, academy@example.com, placeholder address and social URLs). Resources menu (Certificates, News) hidden (D11). Khmer: eyebrow 0.875rem.

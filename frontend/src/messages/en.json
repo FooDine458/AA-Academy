@@ -7,11 +7,6 @@
     "label": "Language",
     "locale": "{locale, select, en {English} km {ខ្មែរ} other {Unknown}}"
   },
-  "HomePage": {
-    "eyebrow": "Professional development",
-    "title": "Grow your legal career with us.",
-    "comingSoon": "The new Academy website is being built."
-  },
   "Nav": {
     "mainNav": "Main navigation",
     "home": "Ann & Associates Academy, home",
@@ -43,5 +38,189 @@
     "facebook": "Ann & Associates Academy on Facebook",
     "linkedin": "Ann & Associates Academy on LinkedIn",
     "copyright": "© {year} All Rights Reserved by {name}"
+  },
+  "Home": {
+    "metaTitle": "Professional training in Cambodia",
+    "hero": {
+      "eyebrow": "Professional development",
+      "title": "Grow your legal career with us. <accent>Academy</accent>",
+      "lead": "Ann & Associates offers professional training and internship programs designed to develop the next generation of legal, tax, and business professionals in Cambodia.",
+      "exploreCourses": "Explore courses",
+      "applyNow": "Apply Now",
+      "stats": {
+        "courses": "Core courses",
+        "tracks": "Growth tracks",
+        "areas": "Capability areas"
+      },
+      "cardBadge": "Ann & Associates / Academy",
+      "cardEyebrow": "Knowledge into practice",
+      "cardTitle": "Your next chapter starts here.",
+      "cardLink": "Learn about the Academy",
+      "featuredEyebrow": "Explore a course"
+    },
+    "core": {
+      "eyebrow": "Practical skills for today’s opportunities",
+      "title": "Our Core Training Courses",
+      "empower": "We empower",
+      "items": {
+        "legal": {
+          "name": "Legal",
+          "tagline": "Compliance Made Simple"
+        },
+        "tax": {
+          "name": "Tax",
+          "tagline": "Plan Today, Save Tomorrow"
+        },
+        "it": {
+          "name": "IT",
+          "tagline": "Build Digital Capability"
+        },
+        "ai": {
+          "name": "AI",
+          "tagline": "Work Smarter with AI"
+        },
+        "cyber": {
+          "name": "Cybersecurity",
+          "tagline": "Stay Secure, Stay Ahead"
+        },
+        "business": {
+          "name": "Business Management",
+          "tagline": "Lead · Manage · Grow"
+        },
+        "marketing": {
+          "name": "Digital Marketing",
+          "tagline": "Reach · Engage · Convert"
+        },
+        "finance": {
+          "name": "Financial Management",
+          "tagline": "Master Your Money, Build Stability"
+        },
+        "taxPlanning": {
+          "name": "Tax Planning",
+          "tagline": "Minimise Risk, Maximise Growth"
+        }
+      },
+      "audiences": {
+        "smes": {
+          "name": "SMEs",
+          "tagline": "Small & Medium Enterprises"
+        },
+        "startups": {
+          "name": "Digital Startups",
+          "tagline": "Turn Ideas into Impact"
+        },
+        "owners": {
+          "name": "Business Owners",
+          "tagline": "Gain Skills, Drive Success"
+        }
+      }
+    },
+    "intro": {
+      "eyebrow": "Different ambitions. A shared starting point.",
+      "title": "Make room for what comes next.",
+      "readMore": "Read More",
+      "who": {
+        "label": "Who we are",
+        "title": "Who We Are",
+        "text": "ANN & Associates Academy helps businesses, teams, and professionals learn with clarity, upskill with confidence, and grow with integrity, accountability, and real-world relevance."
+      },
+      "what": {
+        "label": "What we do",
+        "title": "What We Do",
+        "text": "Practical, relevant learning built for today’s opportunities and tomorrow’s growth — covering legal, tax, digital, AI, cybersecurity, leadership, and business capability."
+      }
+    },
+    "programs": {
+      "eyebrow": "Our programs",
+      "title": "We focus on training & internship.",
+      "lead": "Specialized pathways for SMEs, marketers, entrepreneurs, students, and young professionals."
+    },
+    "expertise": {
+      "title": "Our Expertise",
+      "poster": "Build stability. Maximise growth. Create real impact.",
+      "readMore": "Read More",
+      "items": {
+        "consultancy": {
+          "title": "Business Consultancy",
+          "text": "Transforming businesses and people into success stories."
+        },
+        "training": {
+          "title": "Training and Development",
+          "text": "Growing your business by growing your people."
+        },
+        "coaching": {
+          "title": "Coaching and Mentoring",
+          "text": "Unlock potential and enable high performance business results."
+        },
+        "teamwork": {
+          "title": "Teamwork and Team-Building",
+          "text": "Leading, developing and empowering team success."
+        },
+        "web": {
+          "title": "Web-Based IT Solution",
+          "text": "Building credible brands online and e-commerce support."
+        },
+        "hr": {
+          "title": "HR Solution",
+          "text": "Sensible solutions to tough HR problems."
+        }
+      }
+    },
+    "voices": {
+      "eyebrow": "Participant voice",
+      "title": "Learning built for real work.",
+      "items": {
+        "sme": {
+          "quote": "The Academy helped us understand compliance in a practical way and connect it with real business decisions.",
+          "name": "SME Participant",
+          "role": "Business owner"
+        },
+        "young": {
+          "quote": "The sessions are clear, structured, and useful for daily work. I left with tools I can actually apply.",
+          "name": "Young Professional",
+          "role": "Training participant"
+        },
+        "corporate": {
+          "quote": "The program connected legal, tax, business, and professional skills into one understandable learning pathway.",
+          "name": "Corporate Team",
+          "role": "In-house learning group"
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Common questions.",
+      "items": {
+        "who": {
+          "q": "Who can apply to the programs?",
+          "a": "Our programs are open to SME owners and teams, professionals, students and young professionals. Each course page lists who it is designed for and any level requirements."
+        },
+        "language": {
+          "q": "Are the programs conducted in Khmer or English?",
+          "a": "Most programs are taught in Khmer, and some in English or both. The language is shown on every course page before you register."
+        },
+        "certificate": {
+          "q": "Will I receive a certificate?",
+          "a": "Participants who complete a program receive a certificate of completion. The course page shows whether a certificate is available."
+        },
+        "cost": {
+          "q": "How much does it cost?",
+          "a": "Fees depend on the program and are shown in USD on each course page. Contact the Academy for group or company training."
+        }
+      },
+      "asideTitle": "Still have questions?",
+      "asideText": "Our team is happy to help. Reach out directly and we'll get back to you within one business day.",
+      "emailLabel": "Academy contact",
+      "phoneLabel": "Call academy",
+      "visitLabel": "Visit us",
+      "contactButton": "Academy Contact"
+    },
+    "nextStep": {
+      "eyebrow": "Your next step",
+      "title": "Ready to grow with us?",
+      "text": "Apply for our next training intake and take the first step toward building a stronger legal foundation for your career or business.",
+      "linkEyebrow": "Explore",
+      "linkTitle": "Talk to the academy"
+    }
   }
 }
