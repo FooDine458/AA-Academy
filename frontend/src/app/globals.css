@@ -197,3 +197,6 @@
   letter-spacing: normal;
   line-height: 1.35;
 }
+:lang(km) .eyebrow {
+  font-size: 0.875rem;
+}

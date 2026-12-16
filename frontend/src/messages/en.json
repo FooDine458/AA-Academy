@@ -11,5 +11,37 @@
     "eyebrow": "Professional development",
     "title": "Grow your legal career with us.",
     "comingSoon": "The new Academy website is being built."
+  },
+  "Nav": {
+    "mainNav": "Main navigation",
+    "home": "Ann & Associates Academy, home",
+    "skipToContent": "Skip to content",
+    "training": "Training",
+    "allCourses": "All courses",
+    "shortCourses": "Short courses",
+    "longCourses": "Long-term courses",
+    "onlineLearning": "Online learning",
+    "events": "Events",
+    "about": "About",
+    "whoWeAre": "Who we are",
+    "whatWeDo": "What we do",
+    "trainers": "Our trainers",
+    "membership": "Membership",
+    "contact": "Contact",
+    "login": "Login / Register",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menuTitle": "Menu"
+  },
+  "Footer": {
+    "contactUs": "Contact us",
+    "followUs": "Follow us",
+    "address": "No. 12, Street 000, Sangkat Example, Khan Example, Phnom Penh, Cambodia",
+    "academyName": "Ann & Associates Academy",
+    "phone": "Phone",
+    "email": "Email",
+    "facebook": "Ann & Associates Academy on Facebook",
+    "linkedin": "Ann & Associates Academy on LinkedIn",
+    "copyright": "© {year} All Rights Reserved by {name}"
   }
 }

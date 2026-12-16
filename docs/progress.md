@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-16 23:00 | T1.2 Site layout | done (awaiting review)
+- Branch: feat/T1.2-site-layout (based on feat/T0.6-i18n; merge T0.3, T0.5, T0.6, then this)
+- Done: `SiteHeader` (floating white bar, wordmark logo, nav pill group with Training and About dropdowns via shadcn NavigationMenu, Membership, Contact, compact locale switch, red Login / Register), `MobileNav` (below lg: sheet with grouped links, locale switch, Login), `SiteFooter` (dark footer: logo, Contact us, address, phone, email, Follow us, copyright year via `"use cache"`). Skip-to-content link; `<main id="main-content">` now lives in `app/[locale]/layout.tsx`, so pages render a `<div>`, not `<main>`. Nav config in `components/site/nav-items.ts`; contact details in `lib/site-config.ts` (fake: 012-000-111, academy@example.com, placeholder address and social URLs). Resources menu (Certificates, News) hidden (D11). Khmer: eyebrow 0.875rem.
+- Routes the nav links to (pages not built yet, so they 404 for now): `/courses` (+ `?duration=short|long`, `?mode=online_live`), `/events`, `/about`, `/about/what-we-do`, `/trainers`, `/membership`, `/contact`, `/login`. T1.1 should confirm these in `docs/sitemap.md`.
+- Not done: official logo file (text wordmark for now, T1.4 content request).
+- Next step: T1.3 base components (`/dev/components`), or T2.4 Home page from PDF pages 3 to 5.
+- Files touched: frontend/src/components/site/{SiteHeader,SiteFooter,MainNav,MobileNav,Logo,LocaleSwitcher,SocialIcons}.tsx, nav-items.ts; src/components/ui/{navigation-menu,sheet}.tsx (shadcn); src/lib/site-config.ts; src/app/[locale]/{layout,page}.tsx; src/app/globals.css; src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, build ✓, tests n/a. Checked in Chrome at 1280, 768 and 375 px (en and km), Training dropdown open, mobile menu open with focus on Close; no console errors.
+- Blockers / questions: "Online learning" links to live webinars (`online_live`, D3); video learning is out of Phase 1 scope.
+- Requests for backend: none.
+
 ## 2026-12-16 22:30 | T0.6 i18n | done (awaiting review)
 - Branch: feat/T0.6-i18n (based on feat/T0.5-design-system; merge T0.3, then T0.5, then this)
 - Done: next-intl 4.17 with locale routing `/en` and `/km` (D7). `src/i18n/{routing,navigation,request}.ts`, `src/proxy.ts` (Next 16 renamed middleware to proxy), plugin in `next.config.ts`, locale read through `next/root-params`, so `/en` and `/km` are statically prerendered. `localeDetection: false`: everyone lands on `/en`; Khmer is chosen with the switcher. `messages/en.json` and `km.json` (Khmer strings are a first draft; need a native speaker check), typed keys via `src/global.d.ts`. `LocaleSwitcher` in `components/site` (reused by the header in T1.2). Root layout moved to `app/[locale]/layout.tsx`; `/dev/*` (and later `/admin`) have their own English-only root layout and are skipped by the proxy. Fonts shared from `app/fonts.ts`. Khmer typography override (no negative tracking, taller lines).

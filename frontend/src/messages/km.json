@@ -11,5 +11,37 @@
     "eyebrow": "ការអភិវឌ្ឍវិជ្ជាជីវៈ",
     "title": "ពង្រីកអាជីពផ្នែកច្បាប់របស់អ្នកជាមួយយើង។",
     "comingSoon": "គេហទំព័របណ្ឌិត្យសភាថ្មីកំពុងត្រូវបានរៀបចំ។"
+  },
+  "Nav": {
+    "mainNav": "ការរុករកមេ",
+    "home": "Ann & Associates Academy ទំព័រដើម",
+    "skipToContent": "រំលងទៅមាតិកា",
+    "training": "វគ្គបណ្តុះបណ្តាល",
+    "allCourses": "វគ្គសិក្សាទាំងអស់",
+    "shortCourses": "វគ្គសិក្សាខ្លី",
+    "longCourses": "វគ្គសិក្សារយៈពេលវែង",
+    "onlineLearning": "ការសិក្សាតាមអនឡាញ",
+    "events": "ព្រឹត្តិការណ៍",
+    "about": "អំពីយើង",
+    "whoWeAre": "យើងជានរណា",
+    "whatWeDo": "អ្វីដែលយើងធ្វើ",
+    "trainers": "គ្រូបណ្តុះបណ្តាលរបស់យើង",
+    "membership": "សមាជិកភាព",
+    "contact": "ទំនាក់ទំនង",
+    "login": "ចូល / ចុះឈ្មោះ",
+    "openMenu": "បើកម៉ឺនុយ",
+    "closeMenu": "បិទម៉ឺនុយ",
+    "menuTitle": "ម៉ឺនុយ"
+  },
+  "Footer": {
+    "contactUs": "ទាក់ទងមកយើង",
+    "followUs": "តាមដានយើង",
+    "address": "No. 12, Street 000, Sangkat Example, Khan Example, Phnom Penh, Cambodia",
+    "academyName": "Ann & Associates Academy",
+    "phone": "ទូរស័ព្ទ",
+    "email": "អ៊ីមែល",
+    "facebook": "Ann & Associates Academy នៅលើ Facebook",
+    "linkedin": "Ann & Associates Academy នៅលើ LinkedIn",
+    "copyright": "© {year} រក្សាសិទ្ធិគ្រប់យ៉ាងដោយ {name}"
   }
 }
