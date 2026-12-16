@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-16 23:10 | T2.6 Trainers directory and profile | done (awaiting review)
+- Branch: feat/T2.6-trainers (based on feat/T2.5-about-pages)
+- Done: `/trainers` from PDF page 11 (dark red hero, breadcrumbs, card grid: photo placeholder, name, headline, Role, Expertise, View profile) and `/trainers/[id]` (no design in the prototype; cream hero like About with breadcrumbs, photo, category, name, headline, role, Trainer ID and category, then About, Credentials, Courses with this trainer or an empty state linking to the category catalog, back link). Profiles prerendered per trainer and locale. Components in `features/trainers/components/`; messages `Trainers` (en; km is a draft).
+- Data: fake trainers from CLAUDE.md in `features/trainers/data.ts` until T2.1. The prototype's real trainer names were not used.
+- Not done: loading and error states (data is static; add with the API in T2.1). Unknown trainer IDs render the localized not-found page with `noindex` but HTTP 200 (cacheComponents streams the shell first; a real 404 needs a proxy check, documented by Next.js).
+- Next step: review, then push the stacked branches in order and open PRs (user said no pushing yet).
+- Files touched: frontend/src/features/trainers/**, src/app/[locale]/(public)/trainers/**, src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, tests ✓, build ✓. Checked at 1280 (en, km) and 375 (km directory and profile): no overflow, no console errors, one h1 per page.
+- Blockers / questions: none.
+- Requests for backend: T2.1 trainers API, proposed public fields (no email or phone): `GET /api/trainers` -> `[{ id, name, category, headline, role, expertise, photoUrl }]`; `GET /api/trainers/:id` -> same plus `bio`, `credentials: string[]`, `courses: [{ code, title }]` (published courses only). Please add to `docs/api-contract.md` (T0.10).
+
 ## 2026-12-16 22:25 | Review fixes on the stacked branches | done (not pushed)
 - Branch: feat/T2.5-about-pages (one commit on top; covers code from T1.2, T2.4 and T2.5)
 - Done: `/ponytail-review` of the whole stack plus four parallel reviewers (React/Next, accessibility, Tailwind tokens and messages, browser). Fixed:

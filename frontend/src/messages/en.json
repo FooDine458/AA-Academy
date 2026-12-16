@@ -333,5 +333,29 @@
       },
       "nextText": "We focus on learning that is useful, credible, and ready to be applied beyond the classroom."
     }
+  },
+  "Trainers": {
+    "metaTitle": "Our trainers",
+    "crumb": "Our trainers",
+    "eyebrow": "Academy learning team",
+    "title": "Our trainers, coaches, and consultants",
+    "lead": "Meet the professionals who guide Academy learning through practical instruction, coaching, mentoring, and advisory experience.",
+    "listLabel": "Trainers",
+    "role": "Role",
+    "expertise": "Expertise",
+    "viewProfile": "View profile",
+    "viewProfileOf": "View profile of {name}",
+    "photo": "Photo of {name}",
+    "empty": "No trainers to show yet. Please check back soon.",
+    "profile": {
+      "about": "About",
+      "credentials": "Credentials",
+      "courses": "Courses with this trainer",
+      "noCourses": "No upcoming courses with this trainer yet.",
+      "browseCourses": "Browse all courses",
+      "trainerId": "Trainer ID",
+      "category": "Category",
+      "allTrainers": "All trainers"
+    }
   }
 }
