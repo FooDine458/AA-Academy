@@ -7,8 +7,8 @@ Current scope: **Phase 1** (public website, course catalog, guest and account en
 ## Repository layout
 
 ```
-frontend/        Next.js app (added in T0.3)
-backend/         NestJS API (added in T0.4)
+frontend/        Next.js app (folder tree ready, app scaffolded in T0.3; see frontend/README.md)
+backend/         NestJS API (placeholder, scaffolded in T0.4)
 docs/
   api-contract.md   source of truth for every endpoint
   decisions/        one file per decision, dated
