@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-16 23:40 | T2.7 Events list and detail | done (awaiting review)
+- Branch: feat/T2.7-events (based on feat/T2.6-trainers)
+- Done: `/events` (PageHero, Upcoming events soonest first, Past events most recent first, empty state with a link to courses) and `/events/[slug]` (cream hero with date block, category and type, past badge; About this event; info card with date, time, venue, type, category; "No registration needed" note and link to Contact, per D12). No events design exists in the prototype; styled like the About and webinar pages. Upcoming/past split in `features/events/split.ts` (tested), computed in a `"use cache"` function with `cacheLife("hours")` because cacheComponents forbids reading the clock during render. next-intl `timeZone: "Asia/Phnom_Penh"` in `i18n/request.ts`. Messages `Events` (km draft).
+- Data: 3 fake events with fake venues in `features/events/data.ts` until T2.2.
+- Not done: loading and error states (static data; add with the API in T2.10). Unknown slugs show the localized not-found page with HTTP 200 + noindex (same as trainers).
+- Next step: T2.8 Contact (PDF pages 18 to 19). User approved react-hook-form, zod, @hookform/resolvers and msw (MSW mock for `POST /api/inquiries` until T2.3 is ready).
+- Files touched: frontend/src/features/events/**, src/app/[locale]/(public)/events/**, src/i18n/request.ts, src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, tests ✓ (7), build ✓. Checked at 1280 (en list, km detail) and 375 (km list and detail): no overflow, no console errors, one h1.
+- Blockers / questions: none.
+- Requests for backend: T2.2 events API, proposed fields: `GET /api/events` -> `[{ slug, title, category, type, startsAt, endsAt, venue, summary, imageUrl }]` (ISO 8601 with offset; upcoming first, plus `?when=past`); `GET /api/events/:slug` -> same plus `description: string[]` (or rich text). Please add to `docs/api-contract.md`.
+
 ## 2026-12-16 23:10 | T2.6 Trainers directory and profile | done (awaiting review)
 - Branch: feat/T2.6-trainers (based on feat/T2.5-about-pages)
 - Done: `/trainers` from PDF page 11 (dark red hero, breadcrumbs, card grid: photo placeholder, name, headline, Role, Expertise, View profile) and `/trainers/[id]` (no design in the prototype; cream hero like About with breadcrumbs, photo, category, name, headline, role, Trainer ID and category, then About, Credentials, Courses with this trainer or an empty state linking to the category catalog, back link). Profiles prerendered per trainer and locale. Components in `features/trainers/components/`; messages `Trainers` (en; km is a draft).

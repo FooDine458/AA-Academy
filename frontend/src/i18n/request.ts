@@ -17,6 +17,8 @@ export default getRequestConfig(async ({ locale }) => {
 
   return {
     locale,
+    // Event and course times are Cambodia time; fixes server/client formatting to the same zone.
+    timeZone: "Asia/Phnom_Penh",
     messages: (await import(`../messages/${locale}.json`)).default,
   };
 });

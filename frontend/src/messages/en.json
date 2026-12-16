@@ -357,5 +357,27 @@
       "category": "Category",
       "allTrainers": "All trainers"
     }
+  },
+  "Events": {
+    "metaTitle": "Events",
+    "crumb": "Events",
+    "eyebrow": "Academy events",
+    "title": "Events and seminars",
+    "lead": "Open seminars, talks and roundtables where you can learn from our trainers and meet other professionals.",
+    "upcoming": "Upcoming events",
+    "past": "Past events",
+    "noUpcoming": "No upcoming events right now. Check back soon or browse our courses.",
+    "browseCourses": "Browse courses",
+    "when": "Date and time",
+    "where": "Venue",
+    "type": "Type",
+    "category": "Category",
+    "viewDetails": "View details",
+    "pastBadge": "Past event",
+    "noSignup": "No registration needed. For group visits or questions, contact us.",
+    "askQuestion": "Ask about this event",
+    "allEvents": "All events",
+    "about": "About this event",
+    "tagline": "Open to professionals and teams"
   }
 }
