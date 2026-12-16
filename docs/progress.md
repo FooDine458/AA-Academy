@@ -2,6 +2,11 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 00:30 | Session end | handoff
+- Branches (stacked, merge in this order; none pushed): feat/T0.3-scaffold-frontend, feat/T0.5-design-system, feat/T0.6-i18n, feat/T1.2-site-layout, feat/T2.4-home-page, feat/T2.5-about-pages.
+- Next step: in the new session (ponytail plugin now enabled), run `/ponytail-review` on `feat/T2.5-about-pages` against `main`, fix findings, then push the branches and open PRs. After that: T2.6 Trainers (PDF pages 11 to 12).
+- Dev server stopped. Design PDF pages rendered to PNG with a PDFKit Swift script (poppler not installed); browser checks used a Chrome DevTools script (no Playwright installed yet).
+
 ## 2026-12-17 00:20 | T2.5 About pages | done (awaiting review)
 - Branch: feat/T2.5-about-pages (based on feat/T2.4-home-page)
 - Done: `/about` (Who we are, PDF pages 7 to 8) and `/about/what-we-do` (What we do, PDF pages 9 to 10). New shared site components: `PageHero` (breadcrumb, huge title with red dot, lead, action, tagline row), `Breadcrumbs`, `SplitIntro`, `NumberedList`, `ArrowLink` (hash links render a plain `<a>`), `NextStep` (Home's next-step section now uses it). Page sections in `features/about/components/`. New type token `text-mega`. Messages: `About`, `Breadcrumbs`, `NextStep` (en from the prototype, km draft). Home "Our Expertise" heading got `id="expertise"` for the "Explore our expertise" link. PLAN: added T2.4b (Home events and trainer highlights, later) on the T2.4 branch.
