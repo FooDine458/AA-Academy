@@ -91,6 +91,10 @@
   --text-display--line-height: 0.98;
   --text-display--letter-spacing: -0.045em;
   --text-display--font-weight: 800;
+  --text-mega: clamp(3.25rem, 1rem + 6.6vw, 6.75rem);
+  --text-mega--line-height: 0.95;
+  --text-mega--letter-spacing: -0.05em;
+  --text-mega--font-weight: 800;
   --text-title: clamp(2.25rem, 1.65rem + 2.5vw, 3.25rem);
   --text-title--line-height: 1.02;
   --text-title--letter-spacing: -0.035em;
@@ -193,7 +197,7 @@
 :lang(km) {
   line-height: 1.8;
 }
-:lang(km) :is(h1, h2, h3, h4, .text-display, .text-title, .text-subtitle, .eyebrow) {
+:lang(km) :is(h1, h2, h3, h4, .text-mega, .text-display, .text-title, .text-subtitle, .eyebrow) {
   letter-spacing: normal;
   line-height: 1.35;
 }

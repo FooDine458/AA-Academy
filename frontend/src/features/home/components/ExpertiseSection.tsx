@@ -14,7 +14,9 @@ export function ExpertiseSection() {
       <h2 className="mt-3 text-title uppercase">{t("programs.title")}</h2>
       <p className="mt-4 text-muted-foreground">{t("programs.lead")}</p>
 
-      <h2 className="mt-20 text-title">{t("expertise.title")}</h2>
+      <h2 id="expertise" className="mt-20 scroll-mt-28 text-title">
+        {t("expertise.title")}
+      </h2>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-10">
         <div className="flex min-h-80 items-end rounded-2xl bg-linear-to-b from-[#303a3f] to-[#121614] p-7 lg:min-h-0">

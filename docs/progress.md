@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 00:20 | T2.5 About pages | done (awaiting review)
+- Branch: feat/T2.5-about-pages (based on feat/T2.4-home-page)
+- Done: `/about` (Who we are, PDF pages 7 to 8) and `/about/what-we-do` (What we do, PDF pages 9 to 10). New shared site components: `PageHero` (breadcrumb, huge title with red dot, lead, action, tagline row), `Breadcrumbs`, `SplitIntro`, `NumberedList`, `ArrowLink` (hash links render a plain `<a>`), `NextStep` (Home's next-step section now uses it). Page sections in `features/about/components/`. New type token `text-mega`. Messages: `About`, `Breadcrumbs`, `NextStep` (en from the prototype, km draft). Home "Our Expertise" heading got `id="expertise"` for the "Explore our expertise" link. PLAN: added T2.4b (Home events and trainer highlights, later) on the T2.4 branch.
+- Not done: PLAN's T2.5 line lists mission, vision, partners and achievements; the prototype has purpose and principles but no partners or achievements section. Followed the prototype, as for Home; add with T1.4 content if the Academy wants them. Photos are dark placeholders (T1.4).
+- Next step: T2.6 Trainers directory and profile (PDF pages 11 to 12) with the fake trainers from CLAUDE.md, or push the branches for review.
+- Files touched: frontend/src/components/site/{PageHero,Breadcrumbs,SplitIntro,NumberedList,ArrowLink,NextStep}.tsx; src/features/about/**; src/features/home/components/{NextStepSection,ExpertiseSection}.tsx; src/app/[locale]/(public)/about/**; src/app/globals.css; src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, build ✓, tests n/a. Checked at 1280, 1024 and 375 px, en and km; in-page anchor works; no console errors.
+- Blockers / questions: none.
+- Requests for backend: none.
+
 ## 2026-12-16 23:40 | T2.4 Home page | done (awaiting review)
 - Branch: feat/T2.4-home-page (based on feat/T1.2-site-layout; merge the earlier branches first)
 - Done: Home page from PDF pages 3 to 5 in `features/home/components/`: HeroSection (cream hero under the floating header, stats, dark card, featured course card), CoreCoursesSection (red band, 9 subjects linking to `/courses?category=<code>`, "We empower" audiences, curved edge), IntroSection (Who we are / What we do cards), ExpertiseSection (programs headline, Our Expertise poster and six items), VoicesSection (three testimonials), FaqSection (shadcn accordion, contact aside), NextStepSection. All text in `messages` under `Home` (en from the prototype; km is a first draft). Page metadata per locale. Placeholder `HomePage` messages removed.

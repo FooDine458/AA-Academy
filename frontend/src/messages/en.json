@@ -222,5 +222,110 @@
       "linkEyebrow": "Explore",
       "linkTitle": "Talk to the academy"
     }
+  },
+  "Breadcrumbs": {
+    "label": "Breadcrumb",
+    "home": "Academy"
+  },
+  "NextStep": {
+    "eyebrow": "Your next step",
+    "title": "Let's put learning into practice.",
+    "explore": "Explore",
+    "exploreTraining": "Explore training",
+    "letsTalk": "Let's talk",
+    "discussTeam": "Discuss training for your team"
+  },
+  "About": {
+    "who": {
+      "metaTitle": "Who we are",
+      "crumb": "Who we are",
+      "eyebrow": "About Ann & Associates Academy",
+      "title": "Who we are",
+      "lead": "A professional learning platform built to strengthen practical capability, leadership confidence, and responsible business practice in Cambodia.",
+      "action": "Meet the academy",
+      "tagline": "People. Practice. Progress.",
+      "academy": {
+        "eyebrow": "Our academy",
+        "title": "Built around people. Grounded in practice.",
+        "text": "ANN & Associates Academy is the training and professional development arm of ANN & Associates. We connect legal, tax, business, compliance, and workplace experience into practical learning programs for individuals, teams, and organizations.",
+        "action": "Discover what we do"
+      },
+      "purpose": {
+        "eyebrow": "Our purpose",
+        "text": "Our purpose is simple: help people learn with clarity, apply knowledge with confidence, and grow with integrity."
+      },
+      "principles": {
+        "eyebrow": "What matters to us",
+        "title": "The principles behind the learning.",
+        "people": {
+          "title": "People focused",
+          "text": "We design learning experiences that help participants build confidence, judgment, and practical readiness."
+        },
+        "industry": {
+          "title": "Industry connected",
+          "text": "Our Academy reflects the needs of businesses, institutions, and professionals operating in Cambodia."
+        },
+        "growth": {
+          "title": "Growth oriented",
+          "text": "Every program is created to support measurable professional and organizational progress."
+        }
+      },
+      "way": {
+        "eyebrow": "The way we work",
+        "title": "Real experience. Useful knowledge.",
+        "action": "Explore our expertise",
+        "items": {
+          "one": "Practice-led learning shaped by real advisory and organizational experience.",
+          "two": "Programs designed for professionals, entrepreneurs, students, and emerging leaders.",
+          "three": "A trusted bridge between technical knowledge, workplace execution, and long-term growth."
+        }
+      },
+      "nextText": "Our purpose is simple: help people learn with clarity, apply knowledge with confidence, and grow with integrity."
+    },
+    "what": {
+      "metaTitle": "What we do",
+      "crumb": "What we do",
+      "eyebrow": "Academy programs & services",
+      "title": "What we do",
+      "lead": "We deliver practical training, workshops, events, and advisory learning experiences that turn knowledge into workplace capability.",
+      "action": "Find your next step",
+      "tagline": "Learning for real work.",
+      "beyond": {
+        "eyebrow": "Beyond the classroom",
+        "title": "Knowledge you can put to work.",
+        "text": "The Academy supports learners and organizations through structured training programs, short courses, workshops, professional events, coaching, and tailored development initiatives. Our approach is practical, clear, and designed for immediate application."
+      },
+      "help": {
+        "eyebrow": "How we can help",
+        "title": "A way forward for every ambition.",
+        "training": {
+          "title": "Training programs",
+          "text": "Structured courses and modules built around relevant professional and business needs.",
+          "action": "Explore courses"
+        },
+        "events": {
+          "title": "Workshops & events",
+          "text": "Interactive sessions that help participants understand, discuss, and apply key concepts.",
+          "action": "Explore events"
+        },
+        "organization": {
+          "title": "Organization support",
+          "text": "Tailored development activities for teams, leaders, and growing businesses.",
+          "action": "Talk to our team"
+        }
+      },
+      "approach": {
+        "eyebrow": "Our approach",
+        "title": "Practical from the start.",
+        "caption": "Learn. Apply. Grow.",
+        "action": "Get to know the academy",
+        "items": {
+          "one": "Training programs for legal, tax, compliance, business, leadership, and professional skills.",
+          "two": "Workshops and seminars that translate complex topics into practical actions.",
+          "three": "Customized learning support for organizations developing teams and internal capability."
+        }
+      },
+      "nextText": "We focus on learning that is useful, credible, and ready to be applied beyond the classroom."
+    }
   }
 }
