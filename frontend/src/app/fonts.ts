@@ -1,6 +1,4 @@
-import type { Metadata } from "next";
 import { Google_Sans_Code, Google_Sans_Flex, Kantumruy_Pro } from "next/font/google";
-import "./globals.css";
 
 const googleSansFlex = Google_Sans_Flex({
   variable: "--font-google-sans-flex",
@@ -21,18 +19,5 @@ const googleSansCode = Google_Sans_Code({
   adjustFontFallback: false,
 });
 
-export const metadata: Metadata = {
-  title: "Ann & Associates Academy",
-  description: "Professional training for legal, tax, business and technology careers in Cambodia.",
-};
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
-  return (
-    <html
-      lang="en"
-      className={`${googleSansFlex.variable} ${kantumruyPro.variable} ${googleSansCode.variable} h-full`}
-    >
-      <body className="flex min-h-full flex-col">{children}</body>
-    </html>
-  );
-}
+// Shared by every root layout ([locale], dev, and admin later).
+export const fontVariables = `${googleSansFlex.variable} ${kantumruyPro.variable} ${googleSansCode.variable}`;

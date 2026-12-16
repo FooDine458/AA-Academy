@@ -1,0 +1,15 @@
+{
+  "Metadata": {
+    "title": "Ann & Associates Academy",
+    "description": "Professional training for legal, tax, business and technology careers in Cambodia."
+  },
+  "LocaleSwitcher": {
+    "label": "Language",
+    "locale": "{locale, select, en {English} km {ខ្មែរ} other {Unknown}}"
+  },
+  "HomePage": {
+    "eyebrow": "Professional development",
+    "title": "Grow your legal career with us.",
+    "comingSoon": "The new Academy website is being built."
+  }
+}
