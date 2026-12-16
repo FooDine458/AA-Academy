@@ -379,5 +379,79 @@
     "allEvents": "All events",
     "about": "About this event",
     "tagline": "Open to professionals and teams"
+  },
+  "Contact": {
+    "metaTitle": "Contact us",
+    "hero": {
+      "eyebrow": "We are here to help",
+      "title": "Get in touch",
+      "lead": "Have a question about a course, an event or training for your team? Reach out through any of the channels below.",
+      "support": "Multi-division support",
+      "hours": "8:00 AM - 5:30 PM",
+      "location": "Phnom Penh, Cambodia"
+    },
+    "directory": {
+      "title": "Contact directory",
+      "lead": "Choose the division that best matches your request. Each contact opens directly by phone, email or map.",
+      "contactInfo": "Contact information",
+      "phone": "Phone number",
+      "email": "Email",
+      "location": "Location",
+      "openLocation": "Open in maps",
+      "divisions": {
+        "lawFirm": "ANN & Associates Law Firm",
+        "company": "ANN & Associates Co., Ltd",
+        "academy": "ANN & Associates Academy"
+      }
+    },
+    "hours": {
+      "label": "Opening hours",
+      "weekdays": "Monday - Friday",
+      "weekdayHours": "8:00 AM - 5:30 PM",
+      "weekend": "Saturday, Sunday and public holidays",
+      "closed": "Closed"
+    },
+    "location": {
+      "eyebrow": "Find us",
+      "title": "Our location",
+      "openMap": "Open office map",
+      "mapPlaceholder": "Office map (coming soon)"
+    },
+    "form": {
+      "eyebrow": "Send a message",
+      "title": "Ask us anything",
+      "lead": "Fill in the form and our team will reply by email within two working days.",
+      "requiredNote": "Fields marked * are required.",
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "phoneHint": "Optional. For example 012 000 111.",
+      "topic": "Topic",
+      "topicPlaceholder": "Choose a topic",
+      "topics": {
+        "training": "Courses and training",
+        "events": "Events",
+        "membership": "Membership",
+        "corporate": "Training for my organization",
+        "other": "Something else"
+      },
+      "message": "Message",
+      "submit": "Send message",
+      "submitting": "Sending...",
+      "successTitle": "Thank you. Your message has been sent.",
+      "successText": "We will reply to {email} within two working days.",
+      "sendAnother": "Send another message",
+      "errorTitle": "We could not send your message.",
+      "errorText": "Please try again, or contact us by phone or email.",
+      "errors": {
+        "nameRequired": "Please enter your name.",
+        "nameTooLong": "Name is too long (100 characters at most).",
+        "emailInvalid": "Please enter a valid email address.",
+        "phoneInvalid": "Please enter a valid phone number (digits, spaces, + or -).",
+        "topicRequired": "Please choose a topic.",
+        "messageTooShort": "Please write at least 10 characters.",
+        "messageTooLong": "Message is too long (2,000 characters at most)."
+      }
+    }
   }
 }

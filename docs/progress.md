@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 00:20 | T2.8 Contact page | done (awaiting review)
+- Branch: feat/T2.8-contact (based on feat/T2.7-events)
+- Done: `/contact` from PDF pages 18 to 19: dark hero with chips, contact directory (Law Firm, Co., Ltd, Academy; fake phones `012-000-2xx`, `@example.com` emails, map link to a generic Phnom Penh search), opening hours, location card with a map placeholder. Plus the inquiry form from PLAN (not in the prototype): react-hook-form + Zod (`features/contact/schema.ts`, tested), field errors with `aria-invalid`/`aria-describedby`, focus on the first invalid field, form-level error (`role="alert"`), success panel that takes focus. `lib/api/client.ts` (`apiFetch`, `ApiError`, `submitInquiry`; relative `/api`, hand-written types until `pnpm api:types`). MSW 3 mock of `POST /api/inquiries` (`src/mocks/`, `public/mockServiceWorker.js`), on only when `NEXT_PUBLIC_API_MOCKING=enabled` (added to `.env.example`); `x@fail.example.com` returns 500 to show the error state.
+- New dependencies (approved by user): react-hook-form, zod, @hookform/resolvers (form validation, named in CLAUDE.md stack); msw (dev, mocks until the endpoint is ready).
+- Not done: real map embed (placeholder until T1.4 content); TanStack Query not used (one mutation; plain async submit is enough, add when client fetching grows). Without mocking and without a backend proxy, the form shows the form-level error (no `/api` route yet).
+- Next step: T2.9 Membership info page.
+- Files touched: frontend/src/features/contact/**, src/app/[locale]/(public)/contact/page.tsx, src/lib/api/client.ts, src/mocks/**, public/mockServiceWorker.js, src/messages/{en,km}.json, package.json, pnpm-lock.yaml, .prettierignore, eslint.config.mjs, ../.env.example
+- Checks: lint ✓, typecheck ✓, tests ✓ (10), build ✓ (with and without mocking), prettier ✓. Browser (375, en and km): empty submit shows 4 field errors and focuses Name; bad phone error; mock 500 shows the alert; success panel takes focus; no overflow; one h1. 1280 en screenshot matches the prototype layout.
+- Blockers / questions: none.
+- Requests for backend: T2.3 `POST /api/inquiries` body `{ name, email, phone?, topic: "training"|"events"|"membership"|"corporate"|"other", message, locale: "en"|"km" }`; 201 `{ id }`; 400 `{ errors: { [field]: code } }` with codes nameRequired, nameTooLong, emailInvalid, phoneInvalid, topicRequired, messageTooShort, messageTooLong (the form shows its own text for each code); 429 when rate limited. Same rules as `frontend/src/features/contact/schema.ts`. Also a Next.js rewrite or Caddy route from `/api/*` to the backend (`API_PROXY_TARGET`).
+
 ## 2026-12-16 23:40 | T2.7 Events list and detail | done (awaiting review)
 - Branch: feat/T2.7-events (based on feat/T2.6-trainers)
 - Done: `/events` (PageHero, Upcoming events soonest first, Past events most recent first, empty state with a link to courses) and `/events/[slug]` (cream hero with date block, category and type, past badge; About this event; info card with date, time, venue, type, category; "No registration needed" note and link to Contact, per D12). No events design exists in the prototype; styled like the About and webinar pages. Upcoming/past split in `features/events/split.ts` (tested), computed in a `"use cache"` function with `cacheLife("hours")` because cacheComponents forbids reading the clock during render. next-intl `timeZone: "Asia/Phnom_Penh"` in `i18n/request.ts`. Messages `Events` (km draft).
