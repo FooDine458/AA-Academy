@@ -13,7 +13,8 @@ Newest entry first. Use the handoff template in `AGENT.md`.
   - Proxy matcher only skips exact `api`, `admin`, `dev` segments (a future `/development` page would have skipped locale routing).
   - Vitest 5 added (`pnpm test`), first test `nav-items.test.ts`.
 - Not done: the footer/header wordmark keeps its red (logotypes are exempt from contrast). Prototype red for active nav text is now deep red; confirm with design.
-- Next step: read the browser reviewer's findings if any arrive late, then push the branches in order and open PRs (user said: no pushing yet).
+- Browser check (6 pages, 375/768/1280, en and km): no console errors, no overflow, no clipped Khmer text, menus and FAQ keyboard-usable, locale switch and anchors correct. Only quirk: ArrowDown on a closed desktop dropdown moves to the next item (Radix default; Enter/Space open it).
+- Next step: when the user allows, push the six branches in order (T0.3, T0.5, T0.6, T1.2, T2.4, T2.5) and open one PR each; then T2.6 Trainers (PDF pages 11 to 12).
 - Files touched: frontend/src/app/[locale]/{layout,page,not-found}.tsx, [...rest]/page.tsx, globals.css, proxy.ts, components/site/{LocaleSwitcher,MainNav,MobileNav,nav-items,nav-items.test,PageHero,SiteFooter,SplitIntro,ArrowLink,Logo,NextStep}.tsx, components/ui/{button,accordion,navigation-menu}.tsx, features/home/components/{CoreCoursesSection,ExpertiseSection,HeroSection}.tsx, features/about/components/WhatWeDoSections.tsx, messages/{en,km}.json, package.json, pnpm-lock.yaml
 - Checks: lint ✓, typecheck ✓, tests ✓ (4), build ✓, prettier ✓.
 - Blockers / questions: Vitest 5 officially supports Node 22, 24 and 26+; this machine runs Node 25 (tests pass). Pin Node 24 in CI.
