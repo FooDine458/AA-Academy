@@ -26,12 +26,12 @@ Note for T0.3: the scaffolding tool may refuse a non-empty folder. Scaffold into
 
 Scaffolded in T0.3 with `create-next-app` (Next.js 16, React 19, Tailwind CSS 4, ESLint, Turbopack). Package manager: pnpm.
 
-| Command | Does |
-|---|---|
-| `pnpm dev` | Dev server on http://localhost:3000 |
-| `pnpm build` | Production build |
-| `pnpm lint` | ESLint (Next.js rules, Prettier-compatible) |
-| `pnpm typecheck` | Generates Next.js route types, then `tsc --noEmit` |
-| `pnpm format` / `pnpm format:check` | Prettier |
+| Command                             | Does                                               |
+| ----------------------------------- | -------------------------------------------------- |
+| `pnpm dev`                          | Dev server on http://localhost:3000                |
+| `pnpm build`                        | Production build                                   |
+| `pnpm lint`                         | ESLint (Next.js rules, Prettier-compatible)        |
+| `pnpm typecheck`                    | Generates Next.js route types, then `tsc --noEmit` |
+| `pnpm format` / `pnpm format:check` | Prettier                                           |
 
 `pnpm test` (Vitest) is added with the first unit tests.

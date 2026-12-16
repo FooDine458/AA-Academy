@@ -1,26 +1,189 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Design tokens taken from the clickable prototype ("A&A Training section replica").
+ * Colors were sampled from the rendered prototype; do not add new brand colors here
+ * without checking the prototype first.
+ */
 
 @theme inline {
+  /* shadcn/ui semantic colors */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand */
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-section-from: var(--brand-section-from);
+  --color-brand-section-to: var(--brand-section-to);
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-charcoal: var(--charcoal);
+  --color-charcoal-from: var(--charcoal-from);
+  --color-footer: var(--footer);
+  --color-nav-pill: var(--nav-pill);
+
+  /* Course categories (short codes only) */
+  --color-cat-ai: var(--cat-ai);
+  --color-cat-ai-soft: var(--cat-ai-soft);
+  --color-cat-ai-strong: var(--cat-ai-strong);
+  --color-cat-law: var(--cat-law);
+  --color-cat-law-soft: var(--cat-law-soft);
+  --color-cat-tax: var(--cat-tax);
+  --color-cat-tax-soft: var(--cat-tax-soft);
+  --color-cat-hr: var(--cat-hr);
+  --color-cat-hr-soft: var(--cat-hr-soft);
+  --color-cat-it: var(--cat-it);
+  --color-cat-it-soft: var(--cat-it-soft);
+  --color-cat-bus: var(--cat-bus);
+  --color-cat-bus-soft: var(--cat-bus-soft);
+
+  /* Statuses */
+  --color-status-open: var(--status-open);
+  --color-status-open-soft: var(--status-open-soft);
+  --color-status-few: var(--status-few);
+  --color-status-few-soft: var(--status-few-soft);
+  --color-status-waitlist: var(--status-waitlist);
+  --color-status-waitlist-soft: var(--status-waitlist-soft);
+  --color-status-closed: var(--status-closed);
+  --color-status-closed-soft: var(--status-closed-soft);
+
+  /* Type */
+  --font-sans:
+    var(--font-google-sans-flex), var(--font-kantumruy-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-google-sans-code), ui-monospace, monospace;
+
+  /* Radius: cards 16px, large panels 24px, buttons and chips are pills */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 3);
+
+  /* Layout */
+  --container-site: 75rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Type scale (prototype at 1280px: hero 76px, section titles 52px, card titles 40px) */
+@theme {
+  --text-display: clamp(3rem, 1.9rem + 4.6vw, 4.75rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.045em;
+  --text-display--font-weight: 800;
+  --text-title: clamp(2.25rem, 1.65rem + 2.5vw, 3.25rem);
+  --text-title--line-height: 1.02;
+  --text-title--letter-spacing: -0.035em;
+  --text-title--font-weight: 800;
+  --text-subtitle: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-subtitle--line-height: 1.08;
+  --text-subtitle--letter-spacing: -0.03em;
+  --text-subtitle--font-weight: 700;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.7;
+}
+
+:root {
+  --radius: 1rem;
+
+  --background: #f9fbfc;
+  --foreground: #252422;
+  --card: #ffffff;
+  --card-foreground: #252422;
+  --popover: #ffffff;
+  --popover-foreground: #252422;
+  --primary: #e93d36;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f4ef;
+  --secondary-foreground: #252422;
+  --muted: #f5f4ef;
+  --muted-foreground: #6a6863;
+  --accent: #f1f5f1;
+  --accent-foreground: #252422;
+  --destructive: #b63433;
+  --border: #e9e7e1;
+  --input: #e9e7e1;
+  --ring: #e93d36;
+
+  --brand: #e93d36;
+  --brand-deep: #b63433;
+  --brand-section-from: #d13a35;
+  --brand-section-to: #ab2a27;
+  --ink: #252422;
+  --cream: #f5f4ef;
+  --charcoal: #1d2220;
+  --charcoal-from: #3b3f3b;
+  --footer: #18211b;
+  --nav-pill: #f1f5f1;
+
+  --cat-ai: #5140b2;
+  --cat-ai-soft: #edebfc;
+  --cat-ai-strong: #5641d0;
+  --cat-law: #1f3074;
+  --cat-law-soft: #e8eef8;
+  --cat-tax: #8e511c;
+  --cat-tax-soft: #f9efe4;
+  --cat-hr: #316762;
+  --cat-hr-soft: #e5f3f1;
+  --cat-it: #2a5e85;
+  --cat-it-soft: #e3f0f8;
+  --cat-bus: #377440;
+  --cat-bus-soft: #e8f4ea;
+
+  --status-open: #2c5b36;
+  --status-open-soft: #e9f5ed;
+  --status-few: #744c1d;
+  --status-few-soft: #fbf1df;
+  --status-waitlist: #333a47;
+  --status-waitlist-soft: #eef0f3;
+  --status-closed: #4f4d48;
+  --status-closed-soft: #f2f1ec;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight text-balance;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Small uppercase label above headings ("PROFESSIONAL DEVELOPMENT", "OUR PROGRAMS") */
+  .eyebrow {
+    @apply text-xs font-bold tracking-[0.14em] uppercase;
+  }
+  .container-site {
+    @apply mx-auto w-full max-w-(--container-site) px-4 md:px-6;
+  }
 }

@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-16 22:05 | T0.5 Design system base | done (awaiting review)
+- Branch: feat/T0.5-design-system (based on feat/T0.3-scaffold-frontend; merge T0.3 first)
+- Done: shadcn/ui init (radix base, `radix-nova` style, lucide icons; adds `radix-ui`, `class-variance-authority`, `cn` (shadcn's clsx+tailwind-merge replacement), `tw-animate-css`, `shadcn`). Tokens sampled from the prototype into `src/app/globals.css`: brand red #e93d36, deep red #b63433, red section gradient, ink #252422, cream #f5f4ef, page #f9fbfc, charcoal, footer #18211b, six category colors (AI, LAW, TAX, HR, IT, BUS), five card statuses, radius 16px base, type scale (`text-display`, `text-title`, `text-subtitle`, `text-lead`, `.eyebrow`, `.container-site`). Fonts via `next/font`: Google Sans Flex (Latin), Kantumruy Pro (Khmer fallback in the same stack), Google Sans Code for course codes and IDs. Button restyled as brand pills (default, outline, secondary, inverse, ghost, link). `/dev/tokens` page (404 in production).
+- Not done: dark mode (prototype is light only).
+- Next step: T0.6 i18n. Install next-intl, move the root layout under `src/app/[locale]/`, add `messages/en.json` and `km.json`, locale routing `/en` and `/km`. Then T1.2 header and footer from PDF pages 1 to 2.
+- Files touched: frontend/{components.json,package.json,pnpm-lock.yaml,src/app/globals.css,src/app/layout.tsx,src/app/dev/tokens/page.tsx,src/components/ui/button.tsx,src/lib/utils.ts}
+- Checks: lint ✓, typecheck ✓, build ✓, tests n/a; `/dev/tokens` checked at 1280 and 375 px (headless Chrome).
+- Blockers / questions: Google Sans Code for codes is my choice (the prototype uses a monospace face; CLAUDE.md names only the two text fonts). Confirm or name another.
+- Requests for backend: none.
+
 ## 2026-12-16 21:50 | T0.3 Scaffold frontend | done (awaiting review)
 - Branch: feat/T0.3-scaffold-frontend
 - Done: `create-next-app@latest` (Next.js 16.5.1, React 19.3, Tailwind 4.3, ESLint 10, TypeScript strict, App Router, `src/`, alias `@/*`) scaffolded in a temp folder and moved into `frontend/`, keeping the T0.2 placeholder tree. Added Prettier + eslint-config-prettier, scripts `typecheck` (`next typegen && tsc --noEmit`), `format`, `format:check`. pnpm 12.29 installed globally (Node 25 has no corepack).
