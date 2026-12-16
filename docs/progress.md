@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-16 21:50 | T0.3 Scaffold frontend | done (awaiting review)
+- Branch: feat/T0.3-scaffold-frontend
+- Done: `create-next-app@latest` (Next.js 16.5.1, React 19.3, Tailwind 4.3, ESLint 10, TypeScript strict, App Router, `src/`, alias `@/*`) scaffolded in a temp folder and moved into `frontend/`, keeping the T0.2 placeholder tree. Added Prettier + eslint-config-prettier, scripts `typecheck` (`next typegen && tsc --noEmit`), `format`, `format:check`. pnpm 12.29 installed globally (Node 25 has no corepack).
+- Not done: `pnpm test` script (Vitest arrives with the first unit tests).
+- Next step: T0.5 design system base. Extract tokens from the prototype PDF (pages rendered with PDFKit; poppler is not installed), install shadcn/ui, set up Google Sans Flex + Kantumruy Pro, build `/dev/tokens`.
+- Files touched: frontend/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml,next.config.ts,tsconfig.json,eslint.config.mjs,.prettierrc.json,.prettierignore,AGENTS.md,README.md,public/*,src/app/*}
+- Checks: lint ✓, typecheck ✓, build ✓, dev serves 200 ✓, tests n/a
+- Blockers / questions: `create-next-app` default pins ESLint 10 while eslint-plugin-import / jsx-a11y declare peers up to 9; lint runs fine, warning only. Design PDF uses real names and contacts (trainers, phones, emails, address); pages will use the fake data from CLAUDE.md instead. PDF includes payment QR and certificate UI, which are out of Phase 1 scope.
+- Requests for backend: none.
+
 ## 2026-12-16 21:15 | T0.2 Repo skeleton | in progress
 - Branch: feat/T0.2-repo-skeleton
 - Done: README.md, .gitignore, .editorconfig, .env.example, docker-compose.yml (PostgreSQL 16, Mailpit), docs/ (progress, decisions, api-contract and sitemap placeholders), .claude/agents/ (advisor, coder, explorer). frontend/ folder tree from CLAUDE.md "Frontend structure" (placeholders only, no app code) with frontend/README.md; backend/ placeholder README only. Local git repo created.
