@@ -5,12 +5,12 @@ import { Slot } from "radix-ui";
 
 // Brand variants follow the prototype: pill buttons, bold labels, red primary with a soft glow.
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent bg-clip-padding font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent bg-clip-padding font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_rgb(233_61_54/0.8)] hover:bg-brand-deep",
+          "bg-primary text-primary-foreground shadow-[0_10px_24px_-10px_rgb(233_61_54/0.8)] hover:bg-brand-deep focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         outline:
           "border-foreground/15 bg-transparent text-foreground hover:border-foreground/30 hover:bg-foreground/5 aria-expanded:bg-foreground/5",
         secondary:

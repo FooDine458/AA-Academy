@@ -63,7 +63,7 @@ export function HeroSection() {
 
           <Link
             href={`/courses/${featuredCourse.code}`}
-            className="group absolute right-4 bottom-0 left-4 flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4 shadow-[0_20px_40px_-20px_rgb(37_36_34/0.35)] transition-shadow hover:shadow-[0_24px_48px_-18px_rgb(37_36_34/0.45)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:right-6 sm:-left-6 sm:p-5"
+            className="group absolute right-4 bottom-0 left-4 flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4 shadow-[0_20px_40px_-20px_rgb(37_36_34/0.35)] transition-shadow hover:shadow-[0_24px_48px_-18px_rgb(37_36_34/0.45)] focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:right-6 sm:-left-6 sm:p-5"
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <CalendarDaysIcon className="size-5" aria-hidden="true" />

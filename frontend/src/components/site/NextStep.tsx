@@ -36,7 +36,7 @@ export function NextStep({
             <li key={link.href + link.title} className="border-border not-last:border-b">
               <Link
                 href={link.href}
-                className="group flex items-center justify-between py-6 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="group flex items-center justify-between py-6 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <span>
                   <span className="block text-[0.65rem] tracking-[0.14em] text-muted-foreground uppercase">

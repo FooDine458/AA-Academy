@@ -13,7 +13,7 @@ export function HelpSection() {
   const t = useTranslations("About.what.help");
 
   return (
-    <section id="how-we-can-help" className="scroll-mt-28 bg-cream py-20 md:py-28">
+    <section id="how-we-can-help" className="bg-cream py-20 md:py-28">
       <div className="container-site">
         <div className="text-center">
           <p className="eyebrow text-brand-deep">{t("eyebrow")}</p>
@@ -53,7 +53,7 @@ export function ApproachSection() {
   return (
     <section className="container-site grid items-start gap-10 py-20 md:py-24 lg:grid-cols-2 lg:gap-16">
       {/* Placeholder for the academy classroom photo (T1.4). */}
-      <div className="flex min-h-72 items-end rounded-2xl bg-[#3b3f3b] p-6 md:min-h-[26rem]">
+      <div className="flex min-h-72 items-end rounded-2xl bg-charcoal-from p-6 md:min-h-[26rem]">
         <p className="eyebrow text-[0.7rem] text-white">{t("caption")}</p>
       </div>
       <div>

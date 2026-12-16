@@ -40,6 +40,12 @@ export function isLink(entry: NavEntry): entry is NavLink {
   return !isGroup(entry);
 }
 
+// The group link for this page: exact path and query first (Short courses), else the bare path (All courses).
+export function currentLink(links: NavLink[], pathname: string, search: string) {
+  const here = search ? `${pathname}?${search}` : pathname;
+  return links.find((l) => l.href === here) ?? links.find((l) => l.href === pathname);
+}
+
 export function isActive(pathname: string, prefixes: string[]) {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

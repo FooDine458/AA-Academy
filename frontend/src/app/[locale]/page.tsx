@@ -12,6 +12,7 @@ import { VoicesSection } from "@/features/home/components/VoicesSection";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Home");
   const tMeta = await getTranslations("Metadata");
+  // The layout's title template skips the page at its own level, so Home builds its title in full.
   return { title: `${tMeta("title")} | ${t("metaTitle")}` };
 }
 

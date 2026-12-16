@@ -1,6 +1,5 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-
-import { siteConfig } from "@/lib/site-config";
 
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 
@@ -16,6 +15,8 @@ type PageHeroProps = {
 // Inner-page hero from the prototype: huge title ending in a red dot, lead on the right,
 // and a thin footer row (academy name, tagline).
 export function PageHero({ breadcrumbs, eyebrow, title, lead, action, tagline }: PageHeroProps) {
+  const t = useTranslations("Footer");
+
   return (
     <section className="-mt-19 bg-cream pt-19">
       <div className="container-site pt-8">
@@ -36,7 +37,7 @@ export function PageHero({ breadcrumbs, eyebrow, title, lead, action, tagline }:
           </div>
         </div>
         <div className="flex items-center justify-between gap-4 border-t border-border py-4 text-xs tracking-[0.08em]">
-          <span className="uppercase">{siteConfig.brand.name} Academy</span>
+          <span className="uppercase">{t("academyName")}</span>
           <span className="text-foreground/80">{tagline}</span>
         </div>
       </div>

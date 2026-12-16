@@ -39,7 +39,7 @@ export async function SiteFooter() {
             {t("address")}
           </p>
           <div className="my-5 border-t border-white/10" />
-          <p className="font-bold text-brand-section-from uppercase">{t("academyName")}</p>
+          <p className="font-bold text-white uppercase">{t("academyName")}</p>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
               <a

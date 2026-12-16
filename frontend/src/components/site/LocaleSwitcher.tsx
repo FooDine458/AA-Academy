@@ -1,26 +1,39 @@
 "use client";
 
 import { GlobeIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { Suspense } from "react";
 
 import { Link, usePathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 
 const pillClass =
-  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold transition-colors hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold transition-colors hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+
+type Props = { className?: string; compact?: boolean };
 
 // Full: every locale as a pill. Compact (header): one link to the other language.
-export function LocaleSwitcher({
-  className,
-  compact = false,
-}: {
-  className?: string;
-  compact?: boolean;
-}) {
+// Keeps the query string (catalog filters). Reading it needs Suspense under cacheComponents;
+// the prerendered fallback links to the bare path until the page hydrates.
+export function LocaleSwitcher(props: Props) {
+  return (
+    <Suspense fallback={<LocaleLinks {...props} search="" />}>
+      <LocaleLinksWithQuery {...props} />
+    </Suspense>
+  );
+}
+
+function LocaleLinksWithQuery(props: Props) {
+  return <LocaleLinks {...props} search={useSearchParams().toString()} />;
+}
+
+function LocaleLinks({ className, compact = false, search }: Props & { search: string }) {
   const t = useTranslations("LocaleSwitcher");
   const current = useLocale();
   const pathname = usePathname();
+  const href = search ? `${pathname}?${search}` : pathname;
   const locales = compact ? routing.locales.filter((l) => l !== current) : routing.locales;
 
   return (
@@ -28,14 +41,14 @@ export function LocaleSwitcher({
       {locales.map((locale) => (
         <Link
           key={locale}
-          href={pathname}
+          href={href}
           locale={locale}
           lang={locale}
           hrefLang={locale}
           aria-current={locale === current ? "true" : undefined}
           className={cn(
             pillClass,
-            locale === current ? "bg-nav-pill text-brand" : "text-muted-foreground",
+            locale === current ? "bg-nav-pill text-brand-deep" : "text-muted-foreground",
           )}
         >
           {compact && <GlobeIcon className="size-4" aria-hidden="true" />}

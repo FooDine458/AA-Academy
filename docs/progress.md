@@ -2,6 +2,23 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-16 22:25 | Review fixes on the stacked branches | done (not pushed)
+- Branch: feat/T2.5-about-pages (one commit on top; covers code from T1.2, T2.4 and T2.5)
+- Done: `/ponytail-review` of the whole stack plus four parallel reviewers (React/Next, accessibility, Tailwind tokens and messages, browser). Fixed:
+  - Localized 404: `[locale]/not-found.tsx` + `[locale]/[...rest]/page.tsx` (next-intl pattern), `NotFound` messages. Under cacheComponents the 404 HTML is an empty shell that the client fills in (status is 404; verified in headless Chrome: Khmer text, header, `lang="km"`).
+  - Titles: layout title template `%s | Ann & Associates Academy`; Home keeps its full title (templates skip the same-level page).
+  - `LocaleSwitcher` keeps the query string; `MainNav` and `MobileNav` mark the current group link by path and query (`currentLink` in `nav-items.ts`); all three read `useSearchParams` inside Suspense.
+  - Accessibility: full-strength focus rings (`ring-ring`, global `outline-ring`, ring offset on the red button), `text-brand-deep` for active nav text (brand red on white is 4.05:1), white text on the red band and the footer academy name, `aria-current` on dropdown links, mobile menu lists labelled by their group heading, `scroll-pt-28` on `html` (replaces per-section `scroll-mt-28`) so focused items are not hidden under the sticky header.
+  - Lean: `ExpertiseSection` uses `ArrowLink underline`; `MobileNav` lost its unused `useState`; `PageHero` academy name from messages; off-token hex replaced by `bg-charcoal-from`.
+  - Proxy matcher only skips exact `api`, `admin`, `dev` segments (a future `/development` page would have skipped locale routing).
+  - Vitest 5 added (`pnpm test`), first test `nav-items.test.ts`.
+- Not done: the footer/header wordmark keeps its red (logotypes are exempt from contrast). Prototype red for active nav text is now deep red; confirm with design.
+- Next step: read the browser reviewer's findings if any arrive late, then push the branches in order and open PRs (user said: no pushing yet).
+- Files touched: frontend/src/app/[locale]/{layout,page,not-found}.tsx, [...rest]/page.tsx, globals.css, proxy.ts, components/site/{LocaleSwitcher,MainNav,MobileNav,nav-items,nav-items.test,PageHero,SiteFooter,SplitIntro,ArrowLink,Logo,NextStep}.tsx, components/ui/{button,accordion,navigation-menu}.tsx, features/home/components/{CoreCoursesSection,ExpertiseSection,HeroSection}.tsx, features/about/components/WhatWeDoSections.tsx, messages/{en,km}.json, package.json, pnpm-lock.yaml
+- Checks: lint ✓, typecheck ✓, tests ✓ (4), build ✓, prettier ✓.
+- Blockers / questions: Vitest 5 officially supports Node 22, 24 and 26+; this machine runs Node 25 (tests pass). Pin Node 24 in CI.
+- Requests for backend: none.
+
 ## 2026-12-17 00:30 | Session end | handoff
 - Branches (stacked, merge in this order; none pushed): feat/T0.3-scaffold-frontend, feat/T0.5-design-system, feat/T0.6-i18n, feat/T1.2-site-layout, feat/T2.4-home-page, feat/T2.5-about-pages.
 - Next step: in the new session (ponytail plugin now enabled), run `/ponytail-review` on `feat/T2.5-about-pages` against `main`, fix findings, then push the branches and open PRs. After that: T2.6 Trainers (PDF pages 11 to 12).

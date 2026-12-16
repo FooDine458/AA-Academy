@@ -1,7 +1,6 @@
-import { ArrowUpRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
+import { ArrowLink } from "@/components/site/ArrowLink";
 
 const items = ["consultancy", "training", "coaching", "teamwork", "web", "hr"] as const;
 
@@ -14,7 +13,7 @@ export function ExpertiseSection() {
       <h2 className="mt-3 text-title uppercase">{t("programs.title")}</h2>
       <p className="mt-4 text-muted-foreground">{t("programs.lead")}</p>
 
-      <h2 id="expertise" className="mt-20 scroll-mt-28 text-title">
+      <h2 id="expertise" className="mt-20 text-title">
         {t("expertise.title")}
       </h2>
 
@@ -37,14 +36,10 @@ export function ExpertiseSection() {
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
                 {t(`expertise.items.${key}.text`)}
               </p>
-              <Link
-                href="/about/what-we-do"
-                className="group mt-5 inline-flex w-fit items-center gap-5 border-b-2 border-brand pb-1.5 text-sm font-bold hover:border-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
+              <ArrowLink href="/about/what-we-do" underline className="mt-5">
                 {t("expertise.readMore")}
                 <span className="sr-only">: {t(`expertise.items.${key}.title`)}</span>
-                <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
-              </Link>
+              </ArrowLink>
             </li>
           ))}
         </ol>

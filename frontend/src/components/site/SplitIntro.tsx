@@ -15,10 +15,7 @@ export function SplitIntro({
   action?: ReactNode;
 }) {
   return (
-    <section
-      id={id}
-      className="container-site grid scroll-mt-28 gap-8 py-20 md:py-24 lg:grid-cols-2 lg:gap-16"
-    >
+    <section id={id} className="container-site grid gap-8 py-20 md:py-24 lg:grid-cols-2 lg:gap-16">
       <div>
         <p className="eyebrow text-brand-deep">{eyebrow}</p>
         <h2 className="mt-4 max-w-[16ch] text-subtitle md:text-[2.75rem]">{title}</h2>

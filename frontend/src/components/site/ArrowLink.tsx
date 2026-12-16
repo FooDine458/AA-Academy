@@ -14,7 +14,7 @@ export function ArrowLink({
   ...props
 }: ComponentProps<typeof Link> & { underline?: boolean }) {
   const classes = cn(
-    "group inline-flex w-fit items-center gap-5 text-sm font-bold focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+    "group inline-flex w-fit items-center gap-5 text-sm font-bold focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
     underline ? "border-b-2 border-brand pb-1.5 hover:border-foreground" : "hover:text-brand-deep",
     className,
   );

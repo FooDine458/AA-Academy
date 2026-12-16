@@ -13,7 +13,7 @@ export function Logo({ className, size = "md" }: { className?: string; size?: "m
       href="/"
       aria-label={t("home")}
       className={cn(
-        "inline-flex flex-col items-center rounded-md leading-none text-brand-section-from focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "inline-flex flex-col items-center rounded-md leading-none text-brand-section-from focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
         className,
       )}
     >

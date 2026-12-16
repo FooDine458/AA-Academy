@@ -43,7 +43,7 @@ export function CoreCoursesSection() {
     <section className="relative overflow-hidden bg-linear-to-br from-brand-section-from to-brand-section-to text-white">
       <div className="container-site pt-20 pb-36 md:pt-24">
         <div className="text-center">
-          <p className="eyebrow text-white/90">{t("eyebrow")}</p>
+          <p className="eyebrow text-white">{t("eyebrow")}</p>
           <h2 className="mt-3 text-title">{t("title")}</h2>
         </div>
 
@@ -52,13 +52,13 @@ export function CoreCoursesSection() {
             <li key={key} className="w-1/2 px-2 sm:w-1/3 lg:w-1/5">
               <Link
                 href={`/courses?category=${category}`}
-                className="group flex flex-col items-center rounded-2xl p-2 text-center focus-visible:ring-3 focus-visible:ring-white/50 focus-visible:outline-none"
+                className="group flex flex-col items-center rounded-2xl p-2 text-center focus-visible:ring-3 focus-visible:ring-white focus-visible:outline-none"
               >
                 <span className="flex size-15 items-center justify-center rounded-full border-2 border-white/85 transition-colors group-hover:bg-white group-hover:text-brand-deep">
                   <Icon className="size-6" aria-hidden="true" />
                 </span>
                 <span className="mt-4 text-[1.05rem] font-bold">{t(`items.${key}.name`)}</span>
-                <span className="mt-1 max-w-[12rem] text-sm text-white/85">
+                <span className="mt-1 max-w-[12rem] text-sm text-white">
                   {t(`items.${key}.tagline`)}
                 </span>
               </Link>
@@ -76,7 +76,7 @@ export function CoreCoursesSection() {
             <li key={key} className="flex flex-col items-center text-center">
               <Icon className="size-7" aria-hidden="true" />
               <span className="mt-3 font-bold">{t(`audiences.${key}.name`)}</span>
-              <span className="mt-1 text-sm text-white/85">{t(`audiences.${key}.tagline`)}</span>
+              <span className="mt-1 text-sm text-white">{t(`audiences.${key}.tagline`)}</span>
             </li>
           ))}
         </ul>
