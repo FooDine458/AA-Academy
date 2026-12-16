@@ -48,7 +48,7 @@ function LocaleLinks({ className, compact = false, search }: Props & { search: s
           aria-current={locale === current ? "true" : undefined}
           className={cn(
             pillClass,
-            locale === current ? "bg-nav-pill text-brand-deep" : "text-muted-foreground",
+            locale === current ? "bg-nav-pill text-brand" : "text-muted-foreground",
           )}
         >
           {compact && <GlobeIcon className="size-4" aria-hidden="true" />}

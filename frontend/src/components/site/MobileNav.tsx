@@ -74,7 +74,7 @@ function MobileLinksWithQuery() {
 const linkClass = (active: boolean) =>
   cn(
     "block rounded-xl px-3 py-2.5 text-base font-semibold hover:bg-cream focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
-    active ? "text-brand-deep" : "text-foreground",
+    active ? "text-brand" : "text-foreground",
   );
 
 function MobileLinks({ search }: { search: string }) {

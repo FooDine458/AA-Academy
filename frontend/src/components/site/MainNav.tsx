@@ -19,7 +19,7 @@ import { currentLink, isActive, isGroup, mainNav } from "./nav-items";
 
 const itemClass =
   "inline-flex h-10 items-center rounded-full px-4 text-[0.95rem] font-semibold text-foreground transition-colors hover:bg-white/70 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
-const activeClass = "bg-white text-brand-deep shadow-[0_2px_8px_-2px_rgb(37_36_34/0.12)]";
+const activeClass = "bg-white text-brand shadow-[0_2px_8px_-2px_rgb(37_36_34/0.12)]";
 
 // Desktop navigation (lg and up). Dropdowns follow the prototype's Training menu.
 export function MainNav() {
@@ -65,7 +65,7 @@ function MainNavLinks({ search }: { search: string }) {
               <NavigationMenuTrigger
                 className={cn(
                   itemClass,
-                  "w-auto gap-0.5 bg-transparent data-open:bg-white data-open:text-brand-deep data-open:hover:bg-white data-open:focus:bg-white",
+                  "w-auto gap-0.5 bg-transparent data-open:bg-white data-open:text-brand data-open:hover:bg-white data-open:focus:bg-white",
                   isActive(pathname, entry.activePrefixes) && activeClass,
                 )}
               >
