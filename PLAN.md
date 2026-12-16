@@ -136,6 +136,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T2.2 Events API** (BE). `GET /api/events` (upcoming first), `GET /api/events/:slug`.
 - [ ] **T2.3 Inquiries API** (BE). `POST /api/inquiries` with validation and rate limit; stores inquiry; emails the Academy inbox.
 - [ ] **T2.4 Home page** (FE). Hero, featured courses, upcoming events, trainer highlights, membership CTA (links to the info page). Uses mocks until T3.4 and T2.1 merge.
+- [ ] **T2.4b Home: upcoming events and trainer highlights** (FE). Not in the prototype; T2.4 followed the prototype (decision by Saifudine, 2026-12-16). Add an "Upcoming events" strip (next 3 from `GET /api/events`) and a "Trainer highlights" row (from `GET /api/trainers`) styled like the prototype's Expertise and Voices sections, plus a featured course from the API in the hero. Depends: T2.1, T2.2, T2.10. Done when: both sections render live data with loading, empty and error states.
 - [ ] **T2.5 About Us page** (FE). Background, mission, vision, partners, achievements. Text from messages files, placeholder until T1.4 content arrives.
 - [ ] **T2.6 Trainers directory and profile** (FE). Grid with photo, name, specialization; profile page with bio, credentials, assigned courses.
 - [ ] **T2.7 Events list and detail** (FE). Depends: D12.
