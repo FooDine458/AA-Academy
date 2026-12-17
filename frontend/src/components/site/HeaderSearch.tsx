@@ -1,56 +1,81 @@
-import { SearchIcon } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+"use client";
 
-import { getPathname, Link } from "@/i18n/navigation";
+import { SearchIcon, XIcon } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useId, useRef, useState } from "react";
+
+import { getPathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-// Header search (T3.6), styled like the catalog's search box. A plain GET form to the
-// catalog, so /courses?q= stays the one search page. `id` must be unique per instance.
-export function HeaderSearch({ id, className }: { id: string; className?: string }) {
+// Header search (T3.6): an icon that expands into a box over the header row, so the nav does
+// not move. A plain GET form to the catalog, so /courses?q= stays the one search page.
+export function HeaderSearch({ className }: { className?: string }) {
   const t = useTranslations("Nav");
   const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) button.current?.focus();
+  };
 
   return (
-    <form
-      method="get"
-      action={getPathname({ locale, href: "/courses" })}
-      role="search"
-      className={cn("relative", className)}
-    >
-      <label htmlFor={id} className="sr-only">
-        {t("searchLabel")}
-      </label>
-      <SearchIcon
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground"
-      />
-      <input
-        id={id}
-        type="search"
-        name="q"
-        placeholder={t("searchPlaceholder")}
-        className="h-11 w-full rounded-full border border-[#DDD8D0] bg-card pr-4 pl-11 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring"
-      />
-      <button type="submit" className="sr-only">
-        {t("searchButton")}
+    <div className={cn("relative", className)}>
+      <button
+        ref={button}
+        type="button"
+        aria-label={t("searchLabel")}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(true)}
+        className="grid size-10 place-items-center rounded-full hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <SearchIcon aria-hidden="true" className="size-5" />
       </button>
-    </form>
-  );
-}
-
-// 1024 to 1279 px: no room for the box beside the full nav, so link to the catalog's search box.
-export function HeaderSearchLink({ className }: { className?: string }) {
-  const t = useTranslations("Nav");
-  return (
-    <Link
-      href="/courses#catalog-q"
-      aria-label={t("searchLabel")}
-      className={cn(
-        "size-10 items-center justify-center rounded-full hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
-        className,
+      {open && (
+        <form
+          id={id}
+          method="get"
+          action={getPathname({ locale, href: "/courses" })}
+          role="search"
+          onKeyDown={(e) => e.key === "Escape" && close(true)}
+          onBlur={(e) => {
+            // Close when focus leaves the form, unless something was typed.
+            const input = e.currentTarget.elements.namedItem("q") as HTMLInputElement;
+            if (!e.currentTarget.contains(e.relatedTarget) && !input.value) close(false);
+          }}
+          className="absolute top-1/2 right-0 z-10 w-[min(20rem,calc(100vw-6rem))] -translate-y-1/2"
+        >
+          <label htmlFor={`${id}-q`} className="sr-only">
+            {t("searchLabel")}
+          </label>
+          <SearchIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            id={`${id}-q`}
+            type="search"
+            name="q"
+            autoFocus
+            placeholder={t("searchPlaceholder")}
+            className="h-11 w-full rounded-full border border-[#DDD8D0] bg-card pr-11 pl-11 text-sm shadow-[0_12px_32px_-12px_rgb(37_36_34/0.25)] outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+          />
+          <button
+            type="button"
+            aria-label={t("searchClose")}
+            onClick={() => close(true)}
+            className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <XIcon aria-hidden="true" className="size-4" />
+          </button>
+          <button type="submit" className="sr-only">
+            {t("searchButton")}
+          </button>
+        </form>
       )}
-    >
-      <SearchIcon aria-hidden="true" className="size-5" />
-    </Link>
+    </div>
   );
 }

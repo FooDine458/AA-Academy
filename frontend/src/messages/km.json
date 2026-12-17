@@ -35,7 +35,8 @@
     "menuTitle": "ម៉ឺនុយ",
     "searchLabel": "ស្វែងរកតាមចំណងជើង គ្រូបណ្តុះបណ្តាល ឬលេខកូដវគ្គ",
     "searchPlaceholder": "ស្វែងរកវគ្គ ឬលេខកូដ",
-    "searchButton": "ស្វែងរក"
+    "searchButton": "ស្វែងរក",
+    "searchClose": "បិទការស្វែងរក"
   },
   "Footer": {
     "contactUs": "ទាក់ទងមកយើង",

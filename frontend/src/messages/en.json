@@ -35,7 +35,8 @@
     "menuTitle": "Menu",
     "searchLabel": "Search by title, trainer or course code",
     "searchPlaceholder": "Search courses or codes",
-    "searchButton": "Search"
+    "searchButton": "Search",
+    "searchClose": "Close search"
   },
   "Footer": {
     "contactUs": "Contact us",

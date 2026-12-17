@@ -2,6 +2,11 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 15:00 | T3.6 Search as an icon, nav beside the logo | done (not pushed)
+- Branch: feat/T3.7-seo
+- Done, as Saifudine asked: header search is an icon at every width; clicking it opens a search box over the header row (focus goes into the box; Escape, the close button or clicking away with nothing typed closes it and focus returns to the icon). The box was removed from the mobile menu. The main nav now sits beside the logo instead of in the middle (site header and dev member header).
+- Checks: lint ✓, typecheck ✓, tests ✓ (32), prettier ✓. Browser 1280 en and 375 km: opens with focus in the box, Escape closes and refocuses the icon, "HR" lands on `/courses?q=HR`; 1024 km and 1280 en header: no overflow, logo on one line.
+
 ## 2026-12-17 14:30 | T3.6 Search (header box) and Login label | done (not pushed)
 - Branch: feat/T3.7-seo (on top of T3.7)
 - Done, as Saifudine asked: the header search is now an always-visible box styled like the catalog search (icon, pill, placeholder "Search courses or codes"), not an icon with a sheet. Box shows from 1280 px; from 1024 to 1279 px there is no room beside the full nav without wrapping the logo, so a search icon links to the catalog search box (`/courses#catalog-q`); below 1024 px the box is at the top of the mobile menu. Same in the dev member header. Header button now says "Login" (km "ចូល") instead of "Login / Register".

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 
-import { HeaderSearch, HeaderSearchLink } from "@/components/site/HeaderSearch";
+import { HeaderSearch } from "@/components/site/HeaderSearch";
 import { Logo } from "@/components/site/Logo";
 import { MainNav } from "@/components/site/MainNav";
 import { MobileNav } from "@/components/site/MobileNav";
@@ -23,13 +23,15 @@ export function MemberHeader() {
         {t("skipToContent")}
       </a>
       <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 rounded-2xl bg-white/95 pr-2 pl-4 shadow-[0_12px_32px_-12px_rgb(37_36_34/0.18)] backdrop-blur md:pr-3 md:pl-5">
-        <Logo />
-        <div className="hidden lg:block">
-          <MainNav />
+        {/* Main nav sits beside the logo; search, language and login stay on the right. */}
+        <div className="flex items-center gap-6">
+          <Logo />
+          <div className="hidden lg:block">
+            <MainNav />
+          </div>
         </div>
         <div className="flex items-center gap-2">
-          <HeaderSearch id="member-header-q" className="hidden w-60 xl:block" />
-          <HeaderSearchLink className="hidden lg:inline-flex xl:hidden" />
+          <HeaderSearch />
           <a
             href="#account"
             className="flex items-center gap-3 rounded-full border border-border py-1.5 pr-1.5 pl-1.5 sm:pr-4 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
