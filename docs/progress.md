@@ -2,6 +2,15 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 15:15 | Session end (T3.5 to T3.7) | done (on main)
+- Branch: main (T3.5, T3.5b, T3.6, T3.7 all pushed; feature branches can be deleted)
+- Done this session: course and webinar detail pages, detail extras, header search (icon that opens a box), nav beside the logo, "Login" label, SEO basics.
+- Not done: T3.5c outline PDFs (waiting for files); T3.8 waits for the backend merge.
+- Next step: T4.3 Auth pages (login, register, verify email, forgot and reset password) on MSW mocks; the header Login button and course Register buttons already point to /login and /enroll.
+- Checks: lint ✓, typecheck ✓, tests ✓ (32), build ✓
+- Blockers / questions: set `NEXT_PUBLIC_SITE_URL` per environment; Academy approval for course FAQ answers and Khmer wording; trainer and event detail pages still show the dev "params outside Suspense" warning (fix: `export const instant = false`, as on the course page).
+- Requests for backend: see the T3.5 and T3.5b entries (course detail fields).
+
 ## 2026-12-17 15:00 | T3.6 Search as an icon, nav beside the logo | done (on main)
 - Branch: feat/T3.7-seo
 - Done, as Saifudine asked: header search is an icon at every width; clicking it opens a search box over the header row (focus goes into the box; Escape, the close button or clicking away with nothing typed closes it and focus returns to the icon). The box was removed from the mobile menu. The main nav now sits beside the logo instead of in the middle (site header and dev member header).
