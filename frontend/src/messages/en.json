@@ -766,6 +766,29 @@
       "question": "Bring one question you want answered"
     },
     "moreWebinars": "More live webinars",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "faq": {
+      "title": "Questions",
+      "laptop": {
+        "q": "Do I need to bring a laptop?",
+        "a": "Yes, please bring a laptop or tablet so you can follow the exercises. Tell us when you register if you need to borrow one."
+      },
+      "transfer": {
+        "q": "Can I switch to another batch?",
+        "a": "Yes, if the other batch still has seats. Contact us before the registration deadline and we will move your enrollment."
+      },
+      "certificate": {
+        "q": "Will I receive a certificate?",
+        "yes": "Yes. Participants who complete the course receive a certificate of completion.",
+        "no": "This course does not include a certificate."
+      }
+    },
+    "calendar": {
+      "label": "Add to your calendar",
+      "google": "Add to Google Calendar",
+      "outlook": "Add to Outlook",
+      "ics": "Download .ics",
+      "newTab": "(opens in a new tab)"
+    }
   }
 }

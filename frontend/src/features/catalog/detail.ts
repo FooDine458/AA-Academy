@@ -89,3 +89,43 @@ export const otherWebinars = (course: Course, limit = 3) =>
     .filter((c) => c.mode === "online_live" && c.code !== course.code)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .slice(0, limit);
+
+// "2027-01-27T12:00:00+07:00" -> "20270127T050000Z" (UTC, the calendar formats' basic form).
+const utc = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, "");
+const icsText = (s: string) => s.replace(/[\\,;]/g, (m) => `\\${m}`);
+
+export function calendarLinks(c: Course) {
+  const q = (params: Record<string, string>) => new URLSearchParams(params).toString();
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Ann & Associates Academy//Courses//EN",
+    "BEGIN:VEVENT",
+    `UID:${c.code}@academy.example.com`,
+    `DTSTAMP:${utc(c.startsAt)}`,
+    `DTSTART:${utc(c.startsAt)}`,
+    `DTEND:${utc(c.endsAt)}`,
+    `SUMMARY:${icsText(`${c.title} (${c.code})`)}`,
+    `DESCRIPTION:${icsText(c.summary)}`,
+    `LOCATION:${icsText(c.venue)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  return {
+    google: `https://calendar.google.com/calendar/render?${q({
+      action: "TEMPLATE",
+      text: `${c.title} (${c.code})`,
+      dates: `${utc(c.startsAt)}/${utc(c.endsAt)}`,
+      details: c.summary,
+      location: c.venue,
+    })}`,
+    outlook: `https://outlook.live.com/calendar/0/action/compose?${q({
+      subject: `${c.title} (${c.code})`,
+      startdt: new Date(c.startsAt).toISOString(),
+      enddt: new Date(c.endsAt).toISOString(),
+      body: c.summary,
+      location: c.venue,
+    })}`,
+    ics: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`,
+  };
+}

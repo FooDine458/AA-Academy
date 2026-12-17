@@ -152,7 +152,8 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T3.3 Courses API** (BE). `GET /api/courses` with all catalog filters, text search, sort, pagination; `GET /api/courses/:code` with offerings and trainer. Only published courses are public. Depends: D3.
 - [x] **T3.4 Catalog page** (FE). Filters in a sidebar (drawer on mobile), filter state in the URL, result cards with code, category badge, mode, date, fee; empty state; pagination.
 - [x] **T3.5 Course detail page** (FE). Overview, objectives, level, duration, mode, fee, upcoming offerings with seats left and deadline, trainer card, Enroll button. Webinar variant shows date, time and "online live" (D3).
-- [ ] **T3.5b Course detail extras** (FE). From the prototype, left out of T3.5: add-to-calendar links (Google, Outlook, .ics) on webinars, course outline and administrative PDF downloads, course FAQ (needs answers from the Academy), course poster image. Discount rows wait for the discounts phase.
+- [x] **T3.5b Course detail extras** (FE). Add-to-calendar links (Google, Outlook, .ics) on webinars, course FAQ, course poster stand-in, Khmer strings. Discount rows wait for the discounts phase.
+- [ ] **T3.5c Course outline downloads** (FE). Course outline and administrative details PDFs on course pages, once the Academy provides the files and the API returns their URLs.
 - [ ] **T3.6 Search** (FE). Search box in header and catalog, submits to catalog with `?q=`.
 - [ ] **T3.7 SEO basics** (FE). Page metadata, Open Graph, `sitemap.xml`, `robots.txt`, course pages rendered on the server.
 - [ ] **T3.8 Integration: catalog** (BOTH). Real API for catalog, detail and search; check every filter against seed data.

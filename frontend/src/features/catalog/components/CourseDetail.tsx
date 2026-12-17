@@ -3,6 +3,12 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +16,7 @@ import { EventDateBlock } from "../../events/components/EventDateBlock";
 import { TrainerPhoto } from "../../trainers/components/TrainerPhoto";
 import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
-import { batchesOf, getDetail, otherWebinars } from "../detail";
+import { batchesOf, calendarLinks, getDetail, otherWebinars } from "../detail";
 import { CATEGORY_STYLE, StatusChip, useCourseText } from "./CourseParts";
 
 const FOCUS =
@@ -262,31 +268,40 @@ export function CourseDetailView({ course }: { course: Course }) {
       </section>
 
       {objectives && (
-        <section className="container-site pt-16 md:pt-20" aria-labelledby="learn-heading">
-          <Eyebrow>{t("learn")}</Eyebrow>
-          <h2 id="learn-heading" className="mt-2.5 text-3xl font-bold md:text-[38px]">
-            {t("learnTitle")}
-          </h2>
-          <ol className="mt-6 grid gap-3.5 md:grid-cols-2">
-            {objectives.map((o, i) => (
-              <li key={o.title} className="flex gap-4 rounded-2xl border border-border bg-card p-5">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid size-9 shrink-0 place-items-center rounded-[10px] font-bold",
-                    style.soft,
-                    style.text,
-                  )}
+        <section
+          className="container-site flex flex-wrap gap-10 pt-16 md:pt-20"
+          aria-labelledby="learn-heading"
+        >
+          <div className="min-w-0 grow-[999] basis-[320px] lg:basis-[600px]">
+            <Eyebrow>{t("learn")}</Eyebrow>
+            <h2 id="learn-heading" className="mt-2.5 text-3xl font-bold md:text-[38px]">
+              {t("learnTitle")}
+            </h2>
+            <ol className="mt-6 grid gap-3.5 md:grid-cols-2">
+              {objectives.map((o, i) => (
+                <li
+                  key={o.title}
+                  className="flex gap-4 rounded-2xl border border-border bg-card p-5"
                 >
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="text-[17px] font-semibold">{o.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/80">{o.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "grid size-9 shrink-0 place-items-center rounded-[10px] font-bold",
+                      style.soft,
+                      style.text,
+                    )}
+                  >
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="text-[17px] font-semibold">{o.title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-foreground/80">{o.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <CoursePoster course={course} />
         </section>
       )}
 
@@ -363,9 +378,12 @@ export function CourseDetailView({ course }: { course: Course }) {
         </section>
       )}
 
-      <section className="container-site pt-16 pb-20">
-        <Audience course={course} />
-      </section>
+      <div className="container-site flex flex-wrap gap-10 pt-16 pb-20">
+        <section className="grow basis-[300px]">
+          <Audience course={course} />
+        </section>
+        <CourseFaq course={course} />
+      </div>
     </>
   );
 }
@@ -439,6 +457,7 @@ export function WebinarDetailView({ course }: { course: Course }) {
                     ],
                   ]}
                 />
+                <CalendarButtons course={course} />
               </div>
             </div>
             <aside
@@ -565,5 +584,94 @@ export function WebinarDetailView({ course }: { course: Course }) {
         </section>
       )}
     </>
+  );
+}
+
+// Decorative stand-in until courses have poster images.
+function CoursePoster({ course }: { course: Course }) {
+  const style = CATEGORY_STYLE[course.category];
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "relative hidden aspect-[4/5] grow basis-[300px] overflow-hidden rounded-[18px] p-6 text-white md:flex md:flex-col md:justify-between lg:max-w-[400px]",
+        style.cover,
+      )}
+    >
+      <span className="w-fit rounded-lg bg-white px-2.5 py-1 font-mono text-sm font-bold text-foreground">
+        {course.code}
+      </span>
+      <p className="relative text-2xl leading-tight font-bold">{course.title}</p>
+      <style.Icon
+        strokeWidth={1.5}
+        className="absolute -right-6 -bottom-6 size-56 opacity-[0.16]"
+      />
+    </div>
+  );
+}
+
+function CourseFaq({ course }: { course: Course }) {
+  const t = useTranslations("CourseDetail.faq");
+  const items = [
+    ["laptop", t("laptop.q"), t("laptop.a")],
+    ["transfer", t("transfer.q"), t("transfer.a")],
+    [
+      "certificate",
+      t("certificate.q"),
+      course.certificate ? t("certificate.yes") : t("certificate.no"),
+    ],
+  ];
+  return (
+    <section
+      className="min-w-0 grow-[999] basis-[320px] lg:basis-[560px]"
+      aria-labelledby="faq-heading"
+    >
+      <h2 id="faq-heading" className="eyebrow text-brand">
+        {t("title")}
+      </h2>
+      <Accordion type="single" collapsible className="mt-3 border-b border-border">
+        {items.map(([key, q, a]) => (
+          <AccordionItem key={key} value={key} className="border-border">
+            <AccordionTrigger className="py-5 text-base font-semibold hover:no-underline">
+              {q}
+            </AccordionTrigger>
+            <AccordionContent className="pb-5 text-sm leading-relaxed text-muted-foreground">
+              {a}
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </section>
+  );
+}
+
+function CalendarButtons({ course }: { course: Course }) {
+  const t = useTranslations("CourseDetail.calendar");
+  const links = calendarLinks(course);
+  const pill = cn(
+    "rounded-full border border-white/30 px-4 py-2 text-[13px] font-semibold text-white hover:bg-white/10",
+    FOCUS,
+    "focus-visible:ring-offset-charcoal",
+  );
+  return (
+    <ul className="mt-6 flex flex-wrap gap-2" aria-label={t("label")}>
+      <li>
+        <a href={links.google} target="_blank" rel="noopener noreferrer" className={pill}>
+          {t("google")}
+          <span className="sr-only"> {t("newTab")}</span>
+        </a>
+      </li>
+      <li>
+        <a href={links.outlook} target="_blank" rel="noopener noreferrer" className={pill}>
+          {t("outlook")}
+          <span className="sr-only"> {t("newTab")}</span>
+        </a>
+      </li>
+      <li>
+        <a href={links.ics} download={`${course.code}.ics`} className={pill}>
+          {t("ics")}
+        </a>
+      </li>
+    </ul>
   );
 }

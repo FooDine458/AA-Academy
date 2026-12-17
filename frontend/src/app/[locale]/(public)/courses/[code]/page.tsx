@@ -29,3 +29,7 @@ export default async function CoursePage({ params }: PageProps<"/[locale]/course
     <CourseDetailView course={course} />
   );
 }
+
+// Every course is prerendered (generateStaticParams), so blocking on params costs nothing
+// and keeps a real 404 for unknown codes; Suspense would stream a 200 first.
+export const instant = false;

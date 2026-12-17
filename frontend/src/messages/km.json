@@ -658,64 +658,87 @@
     "loading": "កំពុងផ្ទុកវគ្គសិក្សា"
   },
   "CourseDetail": {
-    "webinars": "Live webinars",
-    "liveWebinar": "Live webinar",
-    "codeLine": "Course code <strong>{code}</strong>",
-    "certificate": "Certificate of completion",
-    "noCertificate": "No certificate",
+    "webinars": "វេប៊ីនារផ្ទាល់",
+    "liveWebinar": "វេប៊ីនារផ្ទាល់",
+    "codeLine": "លេខកូដវគ្គ <strong>{code}</strong>",
+    "certificate": "វិញ្ញាបនបត្របញ្ចប់វគ្គ",
+    "noCertificate": "គ្មានវិញ្ញាបនបត្រ",
     "fact": {
-      "dates": "Dates",
-      "time": "Time",
-      "duration": "Duration",
-      "venue": "Venue",
-      "language": "Language",
-      "deadline": "Register by",
-      "platform": "Platform",
-      "certificate": "Certificate"
+      "dates": "កាលបរិច្ឆេទ",
+      "time": "ម៉ោង",
+      "duration": "រយៈពេល",
+      "venue": "ទីកន្លែង",
+      "language": "ភាសា",
+      "deadline": "ចុះឈ្មោះមុន",
+      "platform": "កម្មវិធី",
+      "certificate": "វិញ្ញាបនបត្រ"
     },
-    "chooseBatch": "Choose a batch",
-    "thisCourse": "This course",
-    "thisBatch": "This batch",
-    "viewBatch": "View",
-    "fee": "Fee",
-    "registerBy": "Registration closes {date}",
-    "register": "Register as guest",
-    "joinWaitlist": "Join the waitlist",
-    "closed": "Registration is closed",
-    "login": "Log in to use your saved profile",
-    "learn": "What you will learn",
-    "learnTitle": "What this course covers.",
-    "trainer": "Your trainer",
-    "speaker": "Speaker",
-    "viewProfile": "View profile",
-    "certTitle": "Certificate of completion",
-    "certText": "Participants who complete the course receive a certificate of completion from the Academy.",
-    "batches": "All batches of this course",
-    "batchesTitle": "Same course, different dates.",
+    "chooseBatch": "ជ្រើសរើសជំនាន់",
+    "thisCourse": "វគ្គនេះ",
+    "thisBatch": "ជំនាន់នេះ",
+    "viewBatch": "មើល",
+    "fee": "តម្លៃ",
+    "registerBy": "បិទការចុះឈ្មោះ {date}",
+    "register": "ចុះឈ្មោះជាភ្ញៀវ",
+    "joinWaitlist": "ចូលបញ្ជីរង់ចាំ",
+    "closed": "បិទការចុះឈ្មោះ",
+    "login": "ចូលគណនី ដើម្បីប្រើព័ត៌មានដែលបានរក្សាទុក",
+    "learn": "អ្វីដែលអ្នកនឹងរៀន",
+    "learnTitle": "ខ្លឹមសារនៃវគ្គនេះ។",
+    "trainer": "គ្រូបណ្តុះបណ្តាលរបស់អ្នក",
+    "speaker": "វាគ្មិន",
+    "viewProfile": "មើលប្រវត្តិរូប",
+    "certTitle": "វិញ្ញាបនបត្របញ្ចប់វគ្គ",
+    "certText": "អ្នកចូលរួមដែលបញ្ចប់វគ្គ នឹងទទួលបានវិញ្ញាបនបត្របញ្ចប់វគ្គពីបណ្ឌិតសភា។",
+    "batches": "ជំនាន់ទាំងអស់នៃវគ្គនេះ",
+    "batchesTitle": "វគ្គដដែល កាលបរិច្ឆេទផ្សេងគ្នា។",
     "table": {
-      "code": "Code",
-      "dates": "Dates",
-      "time": "Time",
-      "format": "Format",
-      "deadline": "Register by",
-      "status": "Status",
-      "action": "Action"
+      "code": "លេខកូដ",
+      "dates": "កាលបរិច្ឆេទ",
+      "time": "ម៉ោង",
+      "format": "ទម្រង់",
+      "deadline": "ចុះឈ្មោះមុន",
+      "status": "ស្ថានភាព",
+      "action": "សកម្មភាព"
     },
-    "audience": "Who should attend",
-    "registerHeading": "Register",
+    "audience": "អ្នកដែលគួរចូលរួម",
+    "registerHeading": "ចុះឈ្មោះ",
     "notes": {
-      "link": "The {platform} link arrives by email after you register, and again 1 hour before the start.",
-      "reference": "Your enrollment reference appears on the confirmation page."
+      "link": "តំណ {platform} នឹងផ្ញើទៅអ៊ីមែលរបស់អ្នកក្រោយពេលចុះឈ្មោះ និងម្តងទៀត ១ ម៉ោងមុនពេលចាប់ផ្តើម។",
+      "reference": "លេខយោងនៃការចុះឈ្មោះរបស់អ្នក នឹងបង្ហាញនៅលើទំព័របញ្ជាក់។"
     },
-    "agenda": "Agenda",
-    "agendaTitle": "How the session runs.",
-    "before": "Before the webinar",
+    "agenda": "របៀបវារៈ",
+    "agendaTitle": "ដំណើរការនៃវគ្គ។",
+    "before": "មុនពេលវេប៊ីនារ",
     "beforeItems": {
-      "install": "Install or update {platform} and test your audio",
-      "early": "Join 5 minutes early from a quiet place",
-      "question": "Bring one question you want answered"
+      "install": "ដំឡើង ឬធ្វើបច្ចុប្បន្នភាព {platform} ហើយសាកល្បងសំឡេង",
+      "early": "ចូលរួមមុន ៥ នាទី ពីកន្លែងស្ងាត់",
+      "question": "ត្រៀមសំណួរមួយដែលអ្នកចង់ដឹងចម្លើយ"
     },
-    "moreWebinars": "More live webinars",
-    "seeAll": "See all"
+    "moreWebinars": "វេប៊ីនារផ្ទាល់ផ្សេងទៀត",
+    "seeAll": "មើលទាំងអស់",
+    "faq": {
+      "title": "សំណួរ",
+      "laptop": {
+        "q": "តើខ្ញុំត្រូវយកកុំព្យូទ័រយួរដៃមកទេ?",
+        "a": "បាទ/ចាស សូមយកកុំព្យូទ័រយួរដៃ ឬថេប្លេតមក ដើម្បីធ្វើលំហាត់។ ប្រសិនបើអ្នកត្រូវខ្ចី សូមប្រាប់យើងពេលចុះឈ្មោះ។"
+      },
+      "transfer": {
+        "q": "តើខ្ញុំអាចប្តូរទៅជំនាន់ផ្សេងបានទេ?",
+        "a": "បាន ប្រសិនបើជំនាន់នោះនៅមានកន្លែងទំនេរ។ សូមទាក់ទងយើងមុនថ្ងៃផុតកំណត់ចុះឈ្មោះ ហើយយើងនឹងផ្លាស់ប្តូរការចុះឈ្មោះរបស់អ្នក។"
+      },
+      "certificate": {
+        "q": "តើខ្ញុំនឹងទទួលបានវិញ្ញាបនបត្រទេ?",
+        "yes": "បាទ/ចាស។ អ្នកចូលរួមដែលបញ្ចប់វគ្គ នឹងទទួលបានវិញ្ញាបនបត្របញ្ចប់វគ្គ។",
+        "no": "វគ្គនេះមិនមានវិញ្ញាបនបត្រទេ។"
+      }
+    },
+    "calendar": {
+      "label": "បន្ថែមទៅប្រតិទិនរបស់អ្នក",
+      "google": "បន្ថែមទៅ Google Calendar",
+      "outlook": "បន្ថែមទៅ Outlook",
+      "ics": "ទាញយក .ics",
+      "newTab": "(បើកក្នុងផ្ទាំងថ្មី)"
+    }
   }
 }

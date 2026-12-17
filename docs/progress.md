@@ -2,6 +2,15 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 13:00 | T3.5b Course detail extras | done (not pushed)
+- Branch: feat/T3.5b-course-detail-extras (from main)
+- Done: webinar hero has Add to Google Calendar, Add to Outlook (new tab) and Download .ics (data URL, no route) built by `calendarLinks()` in `features/catalog/detail.ts` (UTC times, escaped text; tested). Course pages: FAQ accordion (laptop, switching batch, certificate; the certificate answer follows the course) next to "Who should attend", and a category-coloured poster stand-in beside "What you will learn" (decorative, hidden below 768 px). All `CourseDetail` strings translated to Khmer (draft). `export const instant = false` on `/courses/[code]` removes the dev "params outside Suspense" warning and keeps the real 404 for unknown codes (Suspense would stream a 200 first); pages stay prerendered.
+- Not done: course outline and administrative PDFs need the files (T3.5c). Register and login links still 404 until T4.6 and T4.3. The trainer and event detail pages still show the dev warning; the same one-line fix works there.
+- Files touched: frontend/src/app/[locale]/(public)/courses/[code]/page.tsx, src/features/catalog/{detail.ts,detail.test.ts,components/CourseDetail.tsx}, src/messages/{en,km}.json, PLAN.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (30, 2 new), build ✓, prettier ✓. Browser (headless Chrome): 1280 en course, 1280 km webinar, 375 km course: no overflow, one h1, no console errors; unknown code 404.
+- Blockers / questions: the Academy must approve the FAQ answers (bringing a laptop, switching batch) and the Khmer wording before launch.
+- Requests for backend: course detail could add `faq: [{q, a}]` per course if answers differ by course, and `posterUrl`, `outlineUrl`, `adminDetailsUrl`.
+
 ## 2026-12-17 12:00 | T3.5 Course and webinar detail | done (on main)
 - Branch: feat/T3.5-course-detail (from main)
 - Done: `/courses/[code]` from the prototype's CourseDetail and WebinarDetail screens. Courses: cream hero with chips, title, code, summary, facts (dates, time, duration, venue, language, register by), batch picker (other batches link to their own pages), fee, Register as guest / Join the waitlist / closed note, login link; what you will learn, trainer card, certificate card, all batches table, who should attend. Webinars (`online_live`, D3): dark hero with date block, time, platform, language, certificate, register card with notes; agenda, speaker, who should attend, before the webinar, more live webinars. Unknown codes return 404. All courses prerendered per locale.
