@@ -49,8 +49,8 @@ export function AuthShell({ tab, children }: { tab?: "login" | "register"; child
         </section>
 
         {tab && (
-          <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
-            <div className="flex flex-1 flex-col rounded-[28px] bg-[#1f1d1b] p-8 text-white sm:p-10">
+          <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-5 self-start">
+            <div className="rounded-[28px] bg-[#1f1d1b] p-8 text-white sm:p-10">
               <p className="text-[11px] font-bold tracking-[0.15em] text-[#ff8a8e] uppercase">
                 {t("aside.eyebrow")}
               </p>
