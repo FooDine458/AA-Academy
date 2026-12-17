@@ -2,6 +2,14 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 21:15 | P1.4 frontend (T4.1 draft, T4.4, T4.6, T4.8, T4.9) | pushed to main
+
+- Branch: main (fast-forwarded from feat/T4.1-contract-v1)
+- Done: all P1.4 frontend work is on main. The entries below that say "not pushed" are now on main.
+- Not done: backend tasks T4.1 approval, T4.2, T4.3b BE, T4.5, T4.7, T4.9 BE, and T4.10 integration.
+- Checks: lint ✓, typecheck ✓, tests ✓ (57)
+- Next step: backend reviews `docs/api-contract.md` draft; frontend can start P1.5 FE tasks.
+
 ## 2026-12-17 21:05 | T4.1 Contract v1 (frontend draft) | in progress (not pushed)
 
 - Branch: feat/T4.1-contract-v1 (from feat/T4.9-link-enrollments)
