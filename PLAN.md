@@ -151,7 +151,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T3.2 Course code generator** (BE). Builds `CATEGORY+YY+BB-LPP`; DB unique constraint is the final check; retries on collision; codes of deleted courses stay reserved. Tests: format, each level, collision, year rollover. Depends: D1, D2.
 - [ ] **T3.3 Courses API** (BE). `GET /api/courses` with all catalog filters, text search, sort, pagination; `GET /api/courses/:code` with offerings and trainer. Only published courses are public. Depends: D3.
 - [x] **T3.4 Catalog page** (FE). Filters in a sidebar (drawer on mobile), filter state in the URL, result cards with code, category badge, mode, date, fee; empty state; pagination.
-- [ ] **T3.5 Course detail page** (FE). Overview, objectives, level, duration, mode, fee, upcoming offerings with seats left and deadline, trainer card, Enroll button. Webinar variant shows date, time and "online live" (D3).
+- [x] **T3.5 Course detail page** (FE). Overview, objectives, level, duration, mode, fee, upcoming offerings with seats left and deadline, trainer card, Enroll button. Webinar variant shows date, time and "online live" (D3).
 - [ ] **T3.5b Course detail extras** (FE). From the prototype, left out of T3.5: add-to-calendar links (Google, Outlook, .ics) on webinars, course outline and administrative PDF downloads, course FAQ (needs answers from the Academy), course poster image. Discount rows wait for the discounts phase.
 - [ ] **T3.6 Search** (FE). Search box in header and catalog, submits to catalog with `?q=`.
 - [ ] **T3.7 SEO basics** (FE). Page metadata, Open Graph, `sitemap.xml`, `robots.txt`, course pages rendered on the server.

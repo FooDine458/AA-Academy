@@ -2,7 +2,7 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
-## 2026-12-17 12:00 | T3.5 Course and webinar detail | done (not pushed)
+## 2026-12-17 12:00 | T3.5 Course and webinar detail | done (on main)
 - Branch: feat/T3.5-course-detail (from main)
 - Done: `/courses/[code]` from the prototype's CourseDetail and WebinarDetail screens. Courses: cream hero with chips, title, code, summary, facts (dates, time, duration, venue, language, register by), batch picker (other batches link to their own pages), fee, Register as guest / Join the waitlist / closed note, login link; what you will learn, trainer card, certificate card, all batches table, who should attend. Webinars (`online_live`, D3): dark hero with date block, time, platform, language, certificate, register card with notes; agenda, speaker, who should attend, before the webinar, more live webinars. Unknown codes return 404. All courses prerendered per locale.
 - Data: `deadline` added to every fake course (start minus 3 days, 17:00). Objectives and agendas for a few courses in `features/catalog/detail.ts`; other courses hide those sections. Batches are courses with the same category, level-part and title.
