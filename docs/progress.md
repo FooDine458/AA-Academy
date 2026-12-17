@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 10:30 | T3.4 Catalog page | done (not pushed)
+- Branch: feat/T3.4-catalog (from main)
+- Done: `/courses` from the prototype's Catalog screen and PDF pages 20 to 22: hero with search box and format pills, department chips with counts, filter sidebar (date range, level, duration, fee, trainer, language, audience, availability incl. certificate), toolbar (count, sort, grid/list), course cards, list view, pagination (9 per page), empty state, Suspense skeleton, `error.tsx`. Filters are a plain GET form (works without JS); on mobile it opens in a Sheet. All state in the URL: `q, category, format, level, duration, from, to, minFee, maxFee, trainer, lang, audience, avail, sort, view, page`; invalid values ignored, page clamped. 19 fake courses in `features/catalog/data.ts` (fake trainers, example venues), English only; UI strings under `Catalog` (km draft).
+- Not done: Register / Join waitlist go to `/courses/<code>` (detail is T3.5). Real data waits for the backend merge (T3.8). `waitlist` filter also matches closed courses.
+- Next step: T3.5 Course and webinar detail (PDF pages 23 to 25, prototype CourseDetail and WebinarDetail).
+- Files touched: frontend/src/app/[locale]/(public)/courses/{page,error}.tsx, src/features/catalog/**, src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, tests ✓ (24, 14 new for the query parser/filters), build ✓. Browser: 1280 en matches the prototype; 375 km empty state, no overflow, filter sheet opens with focus inside; filters by category, format, trainer and search give the right counts; no console errors.
+- Blockers / questions: none.
+- Requests for backend: `GET /api/courses` should accept the same query params and return items with code, title, category, level (LPP), deliveryMode, startsAt/endsAt (+07:00), venue, trainer {id, name}, language, audiences, feeUsd, seatsLeft, status (open, few, waitlist, closed), certificate, plus total count and per-category counts for the chips.
+
 ## 2026-12-17 09:20 | T2.9b Member home prototype | done (awaiting review)
 - Branch: feat/T2.9b-member-home (based on feat/T2.9-membership)
 - Done: "Home (member)" screen added to the design prototype (`project/MemberHome.dc.html`, version 1797471589-83a8; SiteHeader got an optional `member-name` prop, guest screens unchanged; canvas sticky "Member view (Phase 2 design reference)"). Dev-only page `/dev/member-home` built from it: member header chip, hero with greeting and membership status card, member prices on the featured course, "My enrollments" strip, "Next courses at your member price"; the other Home sections are reused unchanged. Fake member SOK Malis, STU-2026-00042, ENR-2026-000123/000131. English only (`MemberHome` messages). Returns 404 in production.

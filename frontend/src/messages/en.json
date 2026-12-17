@@ -588,5 +588,123 @@
       "fullPrice": "Full price",
       "memberPrice": "Member price"
     }
+  },
+  "Catalog": {
+    "metaTitle": "Training and courses",
+    "crumb": "Training & Courses",
+    "eyebrow": "Courses & live webinars",
+    "title": "Find your next course",
+    "lead": "Short courses, long-term programs and live webinars across AI, legal, tax, HR, IT and business. Every program carries a unique course code you can quote when you register.",
+    "tagline": "Courses and live webinars",
+    "searchLabel": "Search courses",
+    "searchPlaceholder": "Search by title, trainer or course code (e.g. AI2603-101)",
+    "searchButton": "Search",
+    "formatLabel": "Learn your way",
+    "formatAll": "All formats",
+    "format": {
+      "in_person": "In-person",
+      "hybrid": "Hybrid",
+      "online_live": "Live webinar"
+    },
+    "departments": "Departments",
+    "allDepartments": "All departments",
+    "category": {
+      "AI": "Artificial Intelligence",
+      "LAW": "Legal",
+      "TAX": "Tax",
+      "HR": "Human Resources",
+      "IT": "Information Technology",
+      "BUS": "Business"
+    },
+    "filters": "Filters",
+    "filtersDescription": "Narrow the course list",
+    "closeFilters": "Close filters",
+    "resetAll": "Reset all",
+    "apply": "Apply filters",
+    "group": {
+      "dateRange": "Date range",
+      "level": "Level",
+      "duration": "Duration",
+      "fee": "Fee",
+      "trainer": "Trainer",
+      "language": "Language",
+      "audience": "Target audience",
+      "availability": "Availability"
+    },
+    "from": "From",
+    "to": "To",
+    "minFee": "Min $",
+    "maxFee": "Max $",
+    "minFeeLabel": "Minimum fee",
+    "maxFeeLabel": "Maximum fee",
+    "allTrainers": "All trainers",
+    "trainerTbc": "Trainer to be confirmed",
+    "trainerTbcId": "TRN-2026-000XX",
+    "levelOption": {
+      "preliminary": "Preliminary (101 to 103)",
+      "intermediate": "Intermediate (201)",
+      "advanced": "Advanced (301)",
+      "expert": "Expert (401)"
+    },
+    "levelName": {
+      "preliminary": "Preliminary",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced",
+      "expert": "Expert"
+    },
+    "preliminaryPart": "Preliminary · Part {part}",
+    "durationOption": {
+      "short": "Short course",
+      "long": "Long-term program"
+    },
+    "language": {
+      "km": "Khmer",
+      "en": "English",
+      "km_en": "Khmer & English"
+    },
+    "audience": {
+      "sme": "SMEs",
+      "startup": "Digital startups",
+      "owner": "Business owners"
+    },
+    "avail": {
+      "open": "Open for registration",
+      "few": "Few seats left",
+      "waitlist": "Waitlist",
+      "certificate": "Certificate available"
+    },
+    "count": "{count, plural, one {# program} other {# programs}}",
+    "scopeAll": "across all departments",
+    "scopeIn": "in {dept}",
+    "sort": "Sort",
+    "sortOption": {
+      "start": "Start date (soonest)",
+      "newest": "Newest added",
+      "fee": "Fee (low to high)",
+      "code": "Course code"
+    },
+    "view": "Change display",
+    "grid": "Grid",
+    "list": "List",
+    "results": "Courses",
+    "status": {
+      "seatsLeft": "{count} seats left",
+      "seatsOpen": "Seats open",
+      "waitlist": "Waitlist",
+      "closed": "Registration closed"
+    },
+    "register": "Register",
+    "joinWaitlist": "Join waitlist",
+    "timeIct": "{time} ICT",
+    "pagination": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page}",
+    "emptyTitle": "No programs match this combination. Try another department or format.",
+    "emptyReset": "Reset all",
+    "errorTitle": "We could not load the courses",
+    "errorText": "Something went wrong. Please try again.",
+    "retry": "Try again",
+    "loading": "Loading courses"
   }
 }
