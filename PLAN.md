@@ -166,7 +166,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T4.3b Sign in with Google** (BOTH). FE done on T4.3: "Continue with Google" on login and register links to `GET /api/auth/google?locale&next`; failures land on `/login?error=google`. BE: Google OAuth, create or match the account by verified Google email (then D5 matching applies), set the same session cookies, redirect to `next`.
 - [x] **T4.4 Session handling** (FE). `useSession` from `/api/auth/me`; middleware protects `/account` and `/admin`; silent refresh on 401 once, then redirect to login. Tokens never touch JavaScript.
 - [ ] **T4.5 Enrollment API** (BE). `POST /api/enrollments` for guests and students: checks published, deadline, capacity, duplicate; creates or matches Student (D5); returns `ENR-` reference; sends confirmation email. Payment status stored as `not_required` in Phase 1.
-- [ ] **T4.6 Enrollment form and confirmation** (FE). Form with name, email, phone, organization, position, selected offering; prefilled and editable for signed-in students; confirmation page with reference, course, dates, next steps.
+- [x] **T4.6 Enrollment form and confirmation** (FE). Form with name, email, phone, organization, position, selected offering; prefilled and editable for signed-in students; confirmation page with reference, course, dates, next steps.
 - [ ] **T4.7 Student profile API** (BE). `GET/PATCH /api/me/profile`, `GET /api/me/enrollments`.
 - [ ] **T4.8 Student account pages** (FE). Profile edit, My enrollments list with status.
 - [ ] **T4.9 Link guest enrollments** (BOTH). BE: `POST /api/me/link-enrollments/request` sends OTP; `.../confirm` links matching guest enrollments. FE: flow with OTP input. Depends: D6.

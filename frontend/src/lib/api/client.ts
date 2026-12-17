@@ -1,5 +1,6 @@
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
+import type { EnrollmentInput } from "@/features/enrollment/schema";
 import { isProtectedPath, loginUrl } from "@/lib/auth/routes";
 
 // Every fetch goes through here (CLAUDE.md). Types are hand-written until backend/openapi.json exists (pnpm api:types).
@@ -80,3 +81,20 @@ export type SessionUser = {
 };
 export const getMe = () => apiFetch<{ user: SessionUser }>("/auth/me");
 export const logout = () => post("/auth/logout", {});
+
+// Enrollment and student profile (T4.6). Proposed in docs/progress.md until T4.1/T4.7.
+export type StudentProfile = {
+  name: string;
+  email: string;
+  phone: string;
+  organization: string;
+  position: string;
+};
+export const getProfile = () => apiFetch<{ profile: StudentProfile }>("/me/profile");
+
+export type EnrollmentResult = {
+  reference: string;
+  studentId: string;
+};
+export const enroll = (input: EnrollmentInput & { locale: string }) =>
+  post<EnrollmentResult>("/enrollments", input);

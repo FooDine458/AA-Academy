@@ -906,5 +906,94 @@
       "or": "or use your email",
       "failed": "We could not sign you in with Google. Try again, or log in with your email."
     }
+  },
+  "Enroll": {
+    "metaTitle": "Enroll in a course",
+    "crumb": "Enrollment",
+    "eyebrow": "Registration",
+    "title": "Enroll in a course",
+    "lead": "Pick a course or batch, add your details, and we will email your confirmation and enrollment reference. You can enroll as a guest or sign in to use your saved profile.",
+    "loading": "Loading the enrollment form…",
+    "form": {
+      "title": "Your details",
+      "lead": "We use these details only for this enrollment and its confirmation email.",
+      "signedIn": "Signed in as {email}. Your details are filled from your saved profile; change anything that is different for this course.",
+      "guestNote": "Already have an account?",
+      "guestLogin": "Log in to use your saved profile",
+      "course": "Course and batch",
+      "coursePlaceholder": "Choose a course or batch",
+      "courseHint": "Each batch is the same course on different dates, with its own course code.",
+      "name": "Full name",
+      "namePlaceholder": "As it should appear on certificates",
+      "email": "Email",
+      "emailPlaceholder": "you@company.com",
+      "phone": "Phone",
+      "phonePlaceholder": "012-000-000",
+      "organization": "Organization (optional)",
+      "organizationPlaceholder": "Company or organization",
+      "position": "Position (optional)",
+      "positionPlaceholder": "Your role",
+      "submit": "Save my seat",
+      "submitting": "Saving your seat…",
+      "note": "No payment is taken online. Our team will follow up by email."
+    },
+    "summary": {
+      "label": "Selected course",
+      "emptyTitle": "Choose a course or batch",
+      "emptyText": "Pick a course or batch from the list to see its dates, venue and fee here.",
+      "browse": "Browse courses",
+      "schedule": "Schedule",
+      "venue": "Venue",
+      "language": "Language",
+      "trainer": "Trainer",
+      "fee": "Fee",
+      "certificate": "Certificate of completion included"
+    },
+    "closed": {
+      "eyebrow": "Registration closed",
+      "title": "This batch is no longer taking registrations",
+      "text": "{course} ({code}) is closed. Pick another batch of this course or browse all upcoming courses.",
+      "backToCourse": "View course and batches",
+      "browse": "Browse courses"
+    },
+    "done": {
+      "eyebrow": "Enrollment received",
+      "title": "Your seat is saved",
+      "lead": "We sent a confirmation to {email}. Keep the reference below for any questions about your registration.",
+      "reference": "Enrollment reference",
+      "referenceHint": "Keep this reference for emails and questions about your enrollment.",
+      "studentId": "Student ID",
+      "course": "Course",
+      "schedule": "Schedule",
+      "venue": "Venue",
+      "fee": "Fee",
+      "nextTitle": "What happens next",
+      "nextEmail": "Check your email for the confirmation and the details for the first session.",
+      "nextJoin": "The live webinar link arrives by email before the session.",
+      "nextStudent": "You can see this enrollment in My enrollments when you sign in.",
+      "nextAccount": "Create an account with this email to manage your enrollments.",
+      "createAccount": "Create an account",
+      "browse": "Browse courses",
+      "viewCourse": "View course"
+    },
+    "errors": {
+      "courseRequired": "Choose a course or batch.",
+      "nameRequired": "Enter your full name.",
+      "nameTooLong": "Use 100 characters or fewer.",
+      "emailInvalid": "Enter a valid email address, like name@company.com.",
+      "phoneRequired": "Enter a phone number we can reach you on.",
+      "phoneInvalid": "Enter a valid phone number, like 012-000-000.",
+      "organizationTooLong": "Use 120 characters or fewer.",
+      "positionTooLong": "Use 120 characters or fewer.",
+      "invalid": "Check this field."
+    },
+    "failure": {
+      "already_enrolled": "This email is already enrolled in this batch. Check your confirmation email or contact us.",
+      "course_full": "This batch is full. Choose another batch or contact us to join the waitlist.",
+      "registration_closed": "Registration for this batch has closed. Choose another batch if one is open.",
+      "course_not_found": "We could not find that course or batch. Choose another from the list.",
+      "genericTitle": "We could not save your enrollment",
+      "genericText": "Check your connection and try again, or contact us if it keeps failing."
+    }
   }
 }

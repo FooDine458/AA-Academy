@@ -2,7 +2,9 @@ import { delay, http, HttpResponse } from "msw";
 import type { ZodType } from "zod";
 
 import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
+import { courses } from "@/features/catalog/data";
 import { inquirySchema } from "@/features/contact/schema";
+import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
 
 // 400 with the first error per field, the shape the forms map onto fields.
 async function invalid(schema: ZodType, request: Request) {
@@ -39,6 +41,15 @@ const mockUser = (email: string) => ({
   role: email === "admin@example.com" ? "admin" : "student",
 });
 
+// Saved profile for enrolled students (T4.7 GET /api/me/profile); fake data only.
+const mockProfile = (email: string) => ({
+  name: mockUser(email).name,
+  email,
+  phone: "012-000-042",
+  organization: "Example Co., Ltd",
+  position: "Operations Manager",
+});
+
 /*
  * Auth mocks (T4.3). Login: password "password123" works for any email, except
  * unverified@example.com (403 email_not_verified) and locked@example.com (429).
@@ -58,6 +69,13 @@ const authHandlers = [
   ),
   http.post("/api/auth/logout", () =>
     HttpResponse.json(null, { headers: sessionCookies("", { access: 0, refresh: 0 }) }),
+  ),
+  http.get("/api/me/profile", ({ cookies }) =>
+    cookies.aa_access && cookies.aa_refresh
+      ? HttpResponse.json({
+          profile: mockProfile(decodeURIComponent(cookies.aa_refresh)),
+        })
+      : HttpResponse.json({ code: "unauthorized" }, { status: 401 }),
   ),
   http.post("/api/auth/login", async ({ request }) => {
     const body = (await request
@@ -109,6 +127,32 @@ const authHandlers = [
 
 export const handlers = [
   ...authHandlers,
+  // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
+  // asks for an error: @fail.example.com 500, full@example.com course_full,
+  // duplicate@example.com already_enrolled. Closed batches return registration_closed.
+  http.post("/api/enrollments", async ({ request }) => {
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as EnrollmentInput | null;
+    const bad = await invalid(enrollmentSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(700);
+    if (body.email.endsWith("@fail.example.com")) return ok(500);
+    if (body.email === "duplicate@example.com")
+      return HttpResponse.json({ code: "already_enrolled" }, { status: 409 });
+    if (body.email === "full@example.com")
+      return HttpResponse.json({ code: "course_full" }, { status: 409 });
+    const course = courses.find((c) => c.code === body.courseCode);
+    if (!course) return HttpResponse.json({ code: "course_not_found" }, { status: 404 });
+    if (course.status === "closed")
+      return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
+    return HttpResponse.json(
+      { reference: "ENR-2026-000123", studentId: "STU-2026-000042" },
+      { status: 201 },
+    );
+  }),
   http.post("/api/inquiries", async ({ request }) => {
     const body = (await request
       .clone()
