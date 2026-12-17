@@ -2,6 +2,14 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 18:30 | Scroll reveal on every page (no task ID, requested by Saifudine) | done (not pushed)
+
+- Branch: feat/T4.4-session (separate commits)
+- Done: `components/site/ScrollReveal.tsx` (mounted once in the locale layout) and CSS in `globals.css`, copying the motion of the firm's live site (its own IntersectionObserver reveal, read from the rendered page): blocks below the fold fade in over 0.7 s and slide 28 px up, or 40 px from the left/right in two-column rows (20 px under 600 px), easing cubic-bezier(.2,.7,.2,1), 90 ms stagger across rows of three or more; once per block; shown at once on keyboard focus; off with reduced motion. Blocks are found automatically (items of `.grid` / `.flex-wrap` rows at least 80 px tall, else whole sections), so no page needed editing; content that streams in later is picked up by a MutationObserver. Nothing is hidden without JavaScript or on the first screen. `#main-content` clips horizontal overflow.
+- Also: main nav items grow a soft pill on hover (0.3 s, off with reduced motion).
+- Checks: lint ✓, typecheck ✓, tests ✓, build ✓. Browser 1280 and 375: Home, Courses, a course page, About (km), Contact, an event page, Membership: nothing hidden on the first screen, all revealed after scrolling, no leftover attributes, no horizontal overflow, no console errors.
+- Not done: the live site's page-enter animation and image zoom on card hover.
+
 ## 2026-12-17 17:30 | T4.4 Session handling | done (not pushed)
 
 - Branch: feat/T4.4-session (from main)

@@ -3,9 +3,11 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { ScrollReveal } from "@/components/site/ScrollReveal";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { routing } from "@/i18n/routing";
 import { SessionProvider } from "@/lib/auth/session";
+import { Suspense } from "react";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 
 import { fontVariables } from "../fonts";
@@ -37,6 +39,10 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
               {children}
             </main>
             <SiteFooter />
+            {/* usePathname needs Suspense under cacheComponents. */}
+            <Suspense>
+              <ScrollReveal />
+            </Suspense>
           </SessionProvider>
         </NextIntlClientProvider>
       </body>
