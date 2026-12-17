@@ -106,7 +106,7 @@ export type EnrollmentResult = {
 export const enroll = (input: EnrollmentInput & { locale: string }) =>
   post<EnrollmentResult>("/enrollments", input);
 
-// Student account (T4.8).
+// Student account (T4.8) and linking past guest enrollments (T4.9).
 export type EnrollmentStatus = "confirmed" | "pending" | "cancelled";
 export type StudentEnrollment = {
   reference: string;
@@ -123,3 +123,10 @@ export type StudentEnrollment = {
 };
 export const getMyEnrollments = () =>
   apiFetch<{ enrollments: StudentEnrollment[] }>("/me/enrollments");
+
+export type LinkRequestResult = { sentTo: string; expiresInSeconds: number };
+export const requestEnrollmentLink = () =>
+  post<LinkRequestResult>("/me/link-enrollments/request", {});
+export type LinkConfirmResult = { linked: number };
+export const confirmEnrollmentLink = (code: string) =>
+  post<LinkConfirmResult>("/me/link-enrollments/confirm", { code });

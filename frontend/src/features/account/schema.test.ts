@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { profileInputSchema } from "./schema";
+import { otpSchema, profileInputSchema } from "./schema";
 
 const valid = {
   name: "SOK Malis",
@@ -47,5 +47,17 @@ describe("profileInputSchema", () => {
     expect(errorOf({ name: "x".repeat(101) }, "name")).toBe("nameTooLong");
     expect(errorOf({ organization: "x".repeat(121) }, "organization")).toBe("organizationTooLong");
     expect(errorOf({ position: "x".repeat(121) }, "position")).toBe("positionTooLong");
+  });
+});
+
+describe("otpSchema", () => {
+  it("accepts exactly six digits", () => {
+    expect(otpSchema.parse({ code: " 123456 " })).toEqual({ code: "123456" });
+  });
+
+  it("rejects short, long and non-numeric codes", () => {
+    for (const code of ["", "12345", "1234567", "12ab56", "12 345"]) {
+      expect(otpSchema.safeParse({ code }).success).toBe(false);
+    }
   });
 });

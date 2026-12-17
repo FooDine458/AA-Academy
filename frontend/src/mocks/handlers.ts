@@ -1,7 +1,12 @@
 import { delay, http, HttpResponse } from "msw";
 import type { ZodType } from "zod";
 
-import { profileInputSchema, type ProfileInput } from "@/features/account/schema";
+import {
+  otpSchema,
+  profileInputSchema,
+  type OtpInput,
+  type ProfileInput,
+} from "@/features/account/schema";
 import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
 import { inquirySchema } from "@/features/contact/schema";
@@ -175,6 +180,37 @@ const authHandlers = [
     if (email === "profilefail@example.com") return ok(500);
     if (email === "empty@example.com") return HttpResponse.json({ enrollments: [] });
     return HttpResponse.json({ enrollments: mockEnrollments });
+  }),
+  // T4.9: 6-digit email OTP (D6). Any email gets a code; "000000" is wrong, "111111" expired,
+  // "999999" too many tries; "123456" links 2 guest enrollments (0 for empty@example.com).
+  // rate@example.com gets 429 too_many_requests and linkfail@example.com a 500.
+  http.post("/api/me/link-enrollments/request", async ({ cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    await delay(600);
+    const email = sessionEmail(cookies);
+    if (email === "linkfail@example.com") return ok(500);
+    if (email === "rate@example.com")
+      return HttpResponse.json({ code: "too_many_requests" }, { status: 429 });
+    return HttpResponse.json({ sentTo: email, expiresInSeconds: 600 });
+  }),
+  http.post("/api/me/link-enrollments/confirm", async ({ request, cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as OtpInput | null;
+    const bad = await invalid(otpSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(600);
+    const email = sessionEmail(cookies);
+    if (email === "linkfail@example.com") return ok(500);
+    if (body.code === "999999")
+      return HttpResponse.json({ code: "too_many_attempts" }, { status: 429 });
+    if (body.code === "111111") return HttpResponse.json({ code: "otp_expired" }, { status: 400 });
+    if (body.code === "123456")
+      return HttpResponse.json({ linked: email === "empty@example.com" ? 0 : 2 });
+    return HttpResponse.json({ code: "otp_invalid" }, { status: 400 });
   }),
   http.post("/api/auth/login", async ({ request }) => {
     const body = (await request

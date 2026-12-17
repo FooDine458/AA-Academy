@@ -169,7 +169,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [x] **T4.6 Enrollment form and confirmation** (FE). Form with name, email, phone, organization, position, selected offering; prefilled and editable for signed-in students; confirmation page with reference, course, dates, next steps.
 - [ ] **T4.7 Student profile API** (BE). `GET/PATCH /api/me/profile`, `GET /api/me/enrollments`.
 - [x] **T4.8 Student account pages** (FE). Profile edit, My enrollments list with status.
-- [ ] **T4.9 Link guest enrollments** (BOTH). BE: `POST /api/me/link-enrollments/request` sends OTP; `.../confirm` links matching guest enrollments. FE: flow with OTP input. Depends: D6.
+- [ ] **T4.9 Link guest enrollments** (BOTH; FE done). BE: `POST /api/me/link-enrollments/request` sends OTP; `.../confirm` links matching guest enrollments. FE: flow with OTP input. Depends: D6.
 - [ ] **T4.10 Integration: enrollment and accounts** (BOTH). Full flows against real API: guest enroll, register, verify, login, enroll with prefill, link.
 
 ## P1.5 Admin, notification emails, basic reports and UAT (Weeks 6 to 8)

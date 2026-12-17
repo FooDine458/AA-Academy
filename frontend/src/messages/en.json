@@ -1073,6 +1073,40 @@
       "statusLabel": "Status",
       "enrolledOn": "Enrolled {date}",
       "viewCourse": "View course"
+    },
+    "link": {
+      "metaTitle": "Link past enrollments",
+      "title": "Link past enrollments",
+      "lead": "If you enrolled as a guest with {email}, we can add those enrollments to this account.",
+      "introTitle": "Get a 6-digit code",
+      "introText": "We will email a 6-digit code to {email}. Enter it here to find and link any past guest enrollments with the same email.",
+      "send": "Send code",
+      "sending": "Sending code…",
+      "sentTitle": "Check your email",
+      "sentText": "We sent a 6-digit code to {email}. It expires in 10 minutes.",
+      "code": "6-digit code",
+      "codeHint": "Enter the 6 digits from the email. Codes work once and expire after 10 minutes.",
+      "confirm": "Link enrollments",
+      "confirming": "Linking…",
+      "resendHint": "Didn't get the email?",
+      "resend": "Send a new code",
+      "resending": "Sending…",
+      "resent": "A new code is on its way.",
+      "emailHelp": "Need to use a different email?",
+      "contactUs": "Contact us",
+      "doneTitle": "Enrollments linked",
+      "doneText": "{count, plural, =0 {We did not find any past guest enrollments for this email.} one {We linked # past enrollment to your account.} other {We linked # past enrollments to your account.}}",
+      "viewEnrollments": "View my enrollments",
+      "backToAccount": "Back to account",
+      "errors": {
+        "otp_invalid": "That code is not right. Check the 6 digits and try again.",
+        "otp_expired": "That code has expired. Send a new code and try again.",
+        "too_many_attempts": "Too many incorrect tries. Send a new code and try again.",
+        "too_many_requests": "You have requested too many codes. Wait a few minutes and try again.",
+        "codeInvalid": "Enter the 6-digit code from your email.",
+        "genericTitle": "Something went wrong",
+        "genericText": "Check your connection and try again, or contact us if it keeps failing."
+      }
     }
   }
 }

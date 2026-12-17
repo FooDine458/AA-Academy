@@ -15,3 +15,13 @@ export const profileInputSchema = z.object({
 });
 
 export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+// 6-digit code sent to the account email (D6); server errors use the same key.
+export const otpSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "codeInvalid"),
+});
+
+export type OtpInput = z.infer<typeof otpSchema>;
