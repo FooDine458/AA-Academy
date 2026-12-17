@@ -29,14 +29,12 @@
     "trainers": "Our trainers",
     "membership": "Membership",
     "contact": "Contact",
-    "login": "Login / Register",
+    "login": "Login",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "menuTitle": "Menu",
-    "search": "Search courses",
-    "searchTitle": "Search courses and webinars",
     "searchLabel": "Search by title, trainer or course code",
-    "searchPlaceholder": "Title, trainer or course code (e.g. AI2603-101)",
+    "searchPlaceholder": "Search courses or codes",
     "searchButton": "Search"
   },
   "Footer": {

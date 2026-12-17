@@ -17,6 +17,7 @@ import {
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
+import { HeaderSearch } from "./HeaderSearch";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { currentLink, isActive, isGroup, isLink, mainNav } from "./nav-items";
 
@@ -45,6 +46,10 @@ export function MobileNav({ account }: { account?: ReactNode }) {
               <XIcon className="size-6" />
             </Button>
           </SheetClose>
+        </div>
+
+        <div className="px-5 pt-5">
+          <HeaderSearch id="mobile-q" />
         </div>
 
         <Suspense fallback={<MobileLinks search="" />}>

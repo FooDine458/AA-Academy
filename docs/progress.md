@@ -2,6 +2,11 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 14:30 | T3.6 Search (header box) and Login label | done (not pushed)
+- Branch: feat/T3.7-seo (on top of T3.7)
+- Done, as Saifudine asked: the header search is now an always-visible box styled like the catalog search (icon, pill, placeholder "Search courses or codes"), not an icon with a sheet. Box shows from 1280 px; from 1024 to 1279 px there is no room beside the full nav without wrapping the logo, so a search icon links to the catalog search box (`/courses#catalog-q`); below 1024 px the box is at the top of the mobile menu. Same in the dev member header. Header button now says "Login" (km "ចូល") instead of "Login / Register".
+- Checks: lint ✓, typecheck ✓, tests ✓ (32), prettier ✓. Browser: 1024 en and km, 1280 en, 375 km menu: no overflow, logo on one line; submitting "LAW" at 1280 km lands on `/km/courses?q=LAW` with the query in the catalog box.
+
 ## 2026-12-17 14:00 | T3.7 SEO basics | done (not pushed)
 - Branch: feat/T3.7-seo (stacked: feat/T3.5b-course-detail-extras -> feat/T3.6-search -> feat/T3.7-seo)
 - Done: `lib/seo.ts` with `siteUrl` (from `NEXT_PUBLIC_SITE_URL`, already in `.env.example`) and `pageMetadata(title, description)`, used by every public page and the layout: title, description, Open Graph (site name, locale en_US / km_KH, type, image) and Twitter card. `metadataBase` in the layout. Default share image `app/[locale]/opengraph-image.tsx` (1200x630, English only). `app/sitemap.ts`: 34 public paths x 2 locales with hreflang alternates (static pages, every course, trainer and event). `app/robots.ts`: allows the site, blocks /admin, /dev and the account, auth and enroll pages, points to the sitemap. Course pages were already server-rendered and prerendered (T3.5). `vitest.config.ts` added only for the `@/` alias, so tests can import app code.
