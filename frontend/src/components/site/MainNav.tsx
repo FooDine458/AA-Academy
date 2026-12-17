@@ -17,8 +17,9 @@ import { cn } from "@/lib/utils";
 
 import { currentLink, isActive, isGroup, mainNav } from "./nav-items";
 
+// Hover: a soft pill grows out from the centre behind the label (off with reduced motion).
 const itemClass =
-  "inline-flex h-10 items-center rounded-full px-4 text-[0.95rem] font-semibold text-foreground transition-colors hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+  "relative isolate inline-flex h-10 items-center rounded-full px-4 text-[0.95rem] font-semibold text-foreground transition-colors before:absolute before:inset-0 before:-z-10 before:scale-x-50 before:scale-y-75 before:rounded-full before:bg-foreground/[0.06] before:opacity-0 before:transition-all before:duration-300 before:ease-out hover:bg-transparent hover:before:scale-100 hover:before:opacity-100 focus:bg-transparent focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none motion-reduce:before:transition-none";
 const activeClass = "bg-white text-brand shadow-[0_2px_8px_-2px_rgb(37_36_34/0.12)]";
 
 // Desktop navigation (lg and up). Dropdowns follow the prototype's Training menu.
@@ -65,7 +66,7 @@ function MainNavLinks({ search }: { search: string }) {
               <NavigationMenuTrigger
                 className={cn(
                   itemClass,
-                  "w-auto gap-0.5 bg-transparent data-open:bg-white data-open:text-brand data-open:hover:bg-white data-open:focus:bg-white",
+                  "w-auto gap-0.5 bg-transparent data-open:bg-transparent data-open:text-brand data-open:before:scale-100 data-open:before:opacity-100 data-open:hover:bg-transparent data-open:focus:bg-transparent",
                   isActive(pathname, entry.activePrefixes) && activeClass,
                 )}
               >
