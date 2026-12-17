@@ -25,26 +25,19 @@ export async function SiteFooter() {
 
   return (
     <footer className="bg-footer text-white/75">
-      <div className="container-site grid gap-10 py-14 md:grid-cols-2 lg:flex lg:justify-between lg:gap-16">
-        <div className="flex flex-col items-start gap-6">
-          <Logo size="lg" />
-          <Button asChild variant="inverse">
-            <Link href="/contact">{t("contactUs")}</Link>
-          </Button>
-        </div>
+      <div className="container-site flex flex-col items-start gap-7 py-9 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
+        <Logo />
 
-        <address className="not-italic lg:max-w-sm">
-          <p className="flex gap-3 leading-relaxed">
-            <MapPinIcon className="mt-1 size-4 shrink-0" aria-hidden="true" />
+        <address className="space-y-2 text-sm not-italic">
+          <p className="flex gap-2.5">
+            <MapPinIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {t("address")}
           </p>
-          <div className="my-5 border-t border-white/10" />
-          <p className="font-bold text-white uppercase">{t("academyName")}</p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
             <li>
               <a
                 href={`tel:${phone.replaceAll("-", "")}`}
-                className="inline-flex items-center gap-3 hover:text-white"
+                className="inline-flex items-center gap-2.5 hover:text-white"
               >
                 <PhoneIcon className="size-4" aria-hidden="true" />
                 <span className="sr-only">{t("phone")}: </span>
@@ -54,7 +47,7 @@ export async function SiteFooter() {
             <li>
               <a
                 href={`mailto:${email}`}
-                className="inline-flex items-center gap-3 hover:text-white"
+                className="inline-flex items-center gap-2.5 hover:text-white"
               >
                 <MailIcon className="size-4" aria-hidden="true" />
                 <span className="sr-only">{t("email")}: </span>
@@ -64,9 +57,11 @@ export async function SiteFooter() {
           </ul>
         </address>
 
-        <div className="lg:flex lg:flex-col lg:items-end">
-          <p className="eyebrow text-white">{t("followUs")}</p>
-          <ul className="mt-4 flex gap-3">
+        <div className="flex items-center gap-3">
+          <Button asChild variant="inverse">
+            <Link href="/contact">{t("contactUs")}</Link>
+          </Button>
+          <ul aria-label={t("followUs")} className="flex gap-3">
             <li>
               <a
                 href={siteConfig.social.facebook}
@@ -94,7 +89,7 @@ export async function SiteFooter() {
       </div>
 
       <div className="border-t border-white/10">
-        <p className="container-site py-7 text-center text-sm text-white/60">
+        <p className="container-site py-4 text-center text-xs text-white/60">
           {t("copyright", { year, name: siteConfig.brand.name })}
         </p>
       </div>
