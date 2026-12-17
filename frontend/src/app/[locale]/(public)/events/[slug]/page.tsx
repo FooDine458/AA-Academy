@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { EventDateBlock } from "@/features/events/components/EventDateBlock";
 import { EventDetail } from "@/features/events/components/EventDetail";
 import { type AcademyEvent, events, getEvent } from "@/features/events/data";
+import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return events.map((e) => ({ slug: e.slug }));
@@ -17,7 +18,7 @@ export async function generateMetadata({
 }: PageProps<"/[locale]/events/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const event = getEvent(slug);
-  return event ? { title: event.title, description: event.summary } : {};
+  return event ? pageMetadata(event.title, event.summary) : {};
 }
 
 // Reading the clock must happen inside a cache scope (cacheComponents).

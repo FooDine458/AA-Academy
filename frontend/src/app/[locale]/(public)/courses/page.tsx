@@ -6,10 +6,11 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { CatalogResults } from "@/features/catalog/components/CatalogResults";
 import { CatalogSkeleton, HeroControls } from "@/features/catalog/components/Controls";
 import { parseCatalogQuery, type RawParams } from "@/features/catalog/query";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Catalog");
-  return { title: t("metaTitle"), description: t("lead") };
+  return pageMetadata(t("metaTitle"), t("lead"));
 }
 
 async function Controls({ searchParams }: { searchParams: Promise<RawParams> }) {

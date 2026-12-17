@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { courses } from "@/features/catalog/data";
 import { getCourse } from "@/features/catalog/detail";
 import { CourseDetailView, WebinarDetailView } from "@/features/catalog/components/CourseDetail";
+import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return courses.map((c) => ({ code: c.code }));
@@ -14,7 +15,7 @@ export async function generateMetadata({
 }: PageProps<"/[locale]/courses/[code]">): Promise<Metadata> {
   const { code } = await params;
   const course = getCourse(code);
-  return course ? { title: `${course.title} (${course.code})`, description: course.summary } : {};
+  return course ? pageMetadata(`${course.title} (${course.code})`, course.summary) : {};
 }
 
 // A webinar is a course with delivery mode online_live (D3); it gets its own layout.

@@ -11,10 +11,11 @@ import {
   PurposePanel,
   WaySection,
 } from "@/features/about/components/WhoWeAreSections";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("About.who");
-  return { title: t("metaTitle"), description: t("lead") };
+  return pageMetadata(t("metaTitle"), t("lead"));
 }
 
 export default function WhoWeArePage() {

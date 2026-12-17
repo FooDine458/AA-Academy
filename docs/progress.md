@@ -2,6 +2,21 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 14:00 | T3.7 SEO basics | done (not pushed)
+- Branch: feat/T3.7-seo (stacked: feat/T3.5b-course-detail-extras -> feat/T3.6-search -> feat/T3.7-seo)
+- Done: `lib/seo.ts` with `siteUrl` (from `NEXT_PUBLIC_SITE_URL`, already in `.env.example`) and `pageMetadata(title, description)`, used by every public page and the layout: title, description, Open Graph (site name, locale en_US / km_KH, type, image) and Twitter card. `metadataBase` in the layout. Default share image `app/[locale]/opengraph-image.tsx` (1200x630, English only). `app/sitemap.ts`: 34 public paths x 2 locales with hreflang alternates (static pages, every course, trainer and event). `app/robots.ts`: allows the site, blocks /admin, /dev and the account, auth and enroll pages, points to the sitemap. Course pages were already server-rendered and prerendered (T3.5). `vitest.config.ts` added only for the `@/` alias, so tests can import app code.
+- Not done: no per-page canonical or hreflang `<link>` tags (the sitemap carries the alternates); share image uses the built-in font (no Khmer, no bold), and one image for all pages; no JSON-LD.
+- Files touched: frontend/src/lib/seo.ts, src/app/{sitemap.ts,robots.ts,sitemap.test.ts}, src/app/[locale]/{layout.tsx,page.tsx,opengraph-image.tsx}, the 10 public page files (metadata line only), vitest.config.ts, PLAN.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (32, 2 new), build ✓ (robots.txt and sitemap.xml static), prettier ✓. Dev server: robots.txt and sitemap.xml (68 URLs) correct; og/twitter title, description, locale and image on Home, a km course and a trainer page; image returns a PNG.
+- Blockers / questions: staging and production must set `NEXT_PUBLIC_SITE_URL` to the real domain, or the sitemap and share links point at localhost.
+- Requests for backend: none.
+
+## 2026-12-17 13:30 | T3.6 Search | done (not pushed)
+- Branch: feat/T3.6-search (from feat/T3.5b-course-detail-extras)
+- Done: `components/site/HeaderSearch.tsx`: search icon in the site header (and the dev member header) opens a top sheet with a search box; a plain GET form to the localized `/courses`, so results use the catalog's existing `?q=` search. Catalog search box was already there (T3.4). Strings under `Nav` (en, km).
+- Checks: lint ✓, typecheck ✓, tests ✓ (30). Browser 1280 en and 375 km: sheet opens with focus in the box, "KEO Dara" lands on `/courses?q=KEO+Dara` with 4 results, no overflow, no console errors.
+- Not done: no suggestions while typing (not in PLAN).
+
 ## 2026-12-17 13:00 | T3.5b Course detail extras | done (not pushed)
 - Branch: feat/T3.5b-course-detail-extras (from main)
 - Done: webinar hero has Add to Google Calendar, Add to Outlook (new tab) and Download .ics (data URL, no route) built by `calendarLinks()` in `features/catalog/detail.ts` (UTC times, escaped text; tested). Course pages: FAQ accordion (laptop, switching batch, certificate; the certificate answer follows the course) next to "Who should attend", and a category-coloured poster stand-in beside "What you will learn" (decorative, hidden below 768 px). All `CourseDetail` strings translated to Khmer (draft). `export const instant = false` on `/courses/[code]` removes the dev "params outside Suspense" warning and keeps the real 404 for unknown codes (Suspense would stream a 200 first); pages stay prerendered.

@@ -7,10 +7,11 @@ import { NextStep } from "@/components/site/NextStep";
 import { PageHero } from "@/components/site/PageHero";
 import { SplitIntro } from "@/components/site/SplitIntro";
 import { ApproachSection, HelpSection } from "@/features/about/components/WhatWeDoSections";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("About.what");
-  return { title: t("metaTitle"), description: t("lead") };
+  return pageMetadata(t("metaTitle"), t("lead"));
 }
 
 export default function WhatWeDoPage() {

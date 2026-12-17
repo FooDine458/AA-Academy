@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { routing } from "@/i18n/routing";
+import { pageMetadata, siteUrl } from "@/lib/seo";
 
 import { fontVariables } from "../fonts";
 import "../globals.css";
@@ -16,8 +17,9 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
   return {
+    ...(await pageMetadata(t("title"), t("description"))),
+    metadataBase: siteUrl,
     title: { default: t("title"), template: `%s | ${t("title")}` },
-    description: t("description"),
   };
 }
 

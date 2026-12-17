@@ -6,10 +6,11 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { TrainerCard } from "@/features/trainers/components/TrainerCard";
 import { TrainersHero } from "@/features/trainers/components/TrainersHero";
 import { trainers } from "@/features/trainers/data";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Trainers");
-  return { title: t("metaTitle"), description: t("lead") };
+  return pageMetadata(t("metaTitle"), t("lead"));
 }
 
 export default function TrainersPage() {

@@ -10,10 +10,11 @@ import {
   PricingSection,
   StepsSection,
 } from "@/features/membership/components/MembershipSections";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Membership");
-  return { title: t("metaTitle"), description: t("hero.lead") };
+  return pageMetadata(t("metaTitle"), t("hero.lead"));
 }
 
 // Sections follow the prototype's Membership screen (not in the PDF); PLAN T2.9 limits it

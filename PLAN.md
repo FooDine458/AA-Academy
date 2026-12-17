@@ -155,7 +155,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [x] **T3.5b Course detail extras** (FE). Add-to-calendar links (Google, Outlook, .ics) on webinars, course FAQ, course poster stand-in, Khmer strings. Discount rows wait for the discounts phase.
 - [ ] **T3.5c Course outline downloads** (FE). Course outline and administrative details PDFs on course pages, once the Academy provides the files and the API returns their URLs.
 - [x] **T3.6 Search** (FE). Search box in header and catalog, submits to catalog with `?q=`.
-- [ ] **T3.7 SEO basics** (FE). Page metadata, Open Graph, `sitemap.xml`, `robots.txt`, course pages rendered on the server.
+- [x] **T3.7 SEO basics** (FE). Page metadata, Open Graph, `sitemap.xml`, `robots.txt`, course pages rendered on the server.
 - [ ] **T3.8 Integration: catalog** (BOTH). Real API for catalog, detail and search; check every filter against seed data.
 
 ## P1.4 Guest enrollment, accounts, reusable profile and student IDs (Weeks 4 to 5)

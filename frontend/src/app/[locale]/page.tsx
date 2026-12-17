@@ -8,12 +8,13 @@ import { HeroSection } from "@/features/home/components/HeroSection";
 import { IntroSection } from "@/features/home/components/IntroSection";
 import { NextStepSection } from "@/features/home/components/NextStepSection";
 import { VoicesSection } from "@/features/home/components/VoicesSection";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Home");
   const tMeta = await getTranslations("Metadata");
   // The layout's title template skips the page at its own level, so Home builds its title in full.
-  return { title: `${tMeta("title")} | ${t("metaTitle")}` };
+  return pageMetadata(`${tMeta("title")} | ${t("metaTitle")}`, tMeta("description"));
 }
 
 export default function HomePage() {

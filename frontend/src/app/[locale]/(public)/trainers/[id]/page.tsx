@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { TrainerPhoto } from "@/features/trainers/components/TrainerPhoto";
 import { TrainerProfile } from "@/features/trainers/components/TrainerProfile";
 import { getTrainer, type Trainer, trainers } from "@/features/trainers/data";
+import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return trainers.map((t) => ({ id: t.id }));
@@ -16,7 +17,7 @@ export async function generateMetadata({
 }: PageProps<"/[locale]/trainers/[id]">): Promise<Metadata> {
   const { id } = await params;
   const trainer = getTrainer(id);
-  return trainer ? { title: trainer.name, description: trainer.headline } : {};
+  return trainer ? pageMetadata(trainer.name, trainer.headline) : {};
 }
 
 export default async function TrainerPage({ params }: PageProps<"/[locale]/trainers/[id]">) {

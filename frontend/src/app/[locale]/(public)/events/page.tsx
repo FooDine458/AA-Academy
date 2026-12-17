@@ -7,10 +7,11 @@ import { PageHero } from "@/components/site/PageHero";
 import { events } from "@/features/events/data";
 import { EventCard } from "@/features/events/components/EventCard";
 import { splitEvents } from "@/features/events/split";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Events");
-  return { title: t("metaTitle"), description: t("lead") };
+  return pageMetadata(t("metaTitle"), t("lead"));
 }
 
 // Reading the clock must happen inside a cache scope (cacheComponents).
