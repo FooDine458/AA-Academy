@@ -32,7 +32,8 @@ import { Alert, applyFieldErrors, errorStatus, Field, SubmitButton } from "./For
 
 const LINK =
   "rounded font-bold text-brand-deep hover:underline focus-visible:ring-3 focus-visible:ring-ring outline-none";
-const FORM = "mt-8 flex flex-col gap-[18px]";
+const FORM_BODY = "flex flex-col gap-[18px]";
+const FORM = `mt-8 ${FORM_BODY}`;
 const CHECK = "flex gap-2.5 text-sm leading-normal text-muted-foreground";
 const CHECKBOX = "mt-px size-[18px] flex-none accent-primary";
 
@@ -47,6 +48,57 @@ function useFieldError<T extends FieldValues>(errors: FieldErrors<T>) {
   };
 }
 
+/**
+ * Full-page link to the backend's Google sign-in, which redirects back to `next` (or home) when
+ * it succeeds and to /login?error=google when it fails or is cancelled. Not mocked: MSW does not
+ * see page navigations, so this 404s until the backend has the route.
+ */
+function GoogleSignIn({ next }: { next?: string | null }) {
+  const t = useTranslations("Auth.google");
+  const locale = useLocale();
+  const query = new URLSearchParams({ locale, ...(next && { next }) });
+  return (
+    <>
+      <a
+        href={`/api/auth/google?${query}`}
+        className="mt-8 flex h-[52px] items-center justify-center gap-3 rounded-full border border-border bg-card text-[15px] font-bold transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <GoogleIcon />
+        {t("button")}
+      </a>
+      <p className="mt-6 flex items-center gap-3 text-[13px] text-muted-foreground">
+        <span aria-hidden className="h-px flex-1 bg-border" />
+        {t("or")}
+        <span aria-hidden className="h-px flex-1 bg-border" />
+      </p>
+    </>
+  );
+}
+
+// Google's "G" mark in its brand colours, as its sign-in button guidelines ask.
+function GoogleIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 48 48" className="size-5">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
+
 function GenericError() {
   const t = useTranslations("Auth.errors");
   return <Alert title={t("genericTitle")}>{t("genericText")}</Alert>;
@@ -55,7 +107,9 @@ function GenericError() {
 export function LoginForm() {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const next = safeNext(useSearchParams().get("next"));
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const googleFailed = params.get("error") === "google";
   const [failure, setFailure] = useState<number | null>(null);
   const { register, handleSubmit, setError, formState } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -78,7 +132,17 @@ export function LoginForm() {
   return (
     <>
       <AuthHeading title={t("login.title")} lead={t("login.lead")} />
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className={FORM}>
+      {googleFailed && failure === null && (
+        <div className="mt-6">
+          <Alert>{t("google.failed")}</Alert>
+        </div>
+      )}
+      <GoogleSignIn next={next} />
+      <form
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        noValidate
+        className={`mt-6 ${FORM_BODY}`}
+      >
         {failure === 401 && <Alert>{t("errors.invalidCredentials")}</Alert>}
         {failure === 403 && (
           <Alert>
@@ -170,7 +234,12 @@ export function RegisterForm() {
   return (
     <>
       <AuthHeading title={t("register.title")} lead={t("register.lead")} />
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className={FORM}>
+      <GoogleSignIn />
+      <form
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        noValidate
+        className={`mt-6 ${FORM_BODY}`}
+      >
         {failed && <GenericError />}
         <Field
           id="name"

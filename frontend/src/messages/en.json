@@ -895,6 +895,11 @@
       "invalidTitle": "This link has expired or was already used",
       "invalidText": "Reset links work once, for 1 hour.",
       "newLink": "Get a new link"
+    },
+    "google": {
+      "button": "Continue with Google",
+      "or": "or use your email",
+      "failed": "We could not sign you in with Google. Try again, or log in with your email."
     }
   }
 }
