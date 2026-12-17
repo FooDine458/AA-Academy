@@ -494,14 +494,14 @@
       }
     },
     "example": {
-      "eyebrow": "ឧទាហរណ៍",
+      "eyebrow": "Example",
       "course": "Practical AI for Everyday Work",
       "code": "AI2604-101",
-      "fullPrice": "តម្លៃពេញ",
+      "fullPrice": "Full price",
       "fullAmount": "$40.00",
-      "discount": "ការបញ្ចុះតម្លៃសមាជិក (10%)",
+      "discount": "Member discount (10%)",
       "discountAmount": "− $4.00",
-      "total": "អ្នកបង់",
+      "total": "You pay",
       "totalAmount": "$36.00"
     },
     "stacking": {
