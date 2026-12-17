@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 08:45 | T2.9 Membership info page | done (awaiting review)
+- Branch: feat/T2.9-membership (based on feat/T2.8-contact)
+- Done: `/membership` from the prototype's Membership screen (`project/Membership.dc.html` in the "A&A Training section replica" artifact; the PDF has no membership page). Sections in `features/membership/components/MembershipSections.tsx`: hero with plan card, how it works (3 steps), pricing example plus "discounts don't stack", manage your plan (renewal, cancel, expired, terms), then the shared `NextStep`. Strings under `Membership` in en and km (km is a draft).
+- Phase 1 changes to the prototype (PLAN T2.9: benefits and terms only, no purchase): the price `$[PRICE]` shows "Coming soon" with a note; "Become a member" and "Join for $X / month" became "Ask about membership" links to `/contact#inquiry`, and the card ends with a "sign-up opens soon" label instead of a button; the terms placeholder now says the full terms will be published before membership opens.
+- Not done: no loading or error file (static page, no data). Home's membership call to action (PLAN T2.4) is still not there; the prototype's Home has none.
+- Next step: push the stacked branches (T0.3 to T2.9) and open PRs, or T2.10.
+- Files touched: frontend/src/features/membership/components/MembershipSections.tsx, src/app/[locale]/(public)/membership/page.tsx, src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, tests ✓ (10), build ✓ (/en and /km/membership static). Browser: 1280 en and 375 km, no horizontal overflow, one h1, links keep the locale, no console errors.
+- Blockers / questions: Academy management must approve the 10% member discount, the "discounts don't stack" rule, the renewal and cancel wording and the real terms before launch. The example course (AI2604-101, $40) is fake.
+- Requests for backend: none for Phase 1.
+
 ## 2026-12-17 00:20 | T2.8 Contact page | done (awaiting review)
 - Branch: feat/T2.8-contact (based on feat/T2.7-events)
 - Done: `/contact` from PDF pages 18 to 19: dark hero with chips, contact directory (Law Firm, Co., Ltd, Academy; fake phones `012-000-2xx`, `@example.com` emails, map link to a generic Phnom Penh search), opening hours, location card with a map placeholder. Plus the inquiry form from PLAN (not in the prototype): react-hook-form + Zod (`features/contact/schema.ts`, tested), field errors with `aria-invalid`/`aria-describedby`, focus on the first invalid field, form-level error (`role="alert"`), success panel that takes focus. `lib/api/client.ts` (`apiFetch`, `ApiError`, `submitInquiry`; relative `/api`, hand-written types until `pnpm api:types`). MSW 3 mock of `POST /api/inquiries` (`src/mocks/`, `public/mockServiceWorker.js`), on only when `NEXT_PUBLIC_API_MOCKING=enabled` (added to `.env.example`); `x@fail.example.com` returns 500 to show the error state.

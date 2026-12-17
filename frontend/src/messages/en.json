@@ -453,5 +453,90 @@
         "messageTooLong": "Message is too long (2,000 characters at most)."
       }
     }
+  },
+  "Membership": {
+    "metaTitle": "Academy membership",
+    "crumb": "Membership",
+    "hero": {
+      "eyebrow": "Academy membership",
+      "title": "Learn more.<br></br>Pay less",
+      "lead": "One monthly membership gives you 10% off eligible Academy courses, applied automatically every time you register.",
+      "ask": "Ask about membership",
+      "howItWorks": "How it works"
+    },
+    "plan": {
+      "label": "Academy member",
+      "period": "Monthly",
+      "price": "Coming soon",
+      "priceNote": "We will announce the monthly price when membership opens.",
+      "benefits": {
+        "discount": "10% off every eligible course",
+        "memberPrice": "Member price shown on every course page",
+        "automatic": "Discount applied automatically at registration",
+        "manage": "Renew or cancel from your profile"
+      },
+      "status": "Membership sign-up opens soon"
+    },
+    "steps": {
+      "eyebrow": "How it works",
+      "title": "Three steps to member pricing.",
+      "account": {
+        "title": "Create your account",
+        "text": "Sign up with your email. You get a permanent student ID, such as STU-2026-00042."
+      },
+      "start": {
+        "title": "Start your membership",
+        "text": "Pay the monthly fee. Your membership is active once the payment is verified."
+      },
+      "register": {
+        "title": "Register and save",
+        "text": "Log in before you register for a course. The 10% comes off the total automatically."
+      }
+    },
+    "example": {
+      "eyebrow": "Example",
+      "course": "Practical AI for Everyday Work",
+      "code": "AI2604-101",
+      "fullPrice": "Full price",
+      "fullAmount": "$40.00",
+      "discount": "Member discount (10%)",
+      "discountAmount": "− $4.00",
+      "total": "You pay",
+      "totalAmount": "$36.00"
+    },
+    "stacking": {
+      "eyebrow": "Good to know",
+      "title": "Discounts don't stack.",
+      "text": "If a course also has an early bird, group or promotion price, you get whichever discount is highest, not both. The member discount applies to eligible courses only; each course page shows the member price.",
+      "earlyBird": "Early bird",
+      "group": "Group discount",
+      "promotions": "Promotions",
+      "member": "Member 10%"
+    },
+    "manage": {
+      "eyebrow": "Manage your plan",
+      "title": "Renew or cancel any time.",
+      "text": "Everything about your membership lives in your profile.",
+      "renewal": {
+        "term": "Renewal",
+        "text": "Your membership renews each month. We email you before each renewal."
+      },
+      "cancel": {
+        "term": "Cancel",
+        "text": "Cancel from your profile. Your benefits last until the end of the month you paid for."
+      },
+      "expired": {
+        "term": "Expired",
+        "text": "If a renewal payment fails, member prices stop until you renew."
+      },
+      "terms": {
+        "term": "Terms",
+        "text": "The full terms, including refunds, eligible courses and billing rules, will be published before membership opens."
+      }
+    },
+    "next": {
+      "text": "Membership opens soon. Until then, browse our courses or ask us how membership could work for you or your team.",
+      "ask": "Ask about membership"
+    }
   }
 }
