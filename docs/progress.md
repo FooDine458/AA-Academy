@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 12:00 | T3.5 Course and webinar detail | done (not pushed)
+- Branch: feat/T3.5-course-detail (from main)
+- Done: `/courses/[code]` from the prototype's CourseDetail and WebinarDetail screens. Courses: cream hero with chips, title, code, summary, facts (dates, time, duration, venue, language, register by), batch picker (other batches link to their own pages), fee, Register as guest / Join the waitlist / closed note, login link; what you will learn, trainer card, certificate card, all batches table, who should attend. Webinars (`online_live`, D3): dark hero with date block, time, platform, language, certificate, register card with notes; agenda, speaker, who should attend, before the webinar, more live webinars. Unknown codes return 404. All courses prerendered per locale.
+- Data: `deadline` added to every fake course (start minus 3 days, 17:00). Objectives and agendas for a few courses in `features/catalog/detail.ts`; other courses hide those sections. Batches are courses with the same category, level-part and title.
+- Phase 1 changes to the prototype: no discount rows (out of scope), certificate card has no QR sample (QR verification is a later phase), no inline webinar form (Register goes to the enrollment form like courses).
+- Not done: Register links to `/enroll?course=<code>` and login to `/login`; both pages come in T4.3 and T4.6 and 404 until then. New `CourseDetail` strings are English in km.json too (need a Khmer translation). Calendar links, PDF downloads, FAQ and poster moved to T3.5b in PLAN.
+- Files touched: frontend/src/app/[locale]/(public)/courses/[code]/page.tsx, src/features/catalog/{data.ts,detail.ts,detail.test.ts,components/CourseDetail.tsx}, src/messages/{en,km}.json, PLAN.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (28, 4 new), build ✓, prettier ✓. Browser (headless Chrome): 1280 en course and webinar match the prototype layout; 375 km course and webinar, and a closed course: no overflow, one h1, no console errors except the dev warning below.
+- Blockers / questions: dev mode warns that `params` is read outside `<Suspense>` ("instant-shell-url-data") on this page and on the existing trainer and event detail pages. Build is fine; worth one fix for all three later.
+- Requests for backend: `GET /api/courses/:code` -> course fields from the catalog request plus `deadline`, `objectives: [{title, text}]`, `agenda: [{time, title, text}]` (webinars), `audiences`, trainer `{id, name, role, expertise}`, and `batches` (other offerings of the same course: code, startsAt, endsAt, durationLabel, deadline, status, seatsLeft).
+
 ## 2026-12-17 11:00 | Footer redesign (no task ID, requested by Saifudine) | done (on main)
 - Branch: feat/footer-spacing, pushed to main on 2026-12-17.
 - Done: `components/site/SiteFooter.tsx` is one evenly spaced row on desktop (logo | address, phone, email | Contact us + social icons) and a thin copyright bar; 373 px to 173 px tall at 1280. Phones stack left-aligned (360 px in km at 375). Removed the repeated "Ann & Associates Academy" heading and the visible "Follow us" label (kept as the icon list's aria-label).

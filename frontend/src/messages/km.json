@@ -656,5 +656,66 @@
     "errorText": "មានបញ្ហា។ សូមព្យាយាមម្តងទៀត។",
     "retry": "ព្យាយាមម្តងទៀត",
     "loading": "កំពុងផ្ទុកវគ្គសិក្សា"
+  },
+  "CourseDetail": {
+    "webinars": "Live webinars",
+    "liveWebinar": "Live webinar",
+    "codeLine": "Course code <strong>{code}</strong>",
+    "certificate": "Certificate of completion",
+    "noCertificate": "No certificate",
+    "fact": {
+      "dates": "Dates",
+      "time": "Time",
+      "duration": "Duration",
+      "venue": "Venue",
+      "language": "Language",
+      "deadline": "Register by",
+      "platform": "Platform",
+      "certificate": "Certificate"
+    },
+    "chooseBatch": "Choose a batch",
+    "thisCourse": "This course",
+    "thisBatch": "This batch",
+    "viewBatch": "View",
+    "fee": "Fee",
+    "registerBy": "Registration closes {date}",
+    "register": "Register as guest",
+    "joinWaitlist": "Join the waitlist",
+    "closed": "Registration is closed",
+    "login": "Log in to use your saved profile",
+    "learn": "What you will learn",
+    "learnTitle": "What this course covers.",
+    "trainer": "Your trainer",
+    "speaker": "Speaker",
+    "viewProfile": "View profile",
+    "certTitle": "Certificate of completion",
+    "certText": "Participants who complete the course receive a certificate of completion from the Academy.",
+    "batches": "All batches of this course",
+    "batchesTitle": "Same course, different dates.",
+    "table": {
+      "code": "Code",
+      "dates": "Dates",
+      "time": "Time",
+      "format": "Format",
+      "deadline": "Register by",
+      "status": "Status",
+      "action": "Action"
+    },
+    "audience": "Who should attend",
+    "registerHeading": "Register",
+    "notes": {
+      "link": "The {platform} link arrives by email after you register, and again 1 hour before the start.",
+      "reference": "Your enrollment reference appears on the confirmation page."
+    },
+    "agenda": "Agenda",
+    "agendaTitle": "How the session runs.",
+    "before": "Before the webinar",
+    "beforeItems": {
+      "install": "Install or update {platform} and test your audio",
+      "early": "Join 5 minutes early from a quiet place",
+      "question": "Bring one question you want answered"
+    },
+    "moreWebinars": "More live webinars",
+    "seeAll": "See all"
   }
 }
