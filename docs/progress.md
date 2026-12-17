@@ -5,8 +5,9 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 ## 2026-12-17 09:20 | T2.9b Member home prototype | done (awaiting review)
 - Branch: feat/T2.9b-member-home (based on feat/T2.9-membership)
 - Done: "Home (member)" screen added to the design prototype (`project/MemberHome.dc.html`, version 1797471589-83a8; SiteHeader got an optional `member-name` prop, guest screens unchanged; canvas sticky "Member view (Phase 2 design reference)"). Dev-only page `/dev/member-home` built from it: member header chip, hero with greeting and membership status card, member prices on the featured course, "My enrollments" strip, "Next courses at your member price"; the other Home sections are reused unchanged. Fake member SOK Malis, STU-2026-00042, ENR-2026-000123/000131. English only (`MemberHome` messages). Returns 404 in production.
+- Member header has the shared mobile menu: `MobileNav` takes an optional `account` node that replaces Login (guest header unchanged).
 - `i18n/request.ts`: routes with no locale segment (`/dev/*`) now fall back to the default locale instead of 404; invalid locales still 404.
-- Not done: member header has no mobile menu (MobileNav hard-codes Login); FAQ cost answer not changed for members; "My account" and "Manage membership" link to `#account`. Prices other than AI2604-101 are made up.
+- Not done: FAQ cost answer not changed for members; "My account" and "Manage membership" link to `#account`. Prices other than AI2604-101 are made up.
 - Next step: push the stacked branches (T0.3 to T2.9b) and open PRs, or T2.10.
 - Files touched: frontend/src/app/dev/member-home/page.tsx, src/features/member-home/**, src/i18n/request.ts, src/messages/en.json, PLAN.md (T2.9b added)
 - Checks: lint ✓, typecheck ✓, tests ✓ (10), build ✓. Browser (dev server): 1280 and 375, no overflow, one h1, no console errors; /en, /km/membership 200.

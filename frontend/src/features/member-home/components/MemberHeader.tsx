@@ -2,11 +2,13 @@ import { useTranslations } from "next-intl";
 
 import { Logo } from "@/components/site/Logo";
 import { MainNav } from "@/components/site/MainNav";
+import { MobileNav } from "@/components/site/MobileNav";
+import { Button } from "@/components/ui/button";
 
 import { member } from "../data";
 
 // Prototype header for a logged-in member: the account chip replaces Login / Register.
-// No mobile menu here (MobileNav hard-codes the login button); design reference only.
+// Below lg the shared mobile menu ends with "My account" instead of Login.
 export function MemberHeader() {
   const t = useTranslations("Nav");
   const tm = useTranslations("MemberHome.header");
@@ -24,21 +26,40 @@ export function MemberHeader() {
         <div className="hidden lg:block">
           <MainNav />
         </div>
-        <a
-          href="#account"
-          className="flex items-center gap-3 rounded-full border border-border py-1.5 pr-4 pl-1.5 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-full bg-brand-deep text-xs font-bold text-white"
+        <div className="flex items-center gap-2">
+          <a
+            href="#account"
+            className="flex items-center gap-3 rounded-full border border-border py-1.5 pr-1.5 pl-1.5 sm:pr-4 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
-            {member.initials}
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-sm font-bold">{member.fullName}</span>
-            <span className="hidden text-xs text-muted-foreground sm:block">{tm("myAccount")}</span>
-          </span>
-        </a>
+            <span
+              aria-hidden="true"
+              className="flex size-9 items-center justify-center rounded-full bg-brand-deep text-xs font-bold text-white"
+            >
+              {member.initials}
+            </span>
+            <span className="sr-only sm:not-sr-only sm:flex sm:flex-col sm:leading-tight">
+              <span className="text-sm font-bold">{member.fullName}</span>
+              <span className="hidden text-xs text-muted-foreground sm:block">
+                {tm("myAccount")}
+              </span>
+            </span>
+          </a>
+          <MobileNav
+            account={
+              <Button asChild size="lg" variant="secondary">
+                <a href="#account">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-deep text-[0.65rem] font-bold text-white"
+                  >
+                    {member.initials}
+                  </span>
+                  {tm("myAccount")} · {member.fullName}
+                </a>
+              </Button>
+            }
+          />
+        </div>
       </div>
     </header>
   );
