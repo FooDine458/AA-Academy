@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { currentLink, isActive, isGroup, mainNav } from "./nav-items";
 
 const itemClass =
-  "inline-flex h-10 items-center rounded-full px-4 text-[0.95rem] font-semibold text-foreground transition-colors hover:bg-white/70 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+  "inline-flex h-10 items-center rounded-full px-4 text-[0.95rem] font-semibold text-foreground transition-colors hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
 const activeClass = "bg-white text-brand shadow-[0_2px_8px_-2px_rgb(37_36_34/0.12)]";
 
 // Desktop navigation (lg and up). Dropdowns follow the prototype's Training menu.
@@ -41,7 +41,7 @@ function MainNavLinks({ search }: { search: string }) {
 
   return (
     <NavigationMenu viewport={false} aria-label={t("mainNav")}>
-      <NavigationMenuList className="gap-0.5 rounded-full bg-nav-pill p-1">
+      <NavigationMenuList className="gap-0.5 rounded-full p-1">
         {mainNav.map((entry) => {
           if (!isGroup(entry)) {
             const active = isActive(pathname, [entry.href]);
