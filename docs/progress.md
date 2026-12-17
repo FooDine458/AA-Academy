@@ -2,11 +2,11 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
-## 2026-12-17 11:00 | Footer redesign (no task ID, requested by Saifudine) | done (not pushed)
-- Branch: feat/footer-spacing (from main), 3 commits, NOT pushed to main yet: ask Saifudine before pushing.
+## 2026-12-17 11:00 | Footer redesign (no task ID, requested by Saifudine) | done (on main)
+- Branch: feat/footer-spacing, pushed to main on 2026-12-17.
 - Done: `components/site/SiteFooter.tsx` is one evenly spaced row on desktop (logo | address, phone, email | Contact us + social icons) and a thin copyright bar; 373 px to 173 px tall at 1280. Phones stack left-aligned (360 px in km at 375). Removed the repeated "Ann & Associates Academy" heading and the visible "Follow us" label (kept as the icon list's aria-label).
 - Checks: lint ✓, typecheck ✓; build not re-run. Browser 1280 en, 375 km, no overflow.
-- Next step: push feat/footer-spacing to main if approved, then T3.5 Course and webinar detail (PDF pages 23 to 25; prototype `project/CourseDetail.dc.html` and `project/WebinarDetail.dc.html`; catalog Register buttons already link to `/courses/<code>`).
+- Next step: T3.5 Course and webinar detail (PDF pages 23 to 25; prototype `project/CourseDetail.dc.html` and `project/WebinarDetail.dc.html`; catalog Register buttons already link to `/courses/<code>`).
 - Working rules now (see memory): frontend only, no backend or database work; build on fake data in `features/<x>/data.ts`; plain English commit messages; tasks pushed straight to main after asking.
 
 ## 2026-12-17 10:30 | T3.4 Catalog page | done (not pushed)
