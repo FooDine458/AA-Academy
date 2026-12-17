@@ -25,7 +25,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="bg-footer text-white/75">
-      <div className="container-site grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1fr_1.15fr_0.85fr] lg:gap-12">
+      <div className="container-site grid gap-10 py-14 md:grid-cols-2 lg:flex lg:justify-between lg:gap-16">
         <div className="flex flex-col items-start gap-6">
           <Logo size="lg" />
           <Button asChild variant="inverse">
@@ -33,7 +33,7 @@ export async function SiteFooter() {
           </Button>
         </div>
 
-        <address className="not-italic">
+        <address className="not-italic lg:max-w-sm">
           <p className="flex gap-3 leading-relaxed">
             <MapPinIcon className="mt-1 size-4 shrink-0" aria-hidden="true" />
             {t("address")}
@@ -64,7 +64,7 @@ export async function SiteFooter() {
           </ul>
         </address>
 
-        <div>
+        <div className="lg:flex lg:flex-col lg:items-end">
           <p className="eyebrow text-white">{t("followUs")}</p>
           <ul className="mt-4 flex gap-3">
             <li>
