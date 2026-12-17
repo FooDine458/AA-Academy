@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 21:05 | T4.1 Contract v1 (frontend draft) | in progress (not pushed)
+
+- Branch: feat/T4.1-contract-v1 (from feat/T4.9-link-enrollments)
+- Done: filled `docs/api-contract.md` with the Phase 1 auth, account and enrollment endpoints as **draft** proposals for backend review: `POST /api/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /api/auth/me`, `/auth/verify-email`, `/auth/verify-email/resend`, `/auth/forgot-password`, `/auth/reset-password`, `GET /api/auth/google` (including the `next`/`error=google` redirect rules), `POST /api/enrollments`, `GET/PATCH /api/me/profile`, `GET /api/me/enrollments`, `POST /api/me/link-enrollments/request` and `POST /api/me/link-enrollments/confirm`. Documented conventions: error shapes, field-error keys, session cookie names/attributes (`aa_access`, `aa_refresh`, `Path=/`), D5/D6 rules, 5-digit `STU-` IDs and 6-digit `ENR-` references. Endpoint shapes match the MSW mocks and frontend client types added in T4.3/T4.4/T4.6/T4.8/T4.9.
+- Not done: backend review, edits and approval; statuses stay `draft` until both agree (frontend uses mocks until `ready`). Public catalog/inquiry/admin endpoints are outside T4.1 and not added.
+- Files touched: docs/api-contract.md, PLAN.md
+- Checks: docs only; no frontend code changed since the T4.9 checks (lint ✓, typecheck ✓, tests ✓ 57, build ✓).
+- Next step: backend review of the draft contract; then T4.2/T4.5/T4.7 APIs and T4.10 end-to-end integration.
+- Blockers / questions: backend sign-off on endpoints, cookie names (`aa_access`/`aa_refresh`, Path=/) and response shapes, especially `GET/PATCH /api/me/profile` and the link-enrollment OTP error codes.
+- Requests for backend: review `docs/api-contract.md` and mark each endpoint `agreed`/`ready` when implemented; tell frontend any shape changes so client types and mocks can follow.
+
 ## 2026-12-17 20:45 | T4.9 Link guest enrollments (frontend) | done (not pushed)
 
 - Branch: feat/T4.9-link-enrollments (from feat/T4.8-account-pages)

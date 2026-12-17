@@ -160,7 +160,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 
 ## P1.4 Guest enrollment, accounts, reusable profile and student IDs (Weeks 4 to 5)
 
-- [ ] **T4.1 Contract v1** (BOTH). Add auth, account and enrollment endpoints to `docs/api-contract.md`.
+- [ ] **T4.1 Contract v1** (BOTH; frontend draft added, backend approval pending). Add auth, account and enrollment endpoints to `docs/api-contract.md`.
 - [ ] **T4.2 Auth API** (BE). Register, verify email, login, refresh (rotating, hashed in DB), logout, forgot and reset password, `GET /api/auth/me`. Access JWT 15 minutes; both tokens in `httpOnly`, `Secure`, `SameSite=Lax` cookies. Rate limit login and reset. Role guard on every protected route.
 - [x] **T4.3 Auth pages** (FE). Login, register, verify email, forgot password, reset password. Clear error messages; no account enumeration in messages.
 - [ ] **T4.3b Sign in with Google** (BOTH). FE done on T4.3: "Continue with Google" on login and register links to `GET /api/auth/google?locale&next`; failures land on `/login?error=google`. BE: Google OAuth, create or match the account by verified Google email (then D5 matching applies), set the same session cookies, redirect to `next`.
