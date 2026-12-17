@@ -21,7 +21,12 @@ export function Field({ id, label, error, labelEnd, required, className, ...inpu
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-sm font-semibold">
           {label}
-          {required && <span aria-hidden="true"> *</span>}
+          {required && (
+            <span aria-hidden="true" className="text-destructive">
+              {" "}
+              *
+            </span>
+          )}
         </label>
         {labelEnd}
       </div>

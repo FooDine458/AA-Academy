@@ -171,7 +171,6 @@ export function RegisterForm() {
     <>
       <AuthHeading title={t("register.title")} lead={t("register.lead")} />
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className={FORM}>
-        <p className="text-sm text-muted-foreground">{t("requiredNote")}</p>
         {failed && <GenericError />}
         <Field
           id="name"

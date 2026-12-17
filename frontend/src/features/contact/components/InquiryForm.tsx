@@ -86,11 +86,15 @@ export function InquiryForm() {
     "aria-invalid": errors[f] ? true : undefined,
     "aria-describedby": [errors[f] && `${f}-error`, hint].filter(Boolean).join(" ") || undefined,
   });
-  const star = <span aria-hidden="true"> *</span>;
+  const star = (
+    <span aria-hidden="true" className="text-destructive">
+      {" "}
+      *
+    </span>
+  );
 
   return (
     <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-5">
-      <p className="text-sm text-muted-foreground">{t("requiredNote")}</p>
       {failed && (
         <div role="alert" className="rounded-xl border border-destructive bg-destructive/10 p-4">
           <p className="font-semibold text-destructive">{t("errorTitle")}</p>

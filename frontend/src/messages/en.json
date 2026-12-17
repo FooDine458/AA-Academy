@@ -425,7 +425,6 @@
       "eyebrow": "Send a message",
       "title": "Ask us anything",
       "lead": "Fill in the form and our team will reply by email within two working days.",
-      "requiredNote": "Fields marked * are required.",
       "name": "Full name",
       "email": "Email",
       "phone": "Phone",
@@ -799,7 +798,6 @@
     "tabsLabel": "Account",
     "loginTab": "Log in",
     "registerTab": "Create account",
-    "requiredNote": "Fields marked * are required.",
     "fields": {
       "email": "Email",
       "emailPlaceholder": "you@company.com",
