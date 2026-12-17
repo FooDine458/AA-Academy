@@ -110,11 +110,11 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 ## P1.0 Project setup (Week 1)
 
 - [ ] **T0.1 Kickoff** (BOTH). Agree repo layout, branch rules, commit style, decisions D1 to D12, data model outline. Done when: `docs/decisions/` has one file per decision (or a single dated file) and both have read this plan.
-- [ ] **T0.2 Repo skeleton** (FE). Root `README.md`, `.gitignore`, `.editorconfig`, `.env.example`, `docker-compose.yml` (PostgreSQL 16 and Mailpit), `docs/`, `PLAN.md`, `CLAUDE.md`, `AGENT.md`, `.claude/agents/`. Push to GitHub; protect `main` (PR plus 1 review). Done when: coworker clones and runs `docker compose up -d` successfully.
-- [ ] **T0.3 Scaffold frontend** (FE). `create-next-app` in `frontend/`: TypeScript, App Router, `src/`, Tailwind, ESLint. Add Prettier, path alias `@/*`. Done when: `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm build` pass.
+- [x] **T0.2 Repo skeleton** (FE). Root `README.md`, `.gitignore`, `.editorconfig`, `.env.example`, `docker-compose.yml` (PostgreSQL 16 and Mailpit), `docs/`, `PLAN.md`, `CLAUDE.md`, `AGENT.md`, `.claude/agents/`. Push to GitHub; protect `main` (PR plus 1 review). Done when: coworker clones and runs `docker compose up -d` successfully.
+- [x] **T0.3 Scaffold frontend** (FE). `create-next-app` in `frontend/`: TypeScript, App Router, `src/`, Tailwind, ESLint. Add Prettier, path alias `@/*`. Done when: `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm build` pass.
 - [ ] **T0.4 Scaffold backend** (BE). `nest new` in `backend/`; Prisma connected to local Postgres; `GET /api/health`; Swagger at `/api/docs`; script that writes `backend/openapi.json`. Done when: health returns 200 and `openapi.json` is generated.
-- [ ] **T0.5 Design system base** (FE). Install shadcn/ui. Extract tokens (colors, type scale, spacing, radius) from the design prototype into Tailwind theme and CSS variables. Fonts: Google Sans Flex (Latin) and Kantumruy Pro (Khmer) via `next/font`. Done when: a `/dev/tokens` page shows colors, type and buttons matching the prototype.
-- [ ] **T0.6 i18n** (FE). next-intl with `en` and `km`, locale routing (`/en`, `/km`), `messages/en.json`, `messages/km.json`. Done when: switching locale changes one sample string. (D7)
+- [x] **T0.5 Design system base** (FE). Install shadcn/ui. Extract tokens (colors, type scale, spacing, radius) from the design prototype into Tailwind theme and CSS variables. Fonts: Google Sans Flex (Latin) and Kantumruy Pro (Khmer) via `next/font`. Done when: a `/dev/tokens` page shows colors, type and buttons matching the prototype.
+- [x] **T0.6 i18n** (FE). next-intl with `en` and `km`, locale routing (`/en`, `/km`), `messages/en.json`, `messages/km.json`. Done when: switching locale changes one sample string. (D7)
 - [ ] **T0.7 Dev proxy** (FE). Next.js rewrites `/api/*` to `http://localhost:3001/api/*` so auth cookies stay same-origin in development. Done when: frontend calls `/api/health` through the proxy.
 - [ ] **T0.8 Mocks and typed client** (FE). MSW for mocked endpoints; `openapi-typescript` script that generates `src/lib/api/schema.d.ts` from `backend/openapi.json`; thin typed fetch client. Done when: a mocked `GET /api/courses` renders typed data.
 - [ ] **T0.9 CI** (BOTH). GitHub Actions on PR: install, lint, typecheck, unit tests, build for both apps. Done when: a PR shows green checks.
@@ -123,7 +123,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 ## P1.1 Requirements, sitemap, UI/UX and content templates (Week 1 to 2)
 
 - [ ] **T1.1 Sitemap and route map** (FE). `docs/sitemap.md`: every Phase 1 page, its route, who can see it, and the API it calls. Depends: D11. Done when: reviewed by BE.
-- [ ] **T1.2 Site layout** (FE). `SiteHeader` (logo, nav from the design, locale switch, Login / Register button), mobile menu, `SiteFooter`. Hide Certificates and News (D11). Done when: layout matches the prototype at 375, 768 and 1280 px.
+- [x] **T1.2 Site layout** (FE). `SiteHeader` (logo, nav from the design, locale switch, Login / Register button), mobile menu, `SiteFooter`. Hide Certificates and News (D11). Done when: layout matches the prototype at 375, 768 and 1280 px.
 - [ ] **T1.3 Base components** (FE). Button, Input, Textarea, Select, Checkbox, FormField with error, Card, CategoryBadge (AI, LAW, TAX, HR, IT, BUS), StatusBadge, Pagination, Skeleton, EmptyState, Toast, Dialog. Done when: all shown on `/dev/components`, keyboard accessible.
 - [ ] **T1.4 Content request list** (FE). `docs/content-needed.md` from PDF section 15: About text, mission, contact details, course list, trainer bios and photos, policies. Send to supervisor. Done when: sent and logged in `docs/progress.md`.
 - [ ] **T1.5 Database schema v1** (BE). Prisma models: User, Role, UserRole, RefreshToken, EmailToken, Student, Trainer, Category, Course, Offering (D2), Enrollment, Event, ContactInquiry, IdCounter, AuditLog. Unique constraints on all codes and IDs. Done when: migration runs and BE explains the schema to FE.
@@ -135,14 +135,14 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T2.1 Trainers API** (BE). `GET /api/trainers`, `GET /api/trainers/:id`; public fields only (no email or phone). Done when: matches contract, tests pass.
 - [ ] **T2.2 Events API** (BE). `GET /api/events` (upcoming first), `GET /api/events/:slug`.
 - [ ] **T2.3 Inquiries API** (BE). `POST /api/inquiries` with validation and rate limit; stores inquiry; emails the Academy inbox.
-- [ ] **T2.4 Home page** (FE). Hero, featured courses, upcoming events, trainer highlights, membership CTA (links to the info page). Uses mocks until T3.4 and T2.1 merge.
+- [x] **T2.4 Home page** (FE). Hero, featured courses, upcoming events, trainer highlights, membership CTA (links to the info page). Uses mocks until T3.4 and T2.1 merge.
 - [ ] **T2.4b Home: upcoming events and trainer highlights** (FE). Not in the prototype; T2.4 followed the prototype (decision by Saifudine, 2026-12-16). Add an "Upcoming events" strip (next 3 from `GET /api/events`) and a "Trainer highlights" row (from `GET /api/trainers`) styled like the prototype's Expertise and Voices sections, plus a featured course from the API in the hero. Depends: T2.1, T2.2, T2.10. Done when: both sections render live data with loading, empty and error states.
-- [ ] **T2.5 About Us page** (FE). Background, mission, vision, partners, achievements. Text from messages files, placeholder until T1.4 content arrives.
-- [ ] **T2.6 Trainers directory and profile** (FE). Grid with photo, name, specialization; profile page with bio, credentials, assigned courses.
-- [ ] **T2.7 Events list and detail** (FE). Depends: D12.
-- [ ] **T2.8 Contact page** (FE). Address, email, phone, map embed, inquiry form with client and server validation and success state.
-- [ ] **T2.9 Membership info page** (FE). Benefits and terms only, price shown as "coming soon". No purchase (Phase 2).
-- [ ] **T2.9b Member home prototype** (FE, design only). Requested by Saifudine 2026-12-17. How Home differs for a logged-in member versus a guest: greeting and membership status in the hero, member prices on course cards, "My enrollments" strip, no "Become a member" prompts. Prototype screen in the design artifact plus a dev-only page at `/dev/member-home` with fake data; not linked from the site, no auth or membership logic (Phase 2). Done when: both exist and match.
+- [x] **T2.5 About Us page** (FE). Background, mission, vision, partners, achievements. Text from messages files, placeholder until T1.4 content arrives.
+- [x] **T2.6 Trainers directory and profile** (FE). Grid with photo, name, specialization; profile page with bio, credentials, assigned courses.
+- [x] **T2.7 Events list and detail** (FE). Depends: D12.
+- [x] **T2.8 Contact page** (FE). Address, email, phone, map embed, inquiry form with client and server validation and success state.
+- [x] **T2.9 Membership info page** (FE). Benefits and terms only, price shown as "coming soon". No purchase (Phase 2).
+- [x] **T2.9b Member home prototype** (FE, design only). Requested by Saifudine 2026-12-17. How Home differs for a logged-in member versus a guest: greeting and membership status in the hero, member prices on course cards, "My enrollments" strip, no "Become a member" prompts. Prototype screen in the design artifact plus a dev-only page at `/dev/member-home` with fake data; not linked from the site, no auth or membership logic (Phase 2). Done when: both exist and match.
 - [ ] **T2.10 Integration: slice 1** (BOTH). Swap mocks for real API on Home, Trainers, Events, Contact. Done when: works against local backend with seed data.
 
 ## P1.3 Categories, search, filters, course detail and code generation (Weeks 2 to 3)
