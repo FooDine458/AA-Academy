@@ -10,6 +10,9 @@ export default getRequestConfig(async ({ locale }) => {
     const paramValue = await rootParams.locale();
     if (hasLocale(routing.locales, paramValue)) {
       locale = paramValue;
+    } else if (paramValue === undefined) {
+      // Routes outside [locale] (the /dev pages) have no locale segment: use the default.
+      locale = routing.defaultLocale;
     } else {
       notFound();
     }

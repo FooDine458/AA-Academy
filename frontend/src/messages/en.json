@@ -538,5 +538,55 @@
       "text": "Membership opens soon. Until then, browse our courses or ask us how membership could work for you or your team.",
       "ask": "Ask about membership"
     }
+  },
+  "MemberHome": {
+    "header": {
+      "myAccount": "My account"
+    },
+    "hero": {
+      "eyebrow": "Your member home",
+      "title": "Welcome back, <accent>{name}</accent>.",
+      "lead": "Your Academy membership is active. Every eligible course shows your member price, and the 10% comes off automatically when you register while logged in.",
+      "status": {
+        "label": "Membership status",
+        "active": "Active member",
+        "renews": "Renews",
+        "memberId": "Member ID",
+        "plan": "Plan",
+        "planValue": "Monthly · 10% off"
+      },
+      "browse": "Browse courses at member price",
+      "manage": "Manage membership",
+      "stats": {
+        "upcoming": "Upcoming courses",
+        "discount": "Member discount",
+        "completed": "Completed"
+      },
+      "cardBadge": "ANN & ASSOCIATES / ACADEMY",
+      "cardEyebrow": "Knowledge into practice",
+      "cardTitle": "Your next chapter starts here.",
+      "featuredEyebrow": "Recommended for you · {code}",
+      "fullPrice": "Full price",
+      "memberPrice": "Member price"
+    },
+    "enrollments": {
+      "eyebrow": "My enrollments",
+      "title": "Your upcoming courses.",
+      "viewAll": "View all enrollments",
+      "reference": "Reference",
+      "youPay": "You pay",
+      "status": {
+        "confirmed": "Confirmed",
+        "pending": "Pending"
+      }
+    },
+    "prices": {
+      "eyebrow": "Open for registration",
+      "title": "Next courses at your member price.",
+      "seeAll": "See all courses",
+      "inPerson": "In-person",
+      "fullPrice": "Full price",
+      "memberPrice": "Member price"
+    }
   }
 }

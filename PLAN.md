@@ -142,6 +142,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T2.7 Events list and detail** (FE). Depends: D12.
 - [ ] **T2.8 Contact page** (FE). Address, email, phone, map embed, inquiry form with client and server validation and success state.
 - [ ] **T2.9 Membership info page** (FE). Benefits and terms only, price shown as "coming soon". No purchase (Phase 2).
+- [ ] **T2.9b Member home prototype** (FE, design only). Requested by Saifudine 2026-12-17. How Home differs for a logged-in member versus a guest: greeting and membership status in the hero, member prices on course cards, "My enrollments" strip, no "Become a member" prompts. Prototype screen in the design artifact plus a dev-only page at `/dev/member-home` with fake data; not linked from the site, no auth or membership logic (Phase 2). Done when: both exist and match.
 - [ ] **T2.10 Integration: slice 1** (BOTH). Swap mocks for real API on Home, Trainers, Events, Contact. Done when: works against local backend with seed data.
 
 ## P1.3 Categories, search, filters, course detail and code generation (Weeks 2 to 3)
