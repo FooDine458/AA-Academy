@@ -162,7 +162,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 
 - [ ] **T4.1 Contract v1** (BOTH). Add auth, account and enrollment endpoints to `docs/api-contract.md`.
 - [ ] **T4.2 Auth API** (BE). Register, verify email, login, refresh (rotating, hashed in DB), logout, forgot and reset password, `GET /api/auth/me`. Access JWT 15 minutes; both tokens in `httpOnly`, `Secure`, `SameSite=Lax` cookies. Rate limit login and reset. Role guard on every protected route.
-- [ ] **T4.3 Auth pages** (FE). Login, register, verify email, forgot password, reset password. Clear error messages; no account enumeration in messages.
+- [x] **T4.3 Auth pages** (FE). Login, register, verify email, forgot password, reset password. Clear error messages; no account enumeration in messages.
 - [ ] **T4.4 Session handling** (FE). `useSession` from `/api/auth/me`; middleware protects `/account` and `/admin`; silent refresh on 401 once, then redirect to login. Tokens never touch JavaScript.
 - [ ] **T4.5 Enrollment API** (BE). `POST /api/enrollments` for guests and students: checks published, deadline, capacity, duplicate; creates or matches Student (D5); returns `ENR-` reference; sends confirmation email. Payment status stored as `not_required` in Phase 1.
 - [ ] **T4.6 Enrollment form and confirmation** (FE). Form with name, email, phone, organization, position, selected offering; prefilled and editable for signed-in students; confirmation page with reference, course, dates, next steps.

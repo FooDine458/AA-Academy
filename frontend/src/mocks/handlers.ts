@@ -1,18 +1,85 @@
 import { delay, http, HttpResponse } from "msw";
+import type { ZodType } from "zod";
+
+import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { inquirySchema } from "@/features/contact/schema";
 
+// 400 with the first error per field, the shape the forms map onto fields.
+async function invalid(schema: ZodType, request: Request) {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (parsed.success) return null;
+  const errors: Record<string, string> = {};
+  for (const issue of parsed.error.issues)
+    errors[String(issue.path[0] ?? "form")] ??= issue.message;
+  return HttpResponse.json({ errors }, { status: 400 });
+}
+
+const ok = (status = 200) => HttpResponse.json(null, { status });
+
+/*
+ * Auth mocks (T4.3). Login: password "password123" works for any email, except
+ * unverified@example.com (403 email_not_verified) and locked@example.com (429).
+ * Verify and reset: token "expired" fails. Any email @fail.example.com gives a 500.
+ * Register, resend and forgot always answer the same way, so they reveal no accounts.
+ */
+const authHandlers = [
+  http.post("/api/auth/login", async ({ request }) => {
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as { email?: string; password?: string } | null;
+    const bad = await invalid(loginSchema, request);
+    if (bad) return bad;
+    await delay(500);
+    if (body?.email?.endsWith("@fail.example.com")) return ok(500);
+    if (body?.email === "locked@example.com")
+      return HttpResponse.json({ code: "too_many_attempts" }, { status: 429 });
+    if (body?.password !== "password123")
+      return HttpResponse.json({ code: "invalid_credentials" }, { status: 401 });
+    if (body.email === "unverified@example.com")
+      return HttpResponse.json({ code: "email_not_verified" }, { status: 403 });
+    return HttpResponse.json({
+      user: { id: "STU-2026-00042", name: "SOK Malis", email: body.email, role: "student" },
+    });
+  }),
+  http.post("/api/auth/register", async ({ request }) => {
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as { email?: string } | null;
+    const bad = await invalid(registerRequestSchema, request);
+    if (bad) return bad;
+    await delay(600);
+    return ok(body?.email?.endsWith("@fail.example.com") ? 500 : 202);
+  }),
+  ...["/api/auth/verify-email", "/api/auth/reset-password"].map((path) =>
+    http.post(path, async ({ request }) => {
+      const body = (await request.json().catch(() => null)) as { token?: string } | null;
+      await delay(500);
+      return body?.token && body.token !== "expired"
+        ? ok()
+        : HttpResponse.json({ code: "token_invalid" }, { status: 400 });
+    }),
+  ),
+  ...["/api/auth/verify-email/resend", "/api/auth/forgot-password"].map((path) =>
+    http.post(path, async ({ request }) => {
+      const body = (await request.json().catch(() => null)) as { email?: string } | null;
+      await delay(500);
+      return ok(body?.email?.endsWith("@fail.example.com") ? 500 : 202);
+    }),
+  ),
+];
+
 export const handlers = [
+  ...authHandlers,
   http.post("/api/inquiries", async ({ request }) => {
-    const parsed = inquirySchema.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) {
-      const errors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const field = String(issue.path[0] ?? "form");
-        errors[field] ??= issue.message;
-      }
-      return HttpResponse.json({ errors }, { status: 400 });
-    }
-    if (parsed.data.email.endsWith("@fail.example.com")) {
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as { email?: string } | null;
+    const bad = await invalid(inquirySchema, request);
+    if (bad) return bad;
+    if (body?.email?.trim().endsWith("@fail.example.com")) {
       return HttpResponse.json({ message: "Mock failure" }, { status: 500 });
     }
     await delay(600);

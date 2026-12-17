@@ -794,5 +794,110 @@
       "ics": "Download .ics",
       "newTab": "(opens in a new tab)"
     }
+  },
+  "Auth": {
+    "tabsLabel": "Account",
+    "loginTab": "Log in",
+    "registerTab": "Create account",
+    "requiredNote": "Fields marked * are required.",
+    "fields": {
+      "email": "Email",
+      "emailPlaceholder": "you@company.com",
+      "password": "Password",
+      "passwordPlaceholder": "Your password",
+      "newPassword": "New password",
+      "newPasswordPlaceholder": "At least 8 characters",
+      "confirmPassword": "Confirm password",
+      "name": "Full name",
+      "namePlaceholder": "As it should appear on certificates"
+    },
+    "errors": {
+      "emailInvalid": "Enter a valid email address, like name@company.com.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "Use at least 8 characters.",
+      "passwordTooLong": "Use 128 characters or fewer.",
+      "passwordMismatch": "The two passwords do not match.",
+      "nameRequired": "Enter your full name.",
+      "tooLong": "Use 100 characters or fewer.",
+      "invalidCredentials": "The email or password is not right. Check both and try again.",
+      "notVerified": "Please verify your email first. Open the link we sent you, or <link>send a new link</link>.",
+      "tooManyAttempts": "Too many tries. Wait a few minutes, then try again.",
+      "genericTitle": "Something went wrong",
+      "genericText": "We could not reach the server. Check your connection and try again."
+    },
+    "login": {
+      "metaTitle": "Log in",
+      "title": "Welcome back",
+      "lead": "Log in to register faster with your saved details.",
+      "forgot": "Forgot password?",
+      "remember": "Keep me logged in on this device",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "switchText": "New to the Academy?",
+      "switchLink": "Create an account"
+    },
+    "register": {
+      "metaTitle": "Create an account",
+      "title": "Create your account",
+      "lead": "One profile for all your course registrations.",
+      "linkGuest": "I have registered as a guest before. Link those registrations to this account after I verify my email.",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "switchText": "Already have an account?",
+      "switchLink": "Log in",
+      "doneTitle": "Check your email",
+      "doneText": "We sent a link to {email}. Open it to verify your email and finish creating your account. The link works for 24 hours."
+    },
+    "aside": {
+      "eyebrow": "With an account",
+      "title": "Everything in one profile.",
+      "benefits": {
+        "prefill": "Your details are filled in when you register",
+        "history": "All your course registrations in one place",
+        "link": "Past guest registrations linked to your profile"
+      },
+      "idLabel": "Your student ID looks like",
+      "guestTitle": "Just want to sign up for one course?",
+      "guestText": "You can register as a guest without an account.",
+      "guestLink": "Browse courses"
+    },
+    "verify": {
+      "metaTitle": "Verify your email",
+      "checking": "Checking your link…",
+      "doneTitle": "Your email is verified",
+      "doneText": "Your account is ready. Log in to continue.",
+      "loginLink": "Log in",
+      "failedTitle": "This link has expired or was already used",
+      "failedText": "Enter your email and we will send a new link.",
+      "resendTitle": "Verify your email",
+      "resendLead": "Enter the email you signed up with and we will send a new verification link.",
+      "submit": "Send link",
+      "submitting": "Sending…",
+      "sentTitle": "Check your email",
+      "sentText": "If {email} has an account that still needs verifying, a new link is on its way. It works for 24 hours."
+    },
+    "forgot": {
+      "metaTitle": "Forgot password",
+      "title": "Forgot your password?",
+      "lead": "Enter the email you use for your account and we will send you a link to set a new password.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "sentTitle": "Check your email",
+      "sentText": "If {email} has an account, a password reset link is on its way. It works for 1 hour.",
+      "back": "Back to log in"
+    },
+    "reset": {
+      "metaTitle": "Set a new password",
+      "title": "Set a new password",
+      "lead": "Choose a password with at least 8 characters.",
+      "submit": "Save new password",
+      "submitting": "Saving…",
+      "doneTitle": "Your password is changed",
+      "doneText": "Log in with your new password.",
+      "loginLink": "Log in",
+      "invalidTitle": "This link has expired or was already used",
+      "invalidText": "Reset links work once, for 1 hour.",
+      "newLink": "Get a new link"
+    }
   }
 }
