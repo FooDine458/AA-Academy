@@ -2,7 +2,7 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
-## 2026-12-17 16:30 | T4.3 Auth pages | done (not pushed)
+## 2026-12-17 16:30 | T4.3 Auth pages | done (on main)
 
 - Branch: feat/T4.3-auth-pages (from main)
 - Done: `/login` and `/register` from the prototype's Auth screen (card with a Log in / Create account switch, dark "With an account" panel, "Browse courses" guest card); `/verify-email`, `/forgot-password` and `/reset-password` in the same card without the panel. Sign-up asks only for full name, email, password, confirm password and the "link my guest registrations" box (Saifudine dropped phone, organization and position). Login has "Keep me logged in" and "Forgot password?"; after login it goes to `?next=` (same-site paths only, `safeNext`) or home, with a full page load so the header sees the cookie. No account enumeration: register, resend and forgot always show the same "check your email" text; a bad login says "email or password is not right". Separate messages for unverified email (403, with a link to resend) and too many tries (429). Verify email runs once per token (guarded against the dev double effect). Strings in `Auth` (en, km draft). MSW mocks for all six endpoints (test accounts in the comment at the top of `mocks/handlers.ts`).
