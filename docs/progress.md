@@ -2,6 +2,13 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 11:00 | Footer redesign (no task ID, requested by Saifudine) | done (not pushed)
+- Branch: feat/footer-spacing (from main), 3 commits, NOT pushed to main yet: ask Saifudine before pushing.
+- Done: `components/site/SiteFooter.tsx` is one evenly spaced row on desktop (logo | address, phone, email | Contact us + social icons) and a thin copyright bar; 373 px to 173 px tall at 1280. Phones stack left-aligned (360 px in km at 375). Removed the repeated "Ann & Associates Academy" heading and the visible "Follow us" label (kept as the icon list's aria-label).
+- Checks: lint ✓, typecheck ✓; build not re-run. Browser 1280 en, 375 km, no overflow.
+- Next step: push feat/footer-spacing to main if approved, then T3.5 Course and webinar detail (PDF pages 23 to 25; prototype `project/CourseDetail.dc.html` and `project/WebinarDetail.dc.html`; catalog Register buttons already link to `/courses/<code>`).
+- Working rules now (see memory): frontend only, no backend or database work; build on fake data in `features/<x>/data.ts`; plain English commit messages; tasks pushed straight to main after asking.
+
 ## 2026-12-17 10:30 | T3.4 Catalog page | done (not pushed)
 - Branch: feat/T3.4-catalog (from main)
 - Done: `/courses` from the prototype's Catalog screen and PDF pages 20 to 22: hero with search box and format pills, department chips with counts, filter sidebar (date range, level, duration, fee, trainer, language, audience, availability incl. certificate), toolbar (count, sort, grid/list), course cards, list view, pagination (9 per page), empty state, Suspense skeleton, `error.tsx`. Filters are a plain GET form (works without JS); on mobile it opens in a Sheet. All state in the URL: `q, category, format, level, duration, from, to, minFee, maxFee, trainer, lang, audience, avail, sort, view, page`; invalid values ignored, page clamped. 19 fake courses in `features/catalog/data.ts` (fake trainers, example venues), English only; UI strings under `Catalog` (km draft).
