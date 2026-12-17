@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
+import { HeaderSearch } from "./HeaderSearch";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { Logo } from "./Logo";
 import { MainNav } from "./MainNav";
@@ -28,6 +29,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
+          <HeaderSearch />
           <LocaleSwitcher compact className="hidden lg:flex" />
           <Button asChild size="lg" className="hidden md:inline-flex">
             <Link href="/login">

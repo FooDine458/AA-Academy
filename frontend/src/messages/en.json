@@ -32,7 +32,12 @@
     "login": "Login / Register",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "menuTitle": "Menu"
+    "menuTitle": "Menu",
+    "search": "Search courses",
+    "searchTitle": "Search courses and webinars",
+    "searchLabel": "Search by title, trainer or course code",
+    "searchPlaceholder": "Title, trainer or course code (e.g. AI2603-101)",
+    "searchButton": "Search"
   },
   "Footer": {
     "contactUs": "Contact us",

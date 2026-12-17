@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 
+import { HeaderSearch } from "@/components/site/HeaderSearch";
 import { Logo } from "@/components/site/Logo";
 import { MainNav } from "@/components/site/MainNav";
 import { MobileNav } from "@/components/site/MobileNav";
@@ -27,6 +28,7 @@ export function MemberHeader() {
           <MainNav />
         </div>
         <div className="flex items-center gap-2">
+          <HeaderSearch />
           <a
             href="#account"
             className="flex items-center gap-3 rounded-full border border-border py-1.5 pr-1.5 pl-1.5 sm:pr-4 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
