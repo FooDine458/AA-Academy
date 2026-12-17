@@ -1,3 +1,4 @@
+import type { ProfileInput } from "@/features/account/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
 import type { EnrollmentInput } from "@/features/enrollment/schema";
@@ -84,6 +85,7 @@ export const logout = () => post("/auth/logout", {});
 
 // Enrollment and student profile (T4.6). Proposed in docs/progress.md until T4.1/T4.7.
 export type StudentProfile = {
+  studentId: string;
   name: string;
   email: string;
   phone: string;
@@ -91,6 +93,11 @@ export type StudentProfile = {
   position: string;
 };
 export const getProfile = () => apiFetch<{ profile: StudentProfile }>("/me/profile");
+export const updateProfile = (input: ProfileInput) =>
+  apiFetch<{ profile: StudentProfile }>("/me/profile", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
 
 export type EnrollmentResult = {
   reference: string;
@@ -98,3 +105,21 @@ export type EnrollmentResult = {
 };
 export const enroll = (input: EnrollmentInput & { locale: string }) =>
   post<EnrollmentResult>("/enrollments", input);
+
+// Student account (T4.8).
+export type EnrollmentStatus = "confirmed" | "pending" | "cancelled";
+export type StudentEnrollment = {
+  reference: string;
+  courseCode: string;
+  courseTitle: string;
+  category: "AI" | "LAW" | "TAX" | "HR" | "IT" | "BUS";
+  mode: "in_person" | "hybrid" | "online_live";
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  fee: number;
+  status: EnrollmentStatus;
+  enrolledAt: string;
+};
+export const getMyEnrollments = () =>
+  apiFetch<{ enrollments: StudentEnrollment[] }>("/me/enrollments");

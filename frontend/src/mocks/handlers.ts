@@ -1,10 +1,12 @@
 import { delay, http, HttpResponse } from "msw";
 import type { ZodType } from "zod";
 
+import { profileInputSchema, type ProfileInput } from "@/features/account/schema";
 import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
 import { inquirySchema } from "@/features/contact/schema";
 import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
+import type { StudentEnrollment } from "@/lib/api/client";
 
 // 400 with the first error per field, the shape the forms map onto fields.
 async function invalid(schema: ZodType, request: Request) {
@@ -41,14 +43,80 @@ const mockUser = (email: string) => ({
   role: email === "admin@example.com" ? "admin" : "student",
 });
 
-// Saved profile for enrolled students (T4.7 GET /api/me/profile); fake data only.
+const hasSession = (cookies: Partial<Record<string, string>>) =>
+  Boolean(cookies.aa_access && cookies.aa_refresh);
+const sessionEmail = (cookies: Partial<Record<string, string>>) =>
+  decodeURIComponent(cookies.aa_refresh ?? "");
+
+// Saved profile for enrolled students (T4.7 GET/PATCH /api/me/profile); fake data only.
 const mockProfile = (email: string) => ({
+  studentId: mockUser(email).id,
   name: mockUser(email).name,
   email,
   phone: "012-000-042",
   organization: "Example Co., Ltd",
   position: "Operations Manager",
 });
+const profileEdits = new Map<string, ReturnType<typeof mockProfile>>();
+const currentProfile = (email: string) => profileEdits.get(email) ?? mockProfile(email);
+
+// Fake enrollments covering confirmed, pending and cancelled states (T4.7 GET /api/me/enrollments).
+const mockEnrollments: StudentEnrollment[] = [
+  {
+    reference: "ENR-2026-000123",
+    courseCode: "AI2604-101",
+    courseTitle: "Double Your Productivity With AI",
+    category: "AI",
+    mode: "in_person",
+    startsAt: "2026-12-21T17:30:00+07:00",
+    endsAt: "2026-12-24T19:30:00+07:00",
+    venue: "Example Business Center, Phnom Penh",
+    fee: 25,
+    status: "confirmed",
+    enrolledAt: "2026-12-17T10:30:00+07:00",
+  },
+  {
+    reference: "ENR-2026-000098",
+    courseCode: "HR2701-101",
+    courseTitle: "People & Culture Foundations",
+    category: "HR",
+    mode: "in_person",
+    startsAt: "2027-01-16T08:30:00+07:00",
+    endsAt: "2027-01-16T16:00:00+07:00",
+    venue: "Ann & Associates Academy",
+    fee: 30,
+    status: "pending",
+    enrolledAt: "2026-12-16T14:15:00+07:00",
+  },
+  {
+    reference: "ENR-2026-000071",
+    courseCode: "LAW2701-101",
+    courseTitle: "Cambodian Company Law Essentials",
+    category: "LAW",
+    mode: "in_person",
+    startsAt: "2027-01-09T08:30:00+07:00",
+    endsAt: "2027-01-16T16:00:00+07:00",
+    venue: "Ann & Associates Academy",
+    fee: 45,
+    status: "confirmed",
+    enrolledAt: "2026-12-10T09:00:00+07:00",
+  },
+  {
+    reference: "ENR-2026-000040",
+    courseCode: "TAX2701-101",
+    courseTitle: "Tax Compliance Fundamentals for SMEs",
+    category: "TAX",
+    mode: "in_person",
+    startsAt: "2027-01-23T08:30:00+07:00",
+    endsAt: "2027-01-23T16:00:00+07:00",
+    venue: "Ann & Associates Academy",
+    fee: 35,
+    status: "cancelled",
+    enrolledAt: "2026-12-02T11:20:00+07:00",
+  },
+];
+
+const unauthorized = () => HttpResponse.json({ code: "unauthorized" }, { status: 401 });
 
 /*
  * Auth mocks (T4.3). Login: password "password123" works for any email, except
@@ -70,13 +138,44 @@ const authHandlers = [
   http.post("/api/auth/logout", () =>
     HttpResponse.json(null, { headers: sessionCookies("", { access: 0, refresh: 0 }) }),
   ),
-  http.get("/api/me/profile", ({ cookies }) =>
-    cookies.aa_access && cookies.aa_refresh
-      ? HttpResponse.json({
-          profile: mockProfile(decodeURIComponent(cookies.aa_refresh)),
-        })
-      : HttpResponse.json({ code: "unauthorized" }, { status: 401 }),
-  ),
+  http.get("/api/me/profile", async ({ cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    const email = sessionEmail(cookies);
+    await delay(250);
+    if (email === "profilefail@example.com") return ok(500);
+    return HttpResponse.json({ profile: currentProfile(email) });
+  }),
+  http.patch("/api/me/profile", async ({ request, cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as ProfileInput | null;
+    const bad = await invalid(profileInputSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const email = sessionEmail(cookies);
+    if (email === "profilefail@example.com") return ok(500);
+    const base = currentProfile(email);
+    const updated = {
+      ...base,
+      name: body.name.trim(),
+      phone: body.phone.trim(),
+      organization: body.organization.trim(),
+      position: body.position.trim(),
+    };
+    profileEdits.set(email, updated);
+    return HttpResponse.json({ profile: updated });
+  }),
+  http.get("/api/me/enrollments", async ({ cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    await delay(300);
+    const email = sessionEmail(cookies);
+    if (email === "profilefail@example.com") return ok(500);
+    if (email === "empty@example.com") return HttpResponse.json({ enrollments: [] });
+    return HttpResponse.json({ enrollments: mockEnrollments });
+  }),
   http.post("/api/auth/login", async ({ request }) => {
     const body = (await request
       .clone()
@@ -149,7 +248,7 @@ export const handlers = [
     if (course.status === "closed")
       return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
     return HttpResponse.json(
-      { reference: "ENR-2026-000123", studentId: "STU-2026-000042" },
+      { reference: "ENR-2026-000123", studentId: "STU-2026-00042" },
       { status: 201 },
     );
   }),

@@ -995,5 +995,84 @@
       "genericTitle": "We could not save your enrollment",
       "genericText": "Check your connection and try again, or contact us if it keeps failing."
     }
+  },
+  "Account": {
+    "crumb": "My account",
+    "eyebrow": "Student account",
+    "title": "Your account",
+    "lead": "Keep the details we use for your enrollments up to date and review every course you have registered for.",
+    "navLabel": "Account sections",
+    "loading": "Loading your account…",
+    "retry": "Try again",
+    "signedOutTitle": "Sign in to view your account",
+    "signedOutText": "Your profile and enrollments are only visible when you are signed in.",
+    "login": "Log in",
+    "nav": {
+      "profile": "Profile",
+      "enrollments": "My enrollments",
+      "link": "Link past enrollments"
+    },
+    "errors": {
+      "nameRequired": "Enter your full name.",
+      "nameTooLong": "Use 100 characters or fewer.",
+      "phoneRequired": "Enter a phone number we can reach you on.",
+      "phoneInvalid": "Enter a valid phone number, like 012-000-000.",
+      "organizationTooLong": "Use 120 characters or fewer.",
+      "positionTooLong": "Use 120 characters or fewer.",
+      "invalid": "Check this field."
+    },
+    "profile": {
+      "metaTitle": "My profile",
+      "title": "Profile details",
+      "lead": "These details are used for new enrollments and appear on your student record.",
+      "detailsTitle": "Personal and contact details",
+      "name": "Full name",
+      "namePlaceholder": "As it should appear on certificates",
+      "phone": "Phone",
+      "phonePlaceholder": "012-000-000",
+      "organization": "Organization (optional)",
+      "organizationPlaceholder": "Company or organization",
+      "position": "Position (optional)",
+      "positionPlaceholder": "Your role",
+      "saved": "Your profile is saved.",
+      "submit": "Save changes",
+      "submitting": "Saving…",
+      "unsaved": "You have unsaved changes.",
+      "loadErrorTitle": "We could not load your profile",
+      "loadErrorText": "Check your connection and try again.",
+      "saveErrorTitle": "We could not save your changes",
+      "saveErrorText": "Check your connection and try again. Your changes are still in the form.",
+      "studentId": "Student ID",
+      "email": "Email",
+      "emailHint": "Contact us if you need to change the email on your account.",
+      "linkCardTitle": "Enrolled as a guest before?",
+      "linkCardText": "Link past guest enrollments to this account with a 6-digit code sent to your email.",
+      "linkCardAction": "Link past enrollments"
+    },
+    "enrollments": {
+      "metaTitle": "My enrollments",
+      "title": "My enrollments",
+      "lead": "Every course and batch you have registered for, with its reference number and current status.",
+      "count": "{count, plural, one {# enrollment} other {# enrollments}}",
+      "loadErrorTitle": "We could not load your enrollments",
+      "loadErrorText": "Check your connection and try again.",
+      "emptyTitle": "No enrollments yet",
+      "emptyText": "When you enroll in a course or batch, its reference and schedule will appear here.",
+      "browse": "Browse courses",
+      "linkPrompt": "Enrolled as a guest before?",
+      "linkAction": "Link past enrollments",
+      "fee": "Fee",
+      "status": {
+        "confirmed": "Confirmed",
+        "pending": "Pending",
+        "cancelled": "Cancelled"
+      },
+      "reference": "Reference",
+      "schedule": "Schedule",
+      "venue": "Venue",
+      "statusLabel": "Status",
+      "enrolledOn": "Enrolled {date}",
+      "viewCourse": "View course"
+    }
   }
 }

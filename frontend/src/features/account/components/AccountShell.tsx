@@ -1,0 +1,61 @@
+"use client";
+
+import { ClipboardListIcon, Link2Icon, UserRoundIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
+import { Link, usePathname } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { href: "/account", key: "profile", Icon: UserRoundIcon },
+  { href: "/account/enrollments", key: "enrollments", Icon: ClipboardListIcon },
+  { href: "/account/link-enrollment", key: "link", Icon: Link2Icon },
+] as const;
+
+// T4.8: shared frame for the student account pages (profile, enrollments, linking).
+export function AccountShell({ children }: { children: ReactNode }) {
+  const t = useTranslations("Account");
+  const pathname = usePathname();
+
+  return (
+    <>
+      <section className="-mt-19 bg-cream pt-19">
+        <div className="container-site pt-8 pb-10">
+          <Breadcrumbs items={[{ label: t("crumb") }]} />
+          <div className="mt-6 max-w-[680px]">
+            <p className="eyebrow text-brand-deep">{t("eyebrow")}</p>
+            <h1 className="mt-3 text-title">{t("title")}</h1>
+            <p className="mt-4 text-[17px] leading-[1.7] text-muted-foreground">{t("lead")}</p>
+          </div>
+          <nav
+            aria-label={t("navLabel")}
+            className="mt-7 flex w-fit max-w-full flex-wrap gap-1 rounded-2xl bg-[#f1efea] p-1"
+          >
+            {TABS.map(({ href, key, Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring sm:px-5",
+                    active
+                      ? "bg-card text-foreground shadow-[0_2px_8px_rgb(37_36_34/0.1)]"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                  {t(`nav.${key}`)}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </section>
+      <div className="container-site py-8 pb-20 md:pb-28">{children}</div>
+    </>
+  );
+}
