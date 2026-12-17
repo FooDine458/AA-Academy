@@ -3,10 +3,11 @@
 Newest entry first. Use the handoff template in `AGENT.md`.
 
 ## 2026-12-17 16:30 | T4.3 Auth pages | done (not pushed)
+
 - Branch: feat/T4.3-auth-pages (from main)
 - Done: `/login` and `/register` from the prototype's Auth screen (card with a Log in / Create account switch, dark "With an account" panel, "Browse courses" guest card); `/verify-email`, `/forgot-password` and `/reset-password` in the same card without the panel. Sign-up asks only for full name, email, password, confirm password and the "link my guest registrations" box (Saifudine dropped phone, organization and position). Login has "Keep me logged in" and "Forgot password?"; after login it goes to `?next=` (same-site paths only, `safeNext`) or home, with a full page load so the header sees the cookie. No account enumeration: register, resend and forgot always show the same "check your email" text; a bad login says "email or password is not right". Separate messages for unverified email (403, with a link to resend) and too many tries (429). Verify email runs once per token (guarded against the dev double effect). Strings in `Auth` (en, km draft). MSW mocks for all six endpoints (test accounts in the comment at the top of `mocks/handlers.ts`).
 - Also, as Saifudine asked: the main nav has no grey pill any more (same white as the header); hover is a faint tint.
-- Phase 1 changes to the prototype: side panel benefits no longer promise payments, certificates or member prices; no "Academy staff? Sign in to the admin panel" link (admin login comes with T5); no "By creating an account you agree to the Terms and Privacy Policy" line (no such pages yet).
+- Phase 1 changes to the prototype: no sample student ID box in the side panel (Saifudine); side panel benefits no longer promise payments, certificates or member prices; no "Academy staff? Sign in to the admin panel" link (admin login comes with T5); no "By creating an account you agree to the Terms and Privacy Policy" line (no such pages yet).
 - Not done: session handling, protected routes and the header showing the signed-in user (T4.4). No show-password toggle.
 - Files touched: frontend/src/features/auth/**, src/app/[locale]/(auth)/*/page.tsx, src/lib/api/client.ts, src/mocks/handlers.ts, src/messages/{en,km}.json, src/components/site/MainNav.tsx, PLAN.md
 - Checks: lint ✓, typecheck ✓, tests ✓ (38, 6 new), build ✓. Browser (headless Chrome, mock build): 1280 en login/register match the prototype; 375 km register and forgot, 375 en reset: no overflow, one h1; every flow above checked against the mocks, no console errors.
@@ -14,6 +15,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend (for T4.1 contract): `POST /api/auth/register {name, email, password, linkGuestEnrollments, locale}` -> 202 for new and existing emails alike (email the existing owner instead); `POST /api/auth/login {email, password, remember}` -> 200 `{user: {id, name, email, role}}` + cookies, 401 `invalid_credentials`, 403 `email_not_verified`, 429 `too_many_attempts`; `POST /api/auth/verify-email {token}` -> 200 or 400 `token_invalid`; `POST /api/auth/verify-email/resend {email, locale}` -> 202 always; `POST /api/auth/forgot-password {email, locale}` -> 202 always; `POST /api/auth/reset-password {token, password}` -> 200 or 400 `token_invalid`. Field errors as 400 `{errors: {field: key}}` with the keys in `features/auth/schema.ts`. Link lifetimes shown to users: verify 24 hours, reset 1 hour, one use each. `remember` sets the refresh-cookie lifetime; `linkGuestEnrollments` starts the T4.9 OTP flow after verification.
 
 ## 2026-12-17 15:15 | Session end (T3.5 to T3.7) | done (on main)
+
 - Branch: main (T3.5, T3.5b, T3.6, T3.7 all pushed; feature branches can be deleted)
 - Done this session: course and webinar detail pages, detail extras, header search (icon that opens a box), nav beside the logo, "Login" label, SEO basics.
 - Not done: T3.5c outline PDFs (waiting for files); T3.8 waits for the backend merge.
@@ -23,16 +25,19 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: see the T3.5 and T3.5b entries (course detail fields).
 
 ## 2026-12-17 15:00 | T3.6 Search as an icon, nav beside the logo | done (on main)
+
 - Branch: feat/T3.7-seo
 - Done, as Saifudine asked: header search is an icon at every width; clicking it opens a search box over the header row (focus goes into the box; Escape, the close button or clicking away with nothing typed closes it and focus returns to the icon). The box was removed from the mobile menu. The main nav now sits beside the logo instead of in the middle (site header and dev member header).
 - Checks: lint ✓, typecheck ✓, tests ✓ (32), prettier ✓. Browser 1280 en and 375 km: opens with focus in the box, Escape closes and refocuses the icon, "HR" lands on `/courses?q=HR`; 1024 km and 1280 en header: no overflow, logo on one line.
 
 ## 2026-12-17 14:30 | T3.6 Search (header box) and Login label | done (on main)
+
 - Branch: feat/T3.7-seo (on top of T3.7)
 - Done, as Saifudine asked: the header search is now an always-visible box styled like the catalog search (icon, pill, placeholder "Search courses or codes"), not an icon with a sheet. Box shows from 1280 px; from 1024 to 1279 px there is no room beside the full nav without wrapping the logo, so a search icon links to the catalog search box (`/courses#catalog-q`); below 1024 px the box is at the top of the mobile menu. Same in the dev member header. Header button now says "Login" (km "ចូល") instead of "Login / Register".
 - Checks: lint ✓, typecheck ✓, tests ✓ (32), prettier ✓. Browser: 1024 en and km, 1280 en, 375 km menu: no overflow, logo on one line; submitting "LAW" at 1280 km lands on `/km/courses?q=LAW` with the query in the catalog box.
 
 ## 2026-12-17 14:00 | T3.7 SEO basics | done (on main)
+
 - Branch: feat/T3.7-seo (stacked: feat/T3.5b-course-detail-extras -> feat/T3.6-search -> feat/T3.7-seo)
 - Done: `lib/seo.ts` with `siteUrl` (from `NEXT_PUBLIC_SITE_URL`, already in `.env.example`) and `pageMetadata(title, description)`, used by every public page and the layout: title, description, Open Graph (site name, locale en_US / km_KH, type, image) and Twitter card. `metadataBase` in the layout. Default share image `app/[locale]/opengraph-image.tsx` (1200x630, English only). `app/sitemap.ts`: 34 public paths x 2 locales with hreflang alternates (static pages, every course, trainer and event). `app/robots.ts`: allows the site, blocks /admin, /dev and the account, auth and enroll pages, points to the sitemap. Course pages were already server-rendered and prerendered (T3.5). `vitest.config.ts` added only for the `@/` alias, so tests can import app code.
 - Not done: no per-page canonical or hreflang `<link>` tags (the sitemap carries the alternates); share image uses the built-in font (no Khmer, no bold), and one image for all pages; no JSON-LD.
@@ -42,12 +47,14 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: none.
 
 ## 2026-12-17 13:30 | T3.6 Search | done (on main)
+
 - Branch: feat/T3.6-search (from feat/T3.5b-course-detail-extras)
 - Done: `components/site/HeaderSearch.tsx`: search icon in the site header (and the dev member header) opens a top sheet with a search box; a plain GET form to the localized `/courses`, so results use the catalog's existing `?q=` search. Catalog search box was already there (T3.4). Strings under `Nav` (en, km).
 - Checks: lint ✓, typecheck ✓, tests ✓ (30). Browser 1280 en and 375 km: sheet opens with focus in the box, "KEO Dara" lands on `/courses?q=KEO+Dara` with 4 results, no overflow, no console errors.
 - Not done: no suggestions while typing (not in PLAN).
 
 ## 2026-12-17 13:00 | T3.5b Course detail extras | done (on main)
+
 - Branch: feat/T3.5b-course-detail-extras (from main)
 - Done: webinar hero has Add to Google Calendar, Add to Outlook (new tab) and Download .ics (data URL, no route) built by `calendarLinks()` in `features/catalog/detail.ts` (UTC times, escaped text; tested). Course pages: FAQ accordion (laptop, switching batch, certificate; the certificate answer follows the course) next to "Who should attend", and a category-coloured poster stand-in beside "What you will learn" (decorative, hidden below 768 px). All `CourseDetail` strings translated to Khmer (draft). `export const instant = false` on `/courses/[code]` removes the dev "params outside Suspense" warning and keeps the real 404 for unknown codes (Suspense would stream a 200 first); pages stay prerendered.
 - Not done: course outline and administrative PDFs need the files (T3.5c). Register and login links still 404 until T4.6 and T4.3. The trainer and event detail pages still show the dev warning; the same one-line fix works there.
@@ -57,6 +64,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: course detail could add `faq: [{q, a}]` per course if answers differ by course, and `posterUrl`, `outlineUrl`, `adminDetailsUrl`.
 
 ## 2026-12-17 12:00 | T3.5 Course and webinar detail | done (on main)
+
 - Branch: feat/T3.5-course-detail (from main)
 - Done: `/courses/[code]` from the prototype's CourseDetail and WebinarDetail screens. Courses: cream hero with chips, title, code, summary, facts (dates, time, duration, venue, language, register by), batch picker (other batches link to their own pages), fee, Register as guest / Join the waitlist / closed note, login link; what you will learn, trainer card, certificate card, all batches table, who should attend. Webinars (`online_live`, D3): dark hero with date block, time, platform, language, certificate, register card with notes; agenda, speaker, who should attend, before the webinar, more live webinars. Unknown codes return 404. All courses prerendered per locale.
 - Data: `deadline` added to every fake course (start minus 3 days, 17:00). Objectives and agendas for a few courses in `features/catalog/detail.ts`; other courses hide those sections. Batches are courses with the same category, level-part and title.
@@ -68,6 +76,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: `GET /api/courses/:code` -> course fields from the catalog request plus `deadline`, `objectives: [{title, text}]`, `agenda: [{time, title, text}]` (webinars), `audiences`, trainer `{id, name, role, expertise}`, and `batches` (other offerings of the same course: code, startsAt, endsAt, durationLabel, deadline, status, seatsLeft).
 
 ## 2026-12-17 11:00 | Footer redesign (no task ID, requested by Saifudine) | done (on main)
+
 - Branch: feat/footer-spacing, pushed to main on 2026-12-17.
 - Done: `components/site/SiteFooter.tsx` is one evenly spaced row on desktop (logo | address, phone, email | Contact us + social icons) and a thin copyright bar; 373 px to 173 px tall at 1280. Phones stack left-aligned (360 px in km at 375). Removed the repeated "Ann & Associates Academy" heading and the visible "Follow us" label (kept as the icon list's aria-label).
 - Checks: lint ✓, typecheck ✓; build not re-run. Browser 1280 en, 375 km, no overflow.
@@ -75,6 +84,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Working rules now (see memory): frontend only, no backend or database work; build on fake data in `features/<x>/data.ts`; plain English commit messages; tasks pushed straight to main after asking.
 
 ## 2026-12-17 10:30 | T3.4 Catalog page | done (not pushed)
+
 - Branch: feat/T3.4-catalog (from main)
 - Done: `/courses` from the prototype's Catalog screen and PDF pages 20 to 22: hero with search box and format pills, department chips with counts, filter sidebar (date range, level, duration, fee, trainer, language, audience, availability incl. certificate), toolbar (count, sort, grid/list), course cards, list view, pagination (9 per page), empty state, Suspense skeleton, `error.tsx`. Filters are a plain GET form (works without JS); on mobile it opens in a Sheet. All state in the URL: `q, category, format, level, duration, from, to, minFee, maxFee, trainer, lang, audience, avail, sort, view, page`; invalid values ignored, page clamped. 19 fake courses in `features/catalog/data.ts` (fake trainers, example venues), English only; UI strings under `Catalog` (km draft).
 - Not done: Register / Join waitlist go to `/courses/<code>` (detail is T3.5). Real data waits for the backend merge (T3.8). `waitlist` filter also matches closed courses.
@@ -85,6 +95,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: `GET /api/courses` should accept the same query params and return items with code, title, category, level (LPP), deliveryMode, startsAt/endsAt (+07:00), venue, trainer {id, name}, language, audiences, feeUsd, seatsLeft, status (open, few, waitlist, closed), certificate, plus total count and per-category counts for the chips.
 
 ## 2026-12-17 09:20 | T2.9b Member home prototype | done (awaiting review)
+
 - Branch: feat/T2.9b-member-home (based on feat/T2.9-membership)
 - Done: "Home (member)" screen added to the design prototype (`project/MemberHome.dc.html`, version 1797471589-83a8; SiteHeader got an optional `member-name` prop, guest screens unchanged; canvas sticky "Member view (Phase 2 design reference)"). Dev-only page `/dev/member-home` built from it: member header chip, hero with greeting and membership status card, member prices on the featured course, "My enrollments" strip, "Next courses at your member price"; the other Home sections are reused unchanged. Fake member SOK Malis, STU-2026-00042, ENR-2026-000123/000131. English only (`MemberHome` messages). Returns 404 in production.
 - Member header has the shared mobile menu: `MobileNav` takes an optional `account` node that replaces Login (guest header unchanged).
@@ -97,6 +108,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: none (Phase 2 will need member status, member prices and the member's enrollments).
 
 ## 2026-12-17 08:45 | T2.9 Membership info page | done (awaiting review)
+
 - Branch: feat/T2.9-membership (based on feat/T2.8-contact)
 - Done: `/membership` from the prototype's Membership screen (`project/Membership.dc.html` in the "A&A Training section replica" artifact; the PDF has no membership page). Sections in `features/membership/components/MembershipSections.tsx`: hero with plan card, how it works (3 steps), pricing example plus "discounts don't stack", manage your plan (renewal, cancel, expired, terms), then the shared `NextStep`. Strings under `Membership` in en and km (km is a draft).
 - Phase 1 changes to the prototype (PLAN T2.9: benefits and terms only, no purchase): the price `$[PRICE]` shows "Coming soon" with a note; "Become a member" and "Join for $X / month" became "Ask about membership" links to `/contact#inquiry`, and the card ends with a "sign-up opens soon" label instead of a button; the terms placeholder now says the full terms will be published before membership opens.
@@ -108,6 +120,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: none for Phase 1.
 
 ## 2026-12-17 00:20 | T2.8 Contact page | done (awaiting review)
+
 - Branch: feat/T2.8-contact (based on feat/T2.7-events)
 - Done: `/contact` from PDF pages 18 to 19: dark hero with chips, contact directory (Law Firm, Co., Ltd, Academy; fake phones `012-000-2xx`, `@example.com` emails, map link to a generic Phnom Penh search), opening hours, location card with a map placeholder. Plus the inquiry form from PLAN (not in the prototype): react-hook-form + Zod (`features/contact/schema.ts`, tested), field errors with `aria-invalid`/`aria-describedby`, focus on the first invalid field, form-level error (`role="alert"`), success panel that takes focus. `lib/api/client.ts` (`apiFetch`, `ApiError`, `submitInquiry`; relative `/api`, hand-written types until `pnpm api:types`). MSW 3 mock of `POST /api/inquiries` (`src/mocks/`, `public/mockServiceWorker.js`), on only when `NEXT_PUBLIC_API_MOCKING=enabled` (added to `.env.example`); `x@fail.example.com` returns 500 to show the error state.
 - New dependencies (approved by user): react-hook-form, zod, @hookform/resolvers (form validation, named in CLAUDE.md stack); msw (dev, mocks until the endpoint is ready).
@@ -119,6 +132,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: T2.3 `POST /api/inquiries` body `{ name, email, phone?, topic: "training"|"events"|"membership"|"corporate"|"other", message, locale: "en"|"km" }`; 201 `{ id }`; 400 `{ errors: { [field]: code } }` with codes nameRequired, nameTooLong, emailInvalid, phoneInvalid, topicRequired, messageTooShort, messageTooLong (the form shows its own text for each code); 429 when rate limited. Same rules as `frontend/src/features/contact/schema.ts`. Also a Next.js rewrite or Caddy route from `/api/*` to the backend (`API_PROXY_TARGET`).
 
 ## 2026-12-16 23:40 | T2.7 Events list and detail | done (awaiting review)
+
 - Branch: feat/T2.7-events (based on feat/T2.6-trainers)
 - Done: `/events` (PageHero, Upcoming events soonest first, Past events most recent first, empty state with a link to courses) and `/events/[slug]` (cream hero with date block, category and type, past badge; About this event; info card with date, time, venue, type, category; "No registration needed" note and link to Contact, per D12). No events design exists in the prototype; styled like the About and webinar pages. Upcoming/past split in `features/events/split.ts` (tested), computed in a `"use cache"` function with `cacheLife("hours")` because cacheComponents forbids reading the clock during render. next-intl `timeZone: "Asia/Phnom_Penh"` in `i18n/request.ts`. Messages `Events` (km draft).
 - Data: 3 fake events with fake venues in `features/events/data.ts` until T2.2.
@@ -130,6 +144,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: T2.2 events API, proposed fields: `GET /api/events` -> `[{ slug, title, category, type, startsAt, endsAt, venue, summary, imageUrl }]` (ISO 8601 with offset; upcoming first, plus `?when=past`); `GET /api/events/:slug` -> same plus `description: string[]` (or rich text). Please add to `docs/api-contract.md`.
 
 ## 2026-12-16 23:10 | T2.6 Trainers directory and profile | done (awaiting review)
+
 - Branch: feat/T2.6-trainers (based on feat/T2.5-about-pages)
 - Done: `/trainers` from PDF page 11 (dark red hero, breadcrumbs, card grid: photo placeholder, name, headline, Role, Expertise, View profile) and `/trainers/[id]` (no design in the prototype; cream hero like About with breadcrumbs, photo, category, name, headline, role, Trainer ID and category, then About, Credentials, Courses with this trainer or an empty state linking to the category catalog, back link). Profiles prerendered per trainer and locale. Components in `features/trainers/components/`; messages `Trainers` (en; km is a draft).
 - Data: fake trainers from CLAUDE.md in `features/trainers/data.ts` until T2.1. The prototype's real trainer names were not used.
@@ -141,6 +156,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: T2.1 trainers API, proposed public fields (no email or phone): `GET /api/trainers` -> `[{ id, name, category, headline, role, expertise, photoUrl }]`; `GET /api/trainers/:id` -> same plus `bio`, `credentials: string[]`, `courses: [{ code, title }]` (published courses only). Please add to `docs/api-contract.md` (T0.10).
 
 ## 2026-12-16 22:25 | Review fixes on the stacked branches | done (not pushed)
+
 - Branch: feat/T2.5-about-pages (one commit on top; covers code from T1.2, T2.4 and T2.5)
 - Done: `/ponytail-review` of the whole stack plus four parallel reviewers (React/Next, accessibility, Tailwind tokens and messages, browser). Fixed:
   - Localized 404: `[locale]/not-found.tsx` + `[locale]/[...rest]/page.tsx` (next-intl pattern), `NotFound` messages. Under cacheComponents the 404 HTML is an empty shell that the client fills in (status is 404; verified in headless Chrome: Khmer text, header, `lang="km"`).
@@ -159,11 +175,13 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: none.
 
 ## 2026-12-17 00:30 | Session end | handoff
+
 - Branches (stacked, merge in this order; none pushed): feat/T0.3-scaffold-frontend, feat/T0.5-design-system, feat/T0.6-i18n, feat/T1.2-site-layout, feat/T2.4-home-page, feat/T2.5-about-pages.
 - Next step: in the new session (ponytail plugin now enabled), run `/ponytail-review` on `feat/T2.5-about-pages` against `main`, fix findings, then push the branches and open PRs. After that: T2.6 Trainers (PDF pages 11 to 12).
 - Dev server stopped. Design PDF pages rendered to PNG with a PDFKit Swift script (poppler not installed); browser checks used a Chrome DevTools script (no Playwright installed yet).
 
 ## 2026-12-17 00:20 | T2.5 About pages | done (awaiting review)
+
 - Branch: feat/T2.5-about-pages (based on feat/T2.4-home-page)
 - Done: `/about` (Who we are, PDF pages 7 to 8) and `/about/what-we-do` (What we do, PDF pages 9 to 10). New shared site components: `PageHero` (breadcrumb, huge title with red dot, lead, action, tagline row), `Breadcrumbs`, `SplitIntro`, `NumberedList`, `ArrowLink` (hash links render a plain `<a>`), `NextStep` (Home's next-step section now uses it). Page sections in `features/about/components/`. New type token `text-mega`. Messages: `About`, `Breadcrumbs`, `NextStep` (en from the prototype, km draft). Home "Our Expertise" heading got `id="expertise"` for the "Explore our expertise" link. PLAN: added T2.4b (Home events and trainer highlights, later) on the T2.4 branch.
 - Not done: PLAN's T2.5 line lists mission, vision, partners and achievements; the prototype has purpose and principles but no partners or achievements section. Followed the prototype, as for Home; add with T1.4 content if the Academy wants them. Photos are dark placeholders (T1.4).
@@ -174,6 +192,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: none.
 
 ## 2026-12-16 23:40 | T2.4 Home page | done (awaiting review)
+
 - Branch: feat/T2.4-home-page (based on feat/T1.2-site-layout; merge the earlier branches first)
 - Done: Home page from PDF pages 3 to 5 in `features/home/components/`: HeroSection (cream hero under the floating header, stats, dark card, featured course card), CoreCoursesSection (red band, 9 subjects linking to `/courses?category=<code>`, "We empower" audiences, curved edge), IntroSection (Who we are / What we do cards), ExpertiseSection (programs headline, Our Expertise poster and six items), VoicesSection (three testimonials), FaqSection (shadcn accordion, contact aside), NextStepSection. All text in `messages` under `Home` (en from the prototype; km is a first draft). Page metadata per locale. Placeholder `HomePage` messages removed.
 - Not done: PLAN lists featured courses, upcoming events and trainer highlights for Home; the prototype has none of these sections except one featured course, so I followed the prototype. Featured course and hero stats are static in `features/home/data.ts` until the Courses API is wired (T2.10/T3.8). No photos: the hero card and expertise poster use the prototype's dark gradients until real images arrive (T1.4).
@@ -184,6 +203,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: a way to mark a course or offering as featured for the Home hero (for example `GET /api/courses?featured=true`).
 
 ## 2026-12-16 23:00 | T1.2 Site layout | done (awaiting review)
+
 - Branch: feat/T1.2-site-layout (based on feat/T0.6-i18n; merge T0.3, T0.5, T0.6, then this)
 - Done: `SiteHeader` (floating white bar, wordmark logo, nav pill group with Training and About dropdowns via shadcn NavigationMenu, Membership, Contact, compact locale switch, red Login / Register), `MobileNav` (below lg: sheet with grouped links, locale switch, Login), `SiteFooter` (dark footer: logo, Contact us, address, phone, email, Follow us, copyright year via `"use cache"`). Skip-to-content link; `<main id="main-content">` now lives in `app/[locale]/layout.tsx`, so pages render a `<div>`, not `<main>`. Nav config in `components/site/nav-items.ts`; contact details in `lib/site-config.ts` (fake: 012-000-111, academy@example.com, placeholder address and social URLs). Resources menu (Certificates, News) hidden (D11). Khmer: eyebrow 0.875rem.
 - Routes the nav links to (pages not built yet, so they 404 for now): `/courses` (+ `?duration=short|long`, `?mode=online_live`), `/events`, `/about`, `/about/what-we-do`, `/trainers`, `/membership`, `/contact`, `/login`. T1.1 should confirm these in `docs/sitemap.md`.
@@ -195,16 +215,18 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: none.
 
 ## 2026-12-16 22:30 | T0.6 i18n | done (awaiting review)
+
 - Branch: feat/T0.6-i18n (based on feat/T0.5-design-system; merge T0.3, then T0.5, then this)
 - Done: next-intl 4.17 with locale routing `/en` and `/km` (D7). `src/i18n/{routing,navigation,request}.ts`, `src/proxy.ts` (Next 16 renamed middleware to proxy), plugin in `next.config.ts`, locale read through `next/root-params`, so `/en` and `/km` are statically prerendered. `localeDetection: false`: everyone lands on `/en`; Khmer is chosen with the switcher. `messages/en.json` and `km.json` (Khmer strings are a first draft; need a native speaker check), typed keys via `src/global.d.ts`. `LocaleSwitcher` in `components/site` (reused by the header in T1.2). Root layout moved to `app/[locale]/layout.tsx`; `/dev/*` (and later `/admin`) have their own English-only root layout and are skipped by the proxy. Fonts shared from `app/fonts.ts`. Khmer typography override (no negative tracking, taller lines).
 - Not done: nothing for this task. Starter files in `frontend/public/*.svg` are unused now; delete when convenient (left in place, deleting files needs your OK).
 - Next step: T1.2 site layout. Build `SiteHeader` (logo, Training/About/Resources dropdowns, Membership, Contact, Login / Register, locale switch, mobile menu) and `SiteFooter` from PDF pages 1 and 2 with fake contact details; hide Certificates and News (D11).
-- Files touched: frontend/{next.config.ts,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,src/proxy.ts,src/global.d.ts,src/i18n/*,src/messages/*,src/app/[locale]/{layout,page}.tsx,src/app/dev/layout.tsx,src/app/fonts.ts,src/app/globals.css,src/components/site/LocaleSwitcher.tsx}
+- Files touched: frontend/{next.config.ts,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,src/proxy.ts,src/global.d.ts,src/i18n/_,src/messages/_,src/app/[locale]/{layout,page}.tsx,src/app/dev/layout.tsx,src/app/fonts.ts,src/app/globals.css,src/components/site/LocaleSwitcher.tsx}
 - Checks: lint ✓, typecheck ✓, build ✓, tests n/a. `/` 307 to `/en`, `/en` and `/km` 200 with the right `lang`, switcher changes the sample string, `/dev/tokens` 200 without a locale.
 - Blockers / questions: next-intl pulls `@parcel/watcher` and `@swc/core` (its message extractor); their install scripts are blocked in `pnpm-workspace.yaml` like `sharp`.
 - Requests for backend: none.
 
 ## 2026-12-16 22:05 | T0.5 Design system base | done (awaiting review)
+
 - Branch: feat/T0.5-design-system (based on feat/T0.3-scaffold-frontend; merge T0.3 first)
 - Done: shadcn/ui init (radix base, `radix-nova` style, lucide icons; adds `radix-ui`, `class-variance-authority`, `cn` (shadcn's clsx+tailwind-merge replacement), `tw-animate-css`, `shadcn`). Tokens sampled from the prototype into `src/app/globals.css`: brand red #e93d36, deep red #b63433, red section gradient, ink #252422, cream #f5f4ef, page #f9fbfc, charcoal, footer #18211b, six category colors (AI, LAW, TAX, HR, IT, BUS), five card statuses, radius 16px base, type scale (`text-display`, `text-title`, `text-subtitle`, `text-lead`, `.eyebrow`, `.container-site`). Fonts via `next/font`: Google Sans Flex (Latin), Kantumruy Pro (Khmer fallback in the same stack), Google Sans Code for course codes and IDs. Button restyled as brand pills (default, outline, secondary, inverse, ghost, link). `/dev/tokens` page (404 in production).
 - Not done: dark mode (prototype is light only).
@@ -215,22 +237,24 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 - Requests for backend: none.
 
 ## 2026-12-16 21:50 | T0.3 Scaffold frontend | done (awaiting review)
+
 - Branch: feat/T0.3-scaffold-frontend
 - Done: `create-next-app@latest` (Next.js 16.5.1, React 19.3, Tailwind 4.3, ESLint 10, TypeScript strict, App Router, `src/`, alias `@/*`) scaffolded in a temp folder and moved into `frontend/`, keeping the T0.2 placeholder tree. Added Prettier + eslint-config-prettier, scripts `typecheck` (`next typegen && tsc --noEmit`), `format`, `format:check`. pnpm 12.29 installed globally (Node 25 has no corepack).
 - Not done: `pnpm test` script (Vitest arrives with the first unit tests).
 - Next step: T0.5 design system base. Extract tokens from the prototype PDF (pages rendered with PDFKit; poppler is not installed), install shadcn/ui, set up Google Sans Flex + Kantumruy Pro, build `/dev/tokens`.
-- Files touched: frontend/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml,next.config.ts,tsconfig.json,eslint.config.mjs,.prettierrc.json,.prettierignore,AGENTS.md,README.md,public/*,src/app/*}
+- Files touched: frontend/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml,next.config.ts,tsconfig.json,eslint.config.mjs,.prettierrc.json,.prettierignore,AGENTS.md,README.md,public/_,src/app/_}
 - Checks: lint ✓, typecheck ✓, build ✓, dev serves 200 ✓, tests n/a
 - Blockers / questions: `create-next-app` default pins ESLint 10 while eslint-plugin-import / jsx-a11y declare peers up to 9; lint runs fine, warning only. Design PDF uses real names and contacts (trainers, phones, emails, address); pages will use the fake data from CLAUDE.md instead. PDF includes payment QR and certificate UI, which are out of Phase 1 scope.
 - Requests for backend: none.
 
 ## 2026-12-16 21:15 | T0.2 Repo skeleton | in progress
+
 - Branch: feat/T0.2-repo-skeleton
 - Done: README.md, .gitignore, .editorconfig, .env.example, docker-compose.yml (PostgreSQL 16, Mailpit), docs/ (progress, decisions, api-contract and sitemap placeholders), .claude/agents/ (advisor, coder, explorer). frontend/ folder tree from CLAUDE.md "Frontend structure" (placeholders only, no app code) with frontend/README.md; backend/ placeholder README only. Local git repo created.
 - Not done: push to GitHub; protect `main` (PR plus 1 review); coworker clone test.
 - Verified locally: `docker compose up -d` (Docker via Colima) starts PostgreSQL 16.16 and Mailpit, both healthy; Mailpit UI returns 200 on :8025.
 - Next step: create the private GitHub repo `aa-ams`, push `main` and `feat/T0.2-repo-skeleton`, protect `main` (note: a free personal account cannot protect branches on a private repo; may need an organization or GitHub Pro), add the coworker as collaborator.
-- Files touched: frontend/**, backend/README.md, README.md, .gitignore, .editorconfig, .env.example, docker-compose.yml, docs/*, .claude/agents/*
+- Files touched: frontend/**, backend/README.md, README.md, .gitignore, .editorconfig, .env.example, docker-compose.yml, docs/_, .claude/agents/_
 - Checks: lint n/a, typecheck n/a, tests n/a (no apps yet); compose config ✓, compose up ✓
 - Blockers / questions: package manager not decided (README leaves commands out); design PDF in repo root is git-ignored (`*.pdf`); GitHub repo owner and URL needed.
 - Requests for backend: confirm API port 3001 and `/api` prefix (used in .env.example); confirm DATABASE_URL variable name works for your ORM choice.

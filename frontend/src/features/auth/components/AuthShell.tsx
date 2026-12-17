@@ -68,12 +68,6 @@ export function AuthShell({ tab, children }: { tab?: "login" | "register"; child
                   </li>
                 ))}
               </ul>
-              <div className="mt-auto pt-7">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 px-[18px] py-4">
-                  <span className="text-[13px] text-[#c9c5bf]">{t("aside.idLabel")}</span>
-                  <span className="font-mono text-[15px] font-bold">STU-2026-00042</span>
-                </div>
-              </div>
             </div>
             <div className="rounded-3xl border border-border bg-card px-7 py-6">
               <h2 className="text-lg font-bold">{t("aside.guestTitle")}</h2>
