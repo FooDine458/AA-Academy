@@ -14,7 +14,7 @@ export function AuthShell({ tab, children }: { tab?: "login" | "register"; child
   const t = useTranslations("Auth");
 
   return (
-    <div className="-mt-19 flex-1 bg-cream px-4 pt-19 md:px-6">
+    <div className="-mt-19 flex-1 bg-background px-4 pt-19 md:px-6">
       <div
         className={cn(
           "mx-auto flex flex-wrap items-stretch gap-6 py-10 md:gap-10 md:py-14 md:pb-24",
