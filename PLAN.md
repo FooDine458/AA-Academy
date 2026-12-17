@@ -24,11 +24,11 @@ Phase 1 is done when all of these pass on staging:
 
 ## Team and owners
 
-| Tag | Person | Owns |
-|---|---|---|
-| **FE** | Saifudine | `frontend/` (Next.js): public site, auth pages, student account, admin UI |
-| **BE** | Coworker | `backend/` (NestJS): database, API, auth, emails, code and ID generation |
-| **BOTH** | Both | Decisions, API contract, CI, integration, testing, deployment, UAT |
+| Tag      | Person    | Owns                                                                      |
+| -------- | --------- | ------------------------------------------------------------------------- |
+| **FE**   | Saifudine | `frontend/` (Next.js): public site, auth pages, student account, admin UI |
+| **BE**   | Coworker  | `backend/` (NestJS): database, API, auth, emails, code and ID generation  |
+| **BOTH** | Both      | Decisions, API contract, CI, integration, testing, deployment, UAT        |
 
 Estimated duration: 6 to 8 weeks (PDF estimate). With two people and an admin UI built by hand, 8 weeks is the realistic target. Week 8 is the buffer; protect it.
 
@@ -46,40 +46,40 @@ Estimated duration: 6 to 8 weeks (PDF estimate). With two people and an admin UI
 
 These block specific tasks. Each has a proposed default so work can start; confirm with Philen (or the Product Owner) and record the answer in `docs/decisions/`.
 
-| ID | Question | Proposed default | Blocks |
-|---|---|---|---|
-| D1 | BUS and IT cover several subjects, so codes can collide (two `BUS2601-101`). How is the subject identified? | DB unique constraint on the code; generator increments BB (batch) when a code exists, and never reuses a code. Raise the subject problem with Philen. | T3.2 |
-| D2 | Codes need a batch number (BB), but batch management is Phase 2. | Phase 1 includes a minimal **Offering** (one run of a course: batch no., dates, capacity, trainer, mode, venue/link, deadline, status). No batch scheduling tools. | T1.5, T3.2 |
-| D3 | Is a webinar a course or an Event? | A webinar is a course with delivery mode `online_live`. It gets a code and uses normal enrollment. | T3.3, T5.4 |
-| D4 | Can a Coordinator publish, or only create drafts? | Coordinator creates and edits drafts; Admin publishes, archives and deletes. | T5.4 |
-| D5 | When does a student get an `STU-` ID? | At their first enrollment, guest or account. Guest records are matched later by verified email. | T1.6, T4.5 |
-| D6 | How does a returning student prove a past guest enrollment is theirs? | 6-digit email OTP sent to the email on the guest enrollment, 10-minute expiry, 5 tries. | T4.9 |
-| D7 | Launch language | English at launch; Khmer-ready (next-intl set up, `km` messages file present). | T0.6 |
-| D8 | Currency | USD only in Phase 1 (fee is displayed, no payment taken). | T1.5 |
-| D9 | Email provider | Resend (simple API) for staging and production; Mailpit locally. | T5.9 |
-| D10 | Admin UI approach | Built in Next.js at `/admin` with shadcn/ui, TanStack Table, React Hook Form and Zod. | T5.1 |
-| D11 | Nav items with no Phase 1 feature: Certificates (Phase 2), News & Resources (not in any WBS). | Hide both from the nav in Phase 1. | T1.2 |
-| D12 | Events registration (section 6) | Events are list and detail only. Events that need sign-up are created as courses or webinars (D3). | T2.7 |
+| ID  | Question                                                                                                    | Proposed default                                                                                                                                                   | Blocks     |
+| --- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| D1  | BUS and IT cover several subjects, so codes can collide (two `BUS2601-101`). How is the subject identified? | DB unique constraint on the code; generator increments BB (batch) when a code exists, and never reuses a code. Raise the subject problem with Philen.              | T3.2       |
+| D2  | Codes need a batch number (BB), but batch management is Phase 2.                                            | Phase 1 includes a minimal **Offering** (one run of a course: batch no., dates, capacity, trainer, mode, venue/link, deadline, status). No batch scheduling tools. | T1.5, T3.2 |
+| D3  | Is a webinar a course or an Event?                                                                          | A webinar is a course with delivery mode `online_live`. It gets a code and uses normal enrollment.                                                                 | T3.3, T5.4 |
+| D4  | Can a Coordinator publish, or only create drafts?                                                           | Coordinator creates and edits drafts; Admin publishes, archives and deletes.                                                                                       | T5.4       |
+| D5  | When does a student get an `STU-` ID?                                                                       | At their first enrollment, guest or account. Guest records are matched later by verified email.                                                                    | T1.6, T4.5 |
+| D6  | How does a returning student prove a past guest enrollment is theirs?                                       | 6-digit email OTP sent to the email on the guest enrollment, 10-minute expiry, 5 tries.                                                                            | T4.9       |
+| D7  | Launch language                                                                                             | English at launch; Khmer-ready (next-intl set up, `km` messages file present).                                                                                     | T0.6       |
+| D8  | Currency                                                                                                    | USD only in Phase 1 (fee is displayed, no payment taken).                                                                                                          | T1.5       |
+| D9  | Email provider                                                                                              | Resend (simple API) for staging and production; Mailpit locally.                                                                                                   | T5.9       |
+| D10 | Admin UI approach                                                                                           | Built in Next.js at `/admin` with shadcn/ui, TanStack Table, React Hook Form and Zod.                                                                              | T5.1       |
+| D11 | Nav items with no Phase 1 feature: Certificates (Phase 2), News & Resources (not in any WBS).               | Hide both from the nav in Phase 1.                                                                                                                                 | T1.2       |
+| D12 | Events registration (section 6)                                                                             | Events are list and detail only. Events that need sign-up are created as courses or webinars (D3).                                                                 | T2.7       |
 
 ## Phase 1 roles and permissions
 
 Phase 1 uses 4 roles. The role system stores all 9 roles from the PDF so later phases add permissions, not a new login system.
 
-| Action | Visitor | Student | Coordinator | Admin |
-|---|:-:|:-:|:-:|:-:|
-| Browse public site, catalog, trainers, events | ✓ | ✓ | ✓ | ✓ |
-| Enroll as guest | ✓ | | | |
-| Enroll with saved profile, view own enrollments, edit profile | | ✓ | | |
-| Link past guest enrollments (after OTP) | | ✓ | | |
-| Create and edit course or webinar drafts, offerings | | | ✓ | ✓ |
-| Publish, archive course (D4) | | | ✗ | ✓ |
-| Delete course (soft delete; code is never reused) | | | ✗ | ✓ |
-| Manage trainers and events | | | ✓ | ✓ |
-| View and update registrations, export CSV | | | ✓ | ✓ |
-| View students, export CSV | | | ✓ | ✓ |
-| Basic reports | | | ✓ | ✓ |
-| Read and close contact inquiries | | | ✓ | ✓ |
-| Create staff accounts, assign roles | | | ✗ | ✓ |
+| Action                                                        | Visitor | Student | Coordinator | Admin |
+| ------------------------------------------------------------- | :-----: | :-----: | :---------: | :---: |
+| Browse public site, catalog, trainers, events                 |    ✓    |    ✓    |      ✓      |   ✓   |
+| Enroll as guest                                               |    ✓    |         |             |       |
+| Enroll with saved profile, view own enrollments, edit profile |         |    ✓    |             |       |
+| Link past guest enrollments (after OTP)                       |         |    ✓    |             |       |
+| Create and edit course or webinar drafts, offerings           |         |         |      ✓      |   ✓   |
+| Publish, archive course (D4)                                  |         |         |      ✗      |   ✓   |
+| Delete course (soft delete; code is never reused)             |         |         |      ✗      |   ✓   |
+| Manage trainers and events                                    |         |         |      ✓      |   ✓   |
+| View and update registrations, export CSV                     |         |         |      ✓      |   ✓   |
+| View students, export CSV                                     |         |         |      ✓      |   ✓   |
+| Basic reports                                                 |         |         |      ✓      |   ✓   |
+| Read and close contact inquiries                              |         |         |      ✓      |   ✓   |
+| Create staff accounts, assign roles                           |         |         |      ✗      |   ✓   |
 
 ## Domain rules (from the PDF)
 
@@ -97,13 +97,13 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 
 ## Milestones
 
-| Week | Milestone | Content |
-|---|---|---|
-| 1 | M1.0 Setup | Repo, scaffolds, CI, decisions, contract v0, schema v1 |
-| 2 to 3 | M1.1 Public site | Layout, static pages, trainers, events, catalog, course detail |
-| 4 to 5 | M1.2 Enrollment and accounts | Guest enrollment, auth, student profile, account linking |
-| 6 to 7 | M1.3 Admin | Admin shell, CRUD, registrations, reports, emails |
-| 8 | M1.4 Release | E2E tests, staging deploy, UAT, fixes, sign-off |
+| Week   | Milestone                    | Content                                                        |
+| ------ | ---------------------------- | -------------------------------------------------------------- |
+| 1      | M1.0 Setup                   | Repo, scaffolds, CI, decisions, contract v0, schema v1         |
+| 2 to 3 | M1.1 Public site             | Layout, static pages, trainers, events, catalog, course detail |
+| 4 to 5 | M1.2 Enrollment and accounts | Guest enrollment, auth, student profile, account linking       |
+| 6 to 7 | M1.3 Admin                   | Admin shell, CRUD, registrations, reports, emails              |
+| 8      | M1.4 Release                 | E2E tests, staging deploy, UAT, fixes, sign-off                |
 
 ---
 
@@ -164,7 +164,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T4.2 Auth API** (BE). Register, verify email, login, refresh (rotating, hashed in DB), logout, forgot and reset password, `GET /api/auth/me`. Access JWT 15 minutes; both tokens in `httpOnly`, `Secure`, `SameSite=Lax` cookies. Rate limit login and reset. Role guard on every protected route.
 - [x] **T4.3 Auth pages** (FE). Login, register, verify email, forgot password, reset password. Clear error messages; no account enumeration in messages.
 - [ ] **T4.3b Sign in with Google** (BOTH). FE done on T4.3: "Continue with Google" on login and register links to `GET /api/auth/google?locale&next`; failures land on `/login?error=google`. BE: Google OAuth, create or match the account by verified Google email (then D5 matching applies), set the same session cookies, redirect to `next`.
-- [ ] **T4.4 Session handling** (FE). `useSession` from `/api/auth/me`; middleware protects `/account` and `/admin`; silent refresh on 401 once, then redirect to login. Tokens never touch JavaScript.
+- [x] **T4.4 Session handling** (FE). `useSession` from `/api/auth/me`; middleware protects `/account` and `/admin`; silent refresh on 401 once, then redirect to login. Tokens never touch JavaScript.
 - [ ] **T4.5 Enrollment API** (BE). `POST /api/enrollments` for guests and students: checks published, deadline, capacity, duplicate; creates or matches Student (D5); returns `ENR-` reference; sends confirmation email. Payment status stored as `not_required` in Phase 1.
 - [ ] **T4.6 Enrollment form and confirmation** (FE). Form with name, email, phone, organization, position, selected offering; prefilled and editable for signed-in students; confirmation page with reference, course, dates, next steps.
 - [ ] **T4.7 Student profile API** (BE). `GET/PATCH /api/me/profile`, `GET /api/me/enrollments`.
@@ -195,10 +195,10 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 
 ## Risks for Phase 1
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| Admin UI built by hand takes longer than planned | High | Reuse one data table and one form pattern for every admin page (T5.1) |
-| Decisions D1 to D4 unanswered | High | Build with the defaults; record them; change in one place if overruled |
-| Course and trainer content not delivered | High | Send T1.4 in week 1; build with fake seed data meanwhile |
-| Frontend and backend drift apart | Medium | Contract first; generated types; connect each slice before the next |
-| Auth cookie issues between apps | Medium | Same-origin proxy in dev (T0.7); same parent domain in staging |
+| Risk                                             | Impact | Mitigation                                                             |
+| ------------------------------------------------ | ------ | ---------------------------------------------------------------------- |
+| Admin UI built by hand takes longer than planned | High   | Reuse one data table and one form pattern for every admin page (T5.1)  |
+| Decisions D1 to D4 unanswered                    | High   | Build with the defaults; record them; change in one place if overruled |
+| Course and trainer content not delivered         | High   | Send T1.4 in week 1; build with fake seed data meanwhile               |
+| Frontend and backend drift apart                 | Medium | Contract first; generated types; connect each slice before the next    |
+| Auth cookie issues between apps                  | Medium | Same-origin proxy in dev (T0.7); same parent domain in staging         |

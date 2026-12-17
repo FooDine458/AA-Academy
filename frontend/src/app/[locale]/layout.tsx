@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { routing } from "@/i18n/routing";
+import { SessionProvider } from "@/lib/auth/session";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 
 import { fontVariables } from "../fonts";
@@ -30,11 +31,13 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
     <html lang={locale} className={`${fontVariables} h-full`}>
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
-          <SiteHeader />
-          <main id="main-content" className="flex flex-1 flex-col">
-            {children}
-          </main>
-          <SiteFooter />
+          <SessionProvider>
+            <SiteHeader />
+            <main id="main-content" className="flex flex-1 flex-col">
+              {children}
+            </main>
+            <SiteFooter />
+          </SessionProvider>
         </NextIntlClientProvider>
       </body>
     </html>

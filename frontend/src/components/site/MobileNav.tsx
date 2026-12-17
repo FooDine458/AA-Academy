@@ -1,6 +1,8 @@
 "use client";
 
-import { MenuIcon, UserIcon, XIcon } from "lucide-react";
+import { MobileAccount } from "./AccountMenu";
+
+import { MenuIcon, XIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, type ReactNode } from "react";
@@ -21,7 +23,7 @@ import { LocaleSwitcher } from "./LocaleSwitcher";
 import { currentLink, isActive, isGroup, isLink, mainNav } from "./nav-items";
 
 // Navigation below lg: a full-height sheet with every link visible (no nested menus on touch).
-// `account` replaces the Login button (the member header passes its account link).
+// `account` replaces the session-driven Login / My account part (the dev member header passes its own).
 export function MobileNav({ account }: { account?: ReactNode }) {
   const t = useTranslations("Nav");
 
@@ -53,16 +55,7 @@ export function MobileNav({ account }: { account?: ReactNode }) {
 
         <div className="mt-auto flex flex-col gap-4 border-t border-border px-5 py-6">
           <LocaleSwitcher />
-          <SheetClose asChild>
-            {account ?? (
-              <Button asChild size="lg">
-                <Link href="/login">
-                  <UserIcon data-icon="inline-start" />
-                  {t("login")}
-                </Link>
-              </Button>
-            )}
-          </SheetClose>
+          {account ? <SheetClose asChild>{account}</SheetClose> : <MobileAccount />}
         </div>
       </SheetContent>
     </Sheet>

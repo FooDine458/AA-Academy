@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-17 17:30 | T4.4 Session handling | done (not pushed)
+
+- Branch: feat/T4.4-session (from main)
+- Done: `lib/auth/session.tsx` (`SessionProvider` in the locale layout, `useSession()` with loading / signed-in / signed-out from `GET /api/auth/me`, `logout()` then a full load of home). `apiFetch` refreshes once on a 401 (one shared `POST /api/auth/refresh` for parallel calls; never for login, register and the other auth-flow calls) and retries; if it still gets a 401 on `/account` or `/admin`, it sends the user to login with `?next=`. `proxy.ts` redirects `/account` (both locales) and `/admin` to `/<locale>/login?next=...` when neither session cookie is present; it now also runs for `/admin` (passes it through without locale handling). Header: Login button becomes an account menu (initials, name, "My account"; items My account, My enrollments, Admin portal for non-students, Log out; Radix dropdown from shadcn, no new package); a blank of the same width while the session loads. Mobile menu: My account and Log out. Strings under `Nav` (en, km draft). Tokens never reach JavaScript in the real app; the API sets and reads them.
+- Mocks: login sets the cookies, `me`, `refresh` and `logout` follow them; access lasts 60 s in mock mode so the refresh path runs; admin@example.com gets the admin role. Mock cookies are readable by JavaScript (MSW cannot mock httpOnly cookies); the real ones must be httpOnly.
+- Not done: `/account` pages (T4.8; signed-in users get the 404 page there for now). Admin pages must still check the role (a student passes the proxy; only cookie presence is checked there). No Admin portal link in the mobile menu.
+- Files touched: frontend/src/lib/auth/{routes.ts,session.tsx}, src/lib/api/{client.ts,client.test.ts}, src/proxy.ts, src/components/site/{AccountMenu,MobileNav,SiteHeader}.tsx, src/components/ui/dropdown-menu.tsx (shadcn), src/app/[locale]/layout.tsx, src/mocks/handlers.ts, src/messages/{en,km}.json, PLAN.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (44, 6 new: refresh once, give up, shared refresh, no refresh on login, protected paths, login URL), build ✓. Browser (headless Chrome, mock build): signed out, `/km/account` goes to `/km/login?next=%2Fkm%2Faccount` and `/admin` to `/en/login?next=%2Fadmin`; login lands on `next` with the account menu in the header; after the access cookie expires a reload calls me, refresh, me and stays signed in; menu shows My account, My enrollments, Log out; Log out returns to `/en` with the Login button; 375 km mobile menu shows My account and Log out, no overflow; no console errors.
+- Blockers / questions: none.
+- Requests for backend (for T4.1 contract): cookies `aa_access` (15 min) and `aa_refresh`, both httpOnly, Secure, SameSite=Lax and **Path=/** (the proxy checks that one of them exists before showing `/account` and `/admin`; a refresh cookie scoped to `/api/auth` would log people out of those pages every 15 minutes). `GET /api/auth/me` -> 200 `{user: {id, name, email, role}}` or 401; `POST /api/auth/refresh` -> 200 with new cookies (rotating) or 401; `POST /api/auth/logout` -> clears both cookies and revokes the refresh token. Any protected endpoint returns 401 when the access token has expired, so the frontend can refresh.
+
 ## 2026-12-17 16:30 | T4.3 Auth pages | done (on main)
 
 - Branch: feat/T4.3-auth-pages (from main)

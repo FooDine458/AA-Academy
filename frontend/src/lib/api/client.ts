@@ -1,5 +1,6 @@
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
+import { isProtectedPath, loginUrl } from "@/lib/auth/routes";
 
 // Every fetch goes through here (CLAUDE.md). Types are hand-written until backend/openapi.json exists (pnpm api:types).
 export class ApiError extends Error {
@@ -11,17 +12,41 @@ export class ApiError extends Error {
   }
 }
 
+// Auth flow calls never trigger a refresh: their 401s are answers, not expired sessions.
+const NO_REFRESH = /^\/auth\/(?!me$)/;
+let refreshing: Promise<boolean> | null = null;
+
+/** One refresh at a time: parallel 401s share it. */
+function refreshSession() {
+  refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
+    .then(
+      (r) => r.ok,
+      () => false,
+    )
+    .finally(() => (refreshing = null));
+  return refreshing;
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (typeof window !== "undefined" && process.env.NEXT_PUBLIC_API_MOCKING === "enabled") {
     await (
       await import("@/mocks/browser")
     ).ready;
   }
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    credentials: "include",
-    headers: { "Content-Type": "application/json", Accept: "application/json", ...init?.headers },
-  });
+  const send = () =>
+    fetch(`/api${path}`, {
+      ...init,
+      credentials: "include",
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...init?.headers },
+    });
+  let res = await send();
+  // T4.4: the access cookie lasts 15 minutes; renew it once, then give up.
+  if (res.status === 401 && !NO_REFRESH.test(path)) {
+    if (await refreshSession()) res = await send();
+    if (res.status === 401 && typeof window !== "undefined" && isProtectedPath(location.pathname)) {
+      location.assign(loginUrl(location.pathname, location.search));
+    }
+  }
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, body);
   return body as T;
@@ -46,3 +71,12 @@ export const forgotPassword = (email: string, locale: string) =>
   post("/auth/forgot-password", { email, locale });
 export const resetPassword = (token: string, password: string) =>
   post("/auth/reset-password", { token, password });
+
+export type SessionUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "student" | "coordinator" | "admin";
+};
+export const getMe = () => apiFetch<{ user: SessionUser }>("/auth/me");
+export const logout = () => post("/auth/logout", {});

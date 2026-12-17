@@ -36,7 +36,12 @@
     "searchLabel": "ស្វែងរកតាមចំណងជើង គ្រូបណ្តុះបណ្តាល ឬលេខកូដវគ្គ",
     "searchPlaceholder": "ស្វែងរកវគ្គ ឬលេខកូដ",
     "searchButton": "ស្វែងរក",
-    "searchClose": "បិទការស្វែងរក"
+    "searchClose": "បិទការស្វែងរក",
+    "myAccount": "គណនីរបស់ខ្ញុំ",
+    "myEnrollments": "ការចុះឈ្មោះរបស់ខ្ញុំ",
+    "adminPortal": "ផ្ទាំងគ្រប់គ្រង",
+    "logout": "ចាកចេញ",
+    "accountMenu": "ម៉ឺនុយគណនីសម្រាប់ {name}"
   },
   "Footer": {
     "contactUs": "ទាក់ទងមកយើង",

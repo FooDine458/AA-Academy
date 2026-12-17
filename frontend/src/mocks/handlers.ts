@@ -17,12 +17,48 @@ async function invalid(schema: ZodType, request: Request) {
 const ok = (status = 200) => HttpResponse.json(null, { status });
 
 /*
+ * Session (T4.4). The real API sets httpOnly cookies; MSW can only mock cookies that JavaScript
+ * can read, so in mock mode they are plain cookies. aa_access is short-lived (60 s here, 15 min
+ * for real) so the refresh path runs in dev; aa_refresh holds the email for /auth/me.
+ * admin@example.com gets the admin role.
+ */
+function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) {
+  const h = new Headers();
+  h.append("Set-Cookie", `aa_access=1; Path=/; Max-Age=${maxAge.access}; SameSite=Lax`);
+  h.append(
+    "Set-Cookie",
+    `aa_refresh=${encodeURIComponent(email)}; Path=/; Max-Age=${maxAge.refresh}; SameSite=Lax`,
+  );
+  return h;
+}
+
+const mockUser = (email: string) => ({
+  id: "STU-2026-00042",
+  name: "SOK Malis",
+  email,
+  role: email === "admin@example.com" ? "admin" : "student",
+});
+
+/*
  * Auth mocks (T4.3). Login: password "password123" works for any email, except
  * unverified@example.com (403 email_not_verified) and locked@example.com (429).
  * Verify and reset: token "expired" fails. Any email @fail.example.com gives a 500.
  * Register, resend and forgot always answer the same way, so they reveal no accounts.
  */
 const authHandlers = [
+  http.get("/api/auth/me", ({ cookies }) =>
+    cookies.aa_access && cookies.aa_refresh
+      ? HttpResponse.json({ user: mockUser(decodeURIComponent(cookies.aa_refresh)) })
+      : HttpResponse.json({ code: "unauthorized" }, { status: 401 }),
+  ),
+  http.post("/api/auth/refresh", ({ cookies }) =>
+    cookies.aa_refresh
+      ? HttpResponse.json(null, { headers: sessionCookies(decodeURIComponent(cookies.aa_refresh)) })
+      : HttpResponse.json({ code: "unauthorized" }, { status: 401 }),
+  ),
+  http.post("/api/auth/logout", () =>
+    HttpResponse.json(null, { headers: sessionCookies("", { access: 0, refresh: 0 }) }),
+  ),
   http.post("/api/auth/login", async ({ request }) => {
     const body = (await request
       .clone()
@@ -38,9 +74,10 @@ const authHandlers = [
       return HttpResponse.json({ code: "invalid_credentials" }, { status: 401 });
     if (body.email === "unverified@example.com")
       return HttpResponse.json({ code: "email_not_verified" }, { status: 403 });
-    return HttpResponse.json({
-      user: { id: "STU-2026-00042", name: "SOK Malis", email: body.email, role: "student" },
-    });
+    return HttpResponse.json(
+      { user: mockUser(body.email!) },
+      { headers: sessionCookies(body.email!) },
+    );
   }),
   http.post("/api/auth/register", async ({ request }) => {
     const body = (await request

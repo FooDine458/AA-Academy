@@ -36,7 +36,12 @@
     "searchLabel": "Search by title, trainer or course code",
     "searchPlaceholder": "Search courses or codes",
     "searchButton": "Search",
-    "searchClose": "Close search"
+    "searchClose": "Close search",
+    "myAccount": "My account",
+    "myEnrollments": "My enrollments",
+    "adminPortal": "Admin portal",
+    "logout": "Log out",
+    "accountMenu": "Account menu for {name}"
   },
   "Footer": {
     "contactUs": "Contact us",

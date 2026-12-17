@@ -1,9 +1,6 @@
-import { UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
-
+import { AccountMenu } from "./AccountMenu";
 import { HeaderSearch } from "./HeaderSearch";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { Logo } from "./Logo";
@@ -33,12 +30,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <HeaderSearch />
           <LocaleSwitcher compact className="hidden lg:flex" />
-          <Button asChild size="lg" className="hidden md:inline-flex">
-            <Link href="/login">
-              <UserIcon data-icon="inline-start" />
-              {t("login")}
-            </Link>
-          </Button>
+          <AccountMenu />
           <MobileNav />
         </div>
       </div>
