@@ -29,7 +29,7 @@ const ok = (status = 200) => HttpResponse.json(null, { status });
  * Session (T4.4). The real API sets httpOnly cookies; MSW can only mock cookies that JavaScript
  * can read, so in mock mode they are plain cookies. aa_access is short-lived (60 s here, 15 min
  * for real) so the refresh path runs in dev; aa_refresh holds the email for /auth/me.
- * admin@example.com gets the admin role.
+ * admin@example.com gets the admin role; coordinator@example.com gets the coordinator role.
  */
 function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) {
   const h = new Headers();
@@ -45,7 +45,12 @@ const mockUser = (email: string) => ({
   id: "STU-2026-00042",
   name: "SOK Malis",
   email,
-  role: email === "admin@example.com" ? "admin" : "student",
+  role:
+    email === "admin@example.com"
+      ? "admin"
+      : email === "coordinator@example.com"
+        ? "coordinator"
+        : "student",
 });
 
 const hasSession = (cookies: Partial<Record<string, string>>) =>

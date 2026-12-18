@@ -174,7 +174,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 
 ## P1.5 Admin, notification emails, basic reports and UAT (Weeks 6 to 8)
 
-- [ ] **T5.1 Admin shell** (FE). `/admin` layout, sidebar (Dashboard, Registrations, Courses, Students, Trainers, Events, Inquiries, Reports, Users), items shown by role, data table component (TanStack Table: sort, filter, paginate, CSV export button). Depends: D10.
+- [x] **T5.1 Admin shell** (FE). `/admin` layout, sidebar (Dashboard, Registrations, Courses, Students, Trainers, Events, Inquiries, Reports, Users), items shown by role, data table component (TanStack Table: sort, filter, paginate, CSV export button). Depends: D10.
 - [ ] **T5.2 Admin users API and page** (BOTH). Admin creates staff accounts and assigns Coordinator or Admin. Coordinator cannot open this page or call the API.
 - [ ] **T5.3 Admin courses API** (BE). CRUD for courses and offerings; `POST /:id/publish` and `/archive` (Admin only, D4); code preview before save; soft delete. Every change written to AuditLog.
 - [ ] **T5.4 Admin course and webinar forms** (FE). Create and edit with live code preview, delivery mode (including `online_live`), offering fields, draft and publish states by role. Depends: D3, D4.

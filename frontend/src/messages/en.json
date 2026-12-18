@@ -1108,5 +1108,76 @@
         "genericText": "Check your connection and try again, or contact us if it keeps failing."
       }
     }
+  },
+  "Admin": {
+    "metaTitle": "Admin portal",
+    "metaDescription": "Staff portal for Ann & Associates Academy.",
+    "brand": "Admin",
+    "skipToContent": "Skip to content",
+    "navLabel": "Admin sections",
+    "openMenu": "Open admin menu",
+    "closeMenu": "Close admin menu",
+    "menuTitle": "Admin menu",
+    "viewSite": "View website",
+    "logout": "Log out",
+    "loading": "Checking your access…",
+    "roles": {
+      "coordinator": "Coordinator",
+      "admin": "Admin"
+    },
+    "signedOut": {
+      "title": "Sign in to continue",
+      "text": "The admin portal is only available to Academy staff.",
+      "action": "Go to login"
+    },
+    "denied": {
+      "title": "Staff access only",
+      "text": "Your account does not have permission to open the admin portal.",
+      "account": "Go to my account",
+      "home": "Back to the website"
+    },
+    "pageDenied": {
+      "title": "You cannot open this page",
+      "text": "Only an Admin can manage staff accounts. Contact an Admin if you need access.",
+      "back": "Back to dashboard"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "registrations": "Registrations",
+      "courses": "Courses",
+      "students": "Students",
+      "trainers": "Trainers",
+      "events": "Events",
+      "inquiries": "Inquiries",
+      "reports": "Reports",
+      "users": "Users"
+    },
+    "sections": {
+      "dashboard": "Key numbers, latest registrations and courses closing soon will appear here.",
+      "registrations": "Find and update enrollments, and export them to CSV.",
+      "courses": "Create and edit courses and webinars.",
+      "students": "Search student records and see their enrollment history.",
+      "trainers": "Manage trainer profiles.",
+      "events": "Manage events.",
+      "inquiries": "Read and close messages from the contact form.",
+      "reports": "Registration and student reports.",
+      "users": "Create staff accounts and assign roles."
+    },
+    "comingSoon": "Coming soon",
+    "comingSoonText": "This section is being built and will appear here soon.",
+    "table": {
+      "search": "Search…",
+      "searchLabel": "Search table",
+      "export": "Export CSV",
+      "empty": "Nothing to show yet.",
+      "noResults": "No rows match your search.",
+      "loading": "Loading…",
+      "previous": "Previous page",
+      "next": "Next page",
+      "rowsPerPage": "Rows per page",
+      "page": "Page {page} of {pages}",
+      "range": "Showing {from}–{to} of {total}",
+      "caption": "Data table"
+    }
   }
 }
