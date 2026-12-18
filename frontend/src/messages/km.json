@@ -401,15 +401,13 @@
     },
     "directory": {
       "title": "បញ្ជីទំនាក់ទំនង",
-      "lead": "សូមជ្រើសរើសផ្នែកដែលត្រូវនឹងសំណើរបស់អ្នក។ ទំនាក់ទំនងនីមួយៗអាចបើកតាមទូរសព្ទ អ៊ីមែល ឬផែនទីដោយផ្ទាល់។",
+      "lead": "ទាក់ទងអាកាដេមីដោយផ្ទាល់តាមទូរសព្ទ ឬអ៊ីមែល។",
       "contactInfo": "ព័ត៌មានទំនាក់ទំនង",
       "phone": "លេខទូរសព្ទ",
       "email": "អ៊ីមែល",
       "location": "ទីតាំង",
       "openLocation": "បើកក្នុងផែនទី",
       "divisions": {
-        "lawFirm": "ANN & Associates Law Firm",
-        "company": "ANN & Associates Co., Ltd",
         "academy": "ANN & Associates Academy"
       }
     },
