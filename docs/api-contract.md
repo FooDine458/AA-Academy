@@ -446,6 +446,22 @@ Errors: `400 { "errors": { "status": "statusInvalid" } }`; `404 { "code": "inqui
 
 ---
 
+## Phase 1 admin reports endpoint (T5.10 draft)
+
+> Status: endpoint below is **draft**. Frontend proposal from T5.10; backend to review, complete and mark `agreed`/`ready`. Admins and Coordinators view reports (PLAN permissions table).
+
+### GET /api/admin/reports
+
+Status: draft
+Auth: admin, coordinator
+Request: optional query `from` and `to` (`YYYY-MM-DD`, inclusive, compared in Asia/Phnom_Penh), `category` (`AI|LAW|TAX|HR|IT|BUS`), `groupBy` (`month|day`, default `month`). Unknown or malformed values are ignored.
+Response: `200`
+`{ "summary": { totalRegistrations, confirmedRegistrations, pendingRegistrations, cancelledRegistrations, newStudents, averageFillRate: number|null }, "byPeriod": [{ period, registrations, confirmed, pending, cancelled, newStudents }], "byCategory": [{ category, registrations, confirmed, pending, cancelled }], "byCourse": [{ courseCode, courseTitle, category, startsAt, courseStatus, capacity, confirmedSeats, periodTotal, periodConfirmed, periodPending, periodCancelled, fillRate }] }`
+Notes: `period` is `YYYY-MM` (`groupBy=month`) or `YYYY-MM-DD` (`groupBy=day`) in Cambodia time, sorted oldest first. `newStudents` counts `STU-` records whose first enrollment falls in the period (D5). `byCourse` excludes deleted courses and drafts without registrations; `confirmedSeats` and `fillRate` (`confirmedSeats / capacity * 100`, 1 decimal) reflect total confirmed seats against offering capacity regardless of `from`/`to`, while `periodTotal`/`periodConfirmed`/`periodPending`/`periodCancelled` respect the filters.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

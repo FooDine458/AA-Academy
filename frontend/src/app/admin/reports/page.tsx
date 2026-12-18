@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
-import { AdminPlaceholder } from "@/features/admin/components/AdminPlaceholder";
+import { ReportsScreen } from "@/features/admin/reports/ReportsScreen";
 
 // Client-side session guard: pages render in the browser, so skip instant-navigation validation.
 export const instant = false;
@@ -11,6 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.reports") };
 }
 
+// Suspense because the screen reads filters and search from the URL with useSearchParams.
 export default function Page() {
-  return <AdminPlaceholder section="reports" />;
+  return (
+    <Suspense>
+      <ReportsScreen />
+    </Suspense>
+  );
 }

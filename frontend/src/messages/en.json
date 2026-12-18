@@ -1813,6 +1813,94 @@
           "generic": "The status could not be changed. Try again."
         }
       }
+    },
+    "reports": {
+      "loading": "Loading reports…",
+      "loadErrorTitle": "Reports could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "filters": {
+        "legend": "Filter reports",
+        "from": "Enrolled from",
+        "to": "Enrolled to",
+        "category": "Category",
+        "allCategories": "All categories",
+        "groupBy": "Group by",
+        "groupByOptions": {
+          "month": "Month",
+          "day": "Day"
+        },
+        "clear": "Clear filters"
+      },
+      "summary": {
+        "total": "Total registrations",
+        "breakdown": "{confirmed} confirmed · {pending} pending · {cancelled} cancelled",
+        "confirmed": "Confirmed",
+        "confirmedHint": "Confirmed seats in the selected range",
+        "newStudents": "New students",
+        "newStudentsHint": "First-time STU- records issued in range",
+        "fillRate": "Average fill rate",
+        "fillRateHint": "All confirmed seats against course capacity"
+      },
+      "period": {
+        "title": "Registrations and new students by period",
+        "lead": "Counts follow Cambodia calendar time.",
+        "empty": "No registrations or new students in this range.",
+        "legendRegistrations": "Registrations",
+        "legendNewStudents": "New students",
+        "chartLabel": "Bar chart of registrations and new students by period",
+        "chartCaption": "Registrations and new students grouped by period",
+        "tableCaption": "Registrations and new students by period",
+        "columns": {
+          "period": "Period",
+          "registrations": "Total",
+          "confirmed": "Confirmed",
+          "pending": "Pending",
+          "cancelled": "Cancelled",
+          "newStudents": "New students"
+        }
+      },
+      "category": {
+        "title": "Registrations by category",
+        "lead": "Distribution across the six training departments.",
+        "empty": "No registrations in this range.",
+        "chartCaption": "Registrations by category",
+        "tableCaption": "Registrations by category",
+        "columns": {
+          "category": "Category",
+          "registrations": "Total",
+          "confirmed": "Confirmed",
+          "pending": "Pending",
+          "cancelled": "Cancelled",
+          "share": "Share"
+        }
+      },
+      "courses": {
+        "title": "Offerings and fill rate",
+        "lead": "Fill rate counts all confirmed registrations against course capacity. Period column shows total (confirmed/pending/cancelled) in the selected range.",
+        "searchPlaceholder": "Search course code or title…",
+        "empty": "No offerings match this filter.",
+        "columns": {
+          "course": "Course",
+          "category": "Category",
+          "starts": "Starts",
+          "seats": "Seats",
+          "fillRate": "Fill rate",
+          "registrations": "In period"
+        },
+        "csv": {
+          "code": "Course code",
+          "title": "Course title",
+          "status": "Course status",
+          "capacity": "Capacity",
+          "confirmedSeats": "Confirmed seats",
+          "fillRate": "Fill rate (%)",
+          "periodTotal": "Registrations in period",
+          "periodConfirmed": "Confirmed in period",
+          "periodPending": "Pending in period",
+          "periodCancelled": "Cancelled in period"
+        }
+      }
     }
   },
   "Search": {

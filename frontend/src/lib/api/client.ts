@@ -3,6 +3,7 @@ import type { CourseCategory, CourseLevel } from "@/features/admin/courses/code"
 import type { CourseRequestInput } from "@/features/admin/courses/schema";
 import type { EventRequestInput } from "@/features/admin/events/schema";
 import type { InquiryStatus, InquiryTopic } from "@/features/admin/inquiries/rules";
+import type { AdminReport } from "@/features/admin/reports/compute";
 import type { TrainerRequestInput } from "@/features/admin/trainers/schema";
 import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
@@ -323,6 +324,19 @@ export const setAdminInquiryStatus = (id: string, status: InquiryStatus) =>
     method: "PATCH",
     body: JSON.stringify({ status }),
   });
+
+// Admin reports (T5.10 draft). Admins and Coordinators.
+export type {
+  AdminReport,
+  AdminReportCategoryRow,
+  AdminReportCourseRow,
+  AdminReportPeriodRow,
+  AdminReportSummary,
+} from "@/features/admin/reports/compute";
+export const getAdminReports = (filters: Record<string, string>) => {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  return apiFetch<AdminReport>(`/admin/reports${query ? `?${query}` : ""}`);
+};
 
 /** Asks for a presigned upload URL, then PUTs the file there; returns the photo's public URL. */
 export async function uploadTrainerPhoto(file: File) {

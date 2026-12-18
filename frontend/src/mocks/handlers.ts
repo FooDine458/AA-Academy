@@ -29,6 +29,7 @@ import {
   parseInquiryFilters,
   type InquiryStatus,
 } from "@/features/admin/inquiries/rules";
+import { buildAdminReport, parseReportFilters } from "@/features/admin/reports/compute";
 import {
   cambodiaDay,
   canSetRegistrationStatus,
@@ -1021,6 +1022,24 @@ const adminInquiriesHandlers = [
   }),
 ];
 
+/*
+ * Admin reports (T5.10 draft). Computed from the shared mock course and registration stores,
+ * so status or course changes reflect in reports straight away.
+ */
+const adminReportsHandlers = [
+  http.get("/api/admin/reports", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    const filters = parseReportFilters(new URL(request.url).searchParams);
+    const [allCourses, allRegistrations] = await Promise.all([readCourses(), readRegistrations()]);
+    return HttpResponse.json(
+      buildAdminReport({ courses: allCourses, registrations: allRegistrations, filters }),
+    );
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(TRAINER_STORE, () => passthrough()),
@@ -1050,6 +1069,7 @@ export const handlers = [
   ...adminStudentsHandlers,
   ...adminEventsHandlers,
   ...adminInquiriesHandlers,
+  ...adminReportsHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

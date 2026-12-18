@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 11:52 | T5.10 Basic reports | done (frontend, mocks, not pushed)
+
+- Branch: feat/T5.10-basic-reports (from feat/T5.8b-admin-inquiries)
+- Done: `/admin/reports` for Admins and Coordinators (PLAN permissions), backed by `GET /api/admin/reports` with URL-synced filters (`?from=&to=&category=&groupBy=day|month&q=`). Shows 4 summary KPI cards (total registrations with confirmed/pending/cancelled breakdown, confirmed registrations, new students with `STU-` issued in range, average fill rate), a paired SVG column chart + table + CSV export (`registrations-by-period.csv`) for registrations and new students by period in Cambodia time, a category-colored horizontal bar chart + table + CSV export (`registrations-by-category.csv`) for the 6 categories, and the offerings `DataTable` with visual fill-rate progress bars (`confirmedSeats / capacity`), course links to `/admin/registrations?course=...`, search, sort and CSV export (`course-fill-rates.csv`). Loading, empty and error-with-retry states. No new dependencies added.
+- Mocks: `GET /api/admin/reports` computes live metrics from `/dev/mock-courses` and `/dev/mock-registrations` using `buildAdminReport` (`features/admin/reports/compute.ts`), so confirming/cancelling registrations or editing courses updates report numbers immediately.
+- Not done: real backend. No Khmer strings for admin (English-only in Phase 1).
+- Next step: backend implements `GET /api/admin/reports` as drafted in `docs/api-contract.md`; otherwise continue frontend with T5.11 Admin dashboard.
+- Files touched: frontend/src/features/admin/reports/{compute.ts,compute.test.ts,ReportCharts.tsx,ReportsScreen.tsx}, frontend/src/app/admin/reports/page.tsx, frontend/src/lib/api/client.ts, frontend/src/mocks/handlers.ts, frontend/src/messages/en.json, docs/api-contract.md, PLAN.md.
+- Checks: lint ✓, typecheck ✓, tests ✓ (146, 4 new in `compute.test.ts`). Browser (headless Chrome against `next dev` on port 3000, mock mode): 10/10 checks passed — signed-out redirect + 401; student blocked + 403; Coordinator sees KPIs, period SVG chart, category bars and offerings DataTable; all 3 CSV exports download with expected rows; category=AI, groupBy=day and date range filters update URL and numbers; Clear filters resets; confirming `ENR-2026-000014` live-updates confirmed count and fill rate (store restored afterwards); no horizontal overflow at 1280 or 375 px; zero unexpected console errors.
+- Blockers / questions: none.
+- Requests for backend: implement `GET /api/admin/reports` as drafted in `docs/api-contract.md` (Cambodia calendar time buckets for `day`/`month`, `newStudents` counted by earliest `STU-` enrollment date per D5, and offering `confirmedSeats`/`fillRate` reflecting total confirmed seats against capacity even when `from`/`to` is filtered).
+
 ## 2026-12-18 11:45 | T5.8b Admin inquiries | done (frontend, mocks, not pushed)
 
 - Branch: feat/T5.8b-admin-inquiries (from feat/T3.6b-site-search)
