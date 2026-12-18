@@ -98,9 +98,11 @@ export function CourseRow({ course }: { course: Course }) {
   ];
 
   return (
-    <article className="flex flex-wrap items-center gap-x-7 gap-y-4 rounded-[18px] border border-border bg-card px-6 py-5">
-      <div className="shrink-0 basis-24 border-r-2 border-border pr-[18px]">
-        <p className="text-[40px] leading-none font-bold">
+    // Phones: a compact row (date beside the title, no summary or tags) so a screen shows several
+    // courses; the grid already gives the full card. From sm up: the wide row.
+    <article className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-[18px] border border-border bg-card p-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-4 sm:px-6 sm:py-5">
+      <div className="shrink-0 basis-24 border-r-2 border-border pr-3 sm:pr-[18px]">
+        <p className="text-[28px] leading-none font-bold sm:text-[40px]">
           {format.dateTime(start, { day: "numeric" })}
         </p>
         <p className="mt-1 text-xs font-bold tracking-[0.08em] uppercase">
@@ -117,11 +119,19 @@ export function CourseRow({ course }: { course: Course }) {
           >
             {course.code}
           </span>
-          {t(`category.${course.category}`)} · {text.level(course)}
+          {t(`category.${course.category}`)} ·{" "}
+          <span className="whitespace-nowrap">{text.level(course)}</span>
         </p>
-        <h3 className="mt-2 text-[19px] font-semibold">{course.title}</h3>
-        <p className="mt-1.5 text-sm leading-relaxed text-foreground/80">{course.summary}</p>
-        <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+        <h3 className="mt-2 text-[17px] leading-snug font-semibold sm:text-[19px]">
+          {course.title}
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground sm:hidden">
+          {[tags[0], tags[1], tags[3]].join(" · ")}
+        </p>
+        <p className="mt-1.5 hidden text-sm leading-relaxed text-foreground/80 sm:block">
+          {course.summary}
+        </p>
+        <ul className="mt-3 hidden flex-wrap gap-2 text-xs sm:flex">
           {tags.map((tag) => (
             <li key={tag} className="rounded-full bg-cream px-2.5 py-1">
               {tag}
@@ -129,9 +139,11 @@ export function CourseRow({ course }: { course: Course }) {
           ))}
         </ul>
       </div>
-      <div className="flex grow basis-40 flex-col items-end gap-2">
+      <div className="col-span-2 flex grow basis-40 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 sm:flex-col sm:flex-nowrap sm:items-end sm:border-0 sm:pt-0">
         <StatusChip course={course} />
-        <Fee course={course} />
+        <div className="ml-auto sm:ml-0">
+          <Fee course={course} />
+        </div>
         <CourseCta course={course} />
       </div>
     </article>

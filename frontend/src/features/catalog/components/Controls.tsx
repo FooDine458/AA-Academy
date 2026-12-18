@@ -83,7 +83,8 @@ export function CategoryBar({ q }: { q: CatalogQuery }) {
       <div
         role="group"
         aria-label={t("departments")}
-        className="container-site flex flex-wrap gap-1.5 py-3.5"
+        // One row: it fits on desktop and scrolls sideways on narrow screens instead of wrapping.
+        className="container-site flex gap-1.5 overflow-x-auto py-3.5 [scrollbar-width:none]"
       >
         {chips.map((c) => {
           const on = q.category === c;
@@ -94,7 +95,7 @@ export function CategoryBar({ q }: { q: CatalogQuery }) {
               href={catalogHref(q, { category: c })}
               aria-current={on ? "true" : undefined}
               className={cn(
-                "inline-flex h-[38px] items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold",
+                "inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold whitespace-nowrap",
                 focus,
                 on
                   ? cn("border-transparent text-white", c ? CATEGORY_STYLE[c].cover : "bg-ink")
@@ -108,7 +109,7 @@ export function CategoryBar({ q }: { q: CatalogQuery }) {
                   on ? "bg-white" : c ? CATEGORY_STYLE[c].dot : "bg-ink",
                 )}
               />
-              {c ? `${c} · ${t(`category.${c}`)}` : t("allDepartments")}
+              {c ? t(`category.${c}`) : t("allDepartments")}
               <span className="text-xs opacity-80">{count}</span>
             </Link>
           );

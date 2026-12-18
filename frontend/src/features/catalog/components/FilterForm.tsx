@@ -131,7 +131,7 @@ export function FilterForm({
         </div>
       )}
       <Group legend={t("group.dateRange")}>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-3">
           {date("from")}
           {date("to")}
         </div>
