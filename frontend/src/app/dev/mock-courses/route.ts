@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { seedAdminCourses, type StoredAdminCourse } from "@/mocks/admin-courses";
+import { dropStoreIfSeedChanged } from "@/mocks/store-seed";
 
 // T5.4 mock course store shared by every tab and browser profile on this dev server, so a
 // Coordinator's draft can be published by an Admin in another window. The MSW handlers own the
@@ -9,7 +10,10 @@ const enabled =
   process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 
 const globalStore = globalThis as typeof globalThis & { __aaMockCourses?: StoredAdminCourse[] };
-const store = () => (globalStore.__aaMockCourses ??= seedAdminCourses.map((c) => ({ ...c })));
+function store() {
+  dropStoreIfSeedChanged("__aaMockCourses", seedAdminCourses);
+  return (globalStore.__aaMockCourses ??= seedAdminCourses.map((c) => ({ ...c })));
+}
 
 const notFound = () => new Response("Not found", { status: 404 });
 

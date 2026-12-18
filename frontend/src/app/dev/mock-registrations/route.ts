@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import type { AdminRegistration } from "@/lib/api/client";
 import { seedAdminRegistrations } from "@/mocks/admin-registrations";
+import { dropStoreIfSeedChanged } from "@/mocks/store-seed";
 
 // T5.6 mock registration store shared by every tab on this dev server. The MSW handlers own
 // the rules; this route only reads and replaces the list. Dev + mock mode only.
@@ -11,8 +12,10 @@ const enabled =
 const globalStore = globalThis as typeof globalThis & {
   __aaMockRegistrations?: AdminRegistration[];
 };
-const store = () =>
-  (globalStore.__aaMockRegistrations ??= seedAdminRegistrations.map((r) => ({ ...r })));
+function store() {
+  dropStoreIfSeedChanged("__aaMockRegistrations", seedAdminRegistrations);
+  return (globalStore.__aaMockRegistrations ??= seedAdminRegistrations.map((r) => ({ ...r })));
+}
 
 const notFound = () => new Response("Not found", { status: 404 });
 

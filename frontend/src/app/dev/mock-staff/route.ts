@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { publicStaffUser, seedStaffAccounts, type MockStaffAccount } from "@/mocks/staff";
+import { dropStoreIfSeedChanged } from "@/mocks/store-seed";
 
 // T5.2 mock store shared by every tab and browser profile on this dev server (localStorage
 // is not shared with private windows). Dev + mock mode only; hidden in production builds.
@@ -12,6 +13,7 @@ type Store = { accounts: MockStaffAccount[]; deletedEmails: string[]; nextNumber
 const globalStore = globalThis as typeof globalThis & { __aaMockStaff?: Store };
 
 function store(): Store {
+  dropStoreIfSeedChanged("__aaMockStaff", seedStaffAccounts);
   globalStore.__aaMockStaff ??= {
     accounts: seedStaffAccounts.map((account) => ({ ...account })),
     deletedEmails: [],
