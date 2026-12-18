@@ -7,13 +7,27 @@ import {
   type OtpInput,
   type ProfileInput,
 } from "@/features/account/schema";
+import {
+  COURSE_CATEGORIES,
+  COURSE_LEVELS,
+  nextCourseCode,
+  type CourseCategory,
+  type CourseLevel,
+} from "@/features/admin/courses/code";
+import {
+  canArchiveCourse,
+  canEditCourse,
+  canPublishCourse,
+} from "@/features/admin/courses/permissions";
+import { courseRequestSchema, isoToLocalInput } from "@/features/admin/courses/schema";
 import { createStaffSchema, type CreateStaffInput } from "@/features/admin/users/schema";
 import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
 import { inquirySchema } from "@/features/contact/schema";
 import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
-import type { StudentEnrollment } from "@/lib/api/client";
+import type { AdminCourse, AdminCourseInput, StudentEnrollment } from "@/lib/api/client";
 
+import type { StoredAdminCourse } from "./admin-courses";
 import { publicStaffUser, type MockStaffAccount } from "./staff";
 
 // 400 with the first error per field, the shape the forms map onto fields.
@@ -367,17 +381,221 @@ const adminUsersHandlers = [
   }),
 ];
 
-// Let the dev-only mock staff store reach the Next server; MSW leaves it alone.
+/*
+ * Admin courses and webinars (T5.4, draft for T5.3). Admins and Coordinators read, create and
+ * edit drafts; only Admins publish, archive, delete or edit published courses (D4). Codes come
+ * from nextCourseCode; deleted courses stay in the store so their codes stay reserved (D1).
+ * Published codes never change, so category, level and part are locked once published.
+ */
+const COURSE_STORE = "/dev/mock-courses";
+const forbidden = () => HttpResponse.json({ code: "forbidden" }, { status: 403 });
+const courseNotFound = () => HttpResponse.json({ code: "course_not_found" }, { status: 404 });
+
+async function readCourses(): Promise<StoredAdminCourse[]> {
+  const response = await fetch(COURSE_STORE, { cache: "no-store" });
+  if (!response.ok) throw new Error("mock course store unavailable");
+  return ((await response.json()) as { courses: StoredAdminCourse[] }).courses;
+}
+
+async function writeCourses(courses: StoredAdminCourse[]) {
+  const response = await fetch(COURSE_STORE, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ courses }),
+  });
+  if (!response.ok) throw new Error("mock course store unavailable");
+}
+
+async function staffRole(cookies: Partial<Record<string, string>>) {
+  if (!(await hasActiveSession(cookies))) return "signed_out" as const;
+  return (await mockUser(sessionEmail(cookies))).role;
+}
+
+function publicCourse(course: StoredAdminCourse): AdminCourse {
+  const copy = { ...course };
+  delete copy.deleted;
+  return copy;
+}
+const startYear = (iso: string) => Number(isoToLocalInput(iso).slice(0, 4));
+const sameIdentity = (a: AdminCourseInput | AdminCourse, b: AdminCourse) =>
+  a.category === b.category && a.level === b.level && a.part === b.part;
+
+/** Applies one change to a stored course and saves it; `change` may answer with an error. */
+async function updateCourse(
+  id: string,
+  change: (course: StoredAdminCourse, all: StoredAdminCourse[]) => Response | StoredAdminCourse,
+) {
+  const all = await readCourses();
+  const index = all.findIndex((course) => course.id === id && !course.deleted);
+  if (index === -1) return courseNotFound();
+  const result = change(all[index], all);
+  if (result instanceof Response) return result;
+  all[index] = { ...result, updatedAt: new Date().toISOString() };
+  await writeCourses(all);
+  return HttpResponse.json({ course: publicCourse(all[index]) });
+}
+
+const adminCoursesHandlers = [
+  http.get("/api/admin/courses", async ({ cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    const courses = (await readCourses())
+      .filter((course) => !course.deleted)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map(publicCourse);
+    return HttpResponse.json({ courses });
+  }),
+  // Registered before /:id so "code-preview" is not read as a course id.
+  http.get("/api/admin/courses/code-preview", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const params = new URL(request.url).searchParams;
+    const category = params.get("category") as CourseCategory;
+    const level = params.get("level") as CourseLevel;
+    const year = Number(params.get("year"));
+    const part = params.get("part") ? Number(params.get("part")) : null;
+    if (
+      !COURSE_CATEGORIES.includes(category) ||
+      !COURSE_LEVELS.includes(level) ||
+      !Number.isInteger(year) ||
+      year < 2000 ||
+      year > 2099
+    ) {
+      return HttpResponse.json({ code: "invalid_query" }, { status: 400 });
+    }
+    const existingCodes = (await readCourses()).map((course) => course.code);
+    return HttpResponse.json({
+      code: nextCourseCode({ existingCodes, category, level, part, year }),
+    });
+  }),
+  http.get("/api/admin/courses/:id", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(250);
+    const course = (await readCourses()).find((c) => c.id === params.id && !c.deleted);
+    return course ? HttpResponse.json({ course: publicCourse(course) }) : courseNotFound();
+  }),
+  http.post("/api/admin/courses", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as AdminCourseInput | null;
+    const bad = await invalid(courseRequestSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const all = await readCourses();
+    const now = new Date().toISOString();
+    // Next number after the highest existing id (seed ids have gaps, so not all.length + 1).
+    const nextId = Math.max(0, ...all.map((c) => Number(c.id.slice(-5)) || 0)) + 1;
+    const course: StoredAdminCourse = {
+      ...body,
+      id: `crs-2026-${String(nextId).padStart(5, "0")}`,
+      code: nextCourseCode({
+        existingCodes: all.map((c) => c.code),
+        category: body.category,
+        level: body.level,
+        part: body.part,
+        year: startYear(body.startsAt),
+      }),
+      status: "draft",
+      createdAt: now,
+      updatedAt: now,
+    };
+    await writeCourses([...all, course]);
+    return HttpResponse.json({ course: publicCourse(course) }, { status: 201 });
+  }),
+  http.patch("/api/admin/courses/:id", async ({ params, request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as AdminCourseInput | null;
+    const bad = await invalid(courseRequestSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    return updateCourse(String(params.id), (course, all) => {
+      if (!canEditCourse(role, course.status)) return forbidden();
+      if (course.status !== "draft" && !sameIdentity(body, course)) {
+        return HttpResponse.json({ code: "code_locked" }, { status: 409 });
+      }
+      const identityChanged =
+        !sameIdentity(body, course) || startYear(body.startsAt) !== startYear(course.startsAt);
+      // A draft whose category, level, part or start year changes gets a new code; the old
+      // one stays reserved because it is never handed out again.
+      const code =
+        course.status === "draft" && identityChanged
+          ? nextCourseCode({
+              existingCodes: all.map((c) => c.code),
+              category: body.category,
+              level: body.level,
+              part: body.part,
+              year: startYear(body.startsAt),
+            })
+          : course.code;
+      return { ...course, ...body, code };
+    });
+  }),
+  http.post("/api/admin/courses/:id/publish", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role !== "admin") return forbidden();
+    await delay(400);
+    return updateCourse(String(params.id), (course) =>
+      canPublishCourse(role, course.status)
+        ? { ...course, status: "published" }
+        : HttpResponse.json({ code: "invalid_status" }, { status: 409 }),
+    );
+  }),
+  http.post("/api/admin/courses/:id/archive", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role !== "admin") return forbidden();
+    await delay(400);
+    return updateCourse(String(params.id), (course) =>
+      canArchiveCourse(role, course.status)
+        ? { ...course, status: "archived" }
+        : HttpResponse.json({ code: "invalid_status" }, { status: 409 }),
+    );
+  }),
+  http.delete("/api/admin/courses/:id", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role !== "admin") return forbidden();
+    await delay(400);
+    const all = await readCourses();
+    const course = all.find((c) => c.id === params.id && !c.deleted);
+    if (!course) return courseNotFound();
+    course.deleted = true;
+    await writeCourses(all);
+    return ok();
+  }),
+];
+
+// Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(STAFF_STORE, () => passthrough()),
   http.post(STAFF_STORE, () => passthrough()),
   http.delete(STAFF_STORE, () => passthrough()),
+  http.get(COURSE_STORE, () => passthrough()),
+  http.put(COURSE_STORE, () => passthrough()),
 ];
 
 export const handlers = [
   ...mockStoreHandlers,
   ...authHandlers,
   ...adminUsersHandlers,
+  ...adminCoursesHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

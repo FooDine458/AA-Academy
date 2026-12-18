@@ -1155,7 +1155,7 @@
     "sections": {
       "dashboard": "Key numbers, latest registrations and courses closing soon will appear here.",
       "registrations": "Find and update enrollments, and export them to CSV.",
-      "courses": "Create and edit courses and webinars.",
+      "courses": "Create and edit courses and webinars. Coordinators save drafts; Admins publish.",
       "students": "Search student records and see their enrollment history.",
       "trainers": "Manage trainer profiles.",
       "events": "Manage events.",
@@ -1242,6 +1242,187 @@
       "page": "Page {page} of {pages}",
       "range": "Showing {from}–{to} of {total}",
       "caption": "Data table"
+    },
+    "courses": {
+      "add": "New course",
+      "caption": "Courses and webinars",
+      "searchPlaceholder": "Search code, title or category…",
+      "empty": "No courses yet. Create the first one.",
+      "loadErrorTitle": "Courses could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "deleted": "{code} was deleted. Its code stays reserved.",
+      "columns": {
+        "code": "Code",
+        "title": "Title",
+        "category": "Category",
+        "mode": "Delivery",
+        "starts": "Starts",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "open": "Open",
+      "openLabel": "Open {code}",
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived"
+      },
+      "modes": {
+        "in_person": "In person",
+        "hybrid": "Hybrid",
+        "online_live": "Webinar (online live)"
+      },
+      "levels": {
+        "preliminary": "Preliminary",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced",
+        "expert": "Expert"
+      },
+      "part": "Part {part}",
+      "durationKinds": {
+        "short": "Short course",
+        "long": "Long course"
+      },
+      "languages": {
+        "km": "Khmer",
+        "en": "English",
+        "km_en": "Khmer and English"
+      },
+      "audiences": {
+        "sme": "SMEs",
+        "startup": "Start-ups",
+        "owner": "Business owners"
+      },
+      "editor": {
+        "back": "All courses",
+        "newTitle": "New course or webinar",
+        "newLead": "New courses are saved as drafts. An Admin publishes them to the website.",
+        "editLead": "Edit the course details. Students see changes once the course is published.",
+        "loading": "Loading course…",
+        "notFoundTitle": "Course not found",
+        "saved": {
+          "created": "Draft saved with code {code}.",
+          "updated": "Changes saved.",
+          "published": "Published. The course now shows on the website.",
+          "archived": "Archived. The course no longer shows on the website."
+        },
+        "readOnly": {
+          "archived": "This course is archived, so it can no longer be edited.",
+          "coordinatorArchived": "This course is archived, so it can no longer be edited.",
+          "coordinatorPublished": "This course is published. Only an Admin can change it."
+        },
+        "identityLocked": "Category, level and part are locked because the course code is published."
+      },
+      "code": {
+        "label": "Course code",
+        "previewHint": "Preview. The final code is confirmed when you save.",
+        "savedHint": "Assigned when the course was created.",
+        "lockedHint": "Published codes never change.",
+        "loading": "Working out the code…",
+        "error": "The code preview is not available. A code is still generated when you save."
+      },
+      "form": {
+        "sections": {
+          "details": "Course details",
+          "schedule": "Schedule and seats",
+          "delivery": "Delivery",
+          "audience": "Audience and language"
+        },
+        "title": "Title",
+        "titlePlaceholder": "e.g. Tax Compliance Fundamentals for SMEs",
+        "category": "Category",
+        "level": "Level",
+        "part": "Part",
+        "mode": "Delivery mode",
+        "modeHint": "Choose Webinar for online live classes. They get a code and normal enrollment.",
+        "durationKind": "Course length",
+        "durationLabel": "Duration",
+        "durationLabelPlaceholder": "e.g. 1 day (weekend)",
+        "startsAt": "Starts",
+        "endsAt": "Ends",
+        "deadline": "Registration deadline",
+        "dateHint": "Cambodia time.",
+        "capacity": "Seats",
+        "fee": "Fee (USD)",
+        "feeHint": "Shown on the website. No payment is taken online.",
+        "venue": "Venue",
+        "venuePlaceholder": "e.g. Ann & Associates Academy, or Zoom for a webinar",
+        "trainer": "Trainer",
+        "trainerTbc": "To be confirmed",
+        "language": "Language",
+        "audience": "Audience",
+        "certificate": "Certificate of completion",
+        "summary": "Summary",
+        "summaryHint": "Shown on the course card and detail page. 600 characters at most.",
+        "submitCreate": "Save draft",
+        "submitUpdate": "Save changes",
+        "submitting": "Saving…",
+        "cancel": "Cancel",
+        "errors": {
+          "titleRequired": "Enter a title.",
+          "titleTooLong": "Keep the title under 150 characters.",
+          "categoryInvalid": "Choose a category.",
+          "levelInvalid": "Choose a level.",
+          "partInvalid": "Choose part 1, 2 or 3 for a preliminary course.",
+          "modeInvalid": "Choose a delivery mode.",
+          "durationKindInvalid": "Choose short or long.",
+          "durationLabelRequired": "Describe the duration, for example \"1 day\".",
+          "durationLabelTooLong": "Keep the duration under 60 characters.",
+          "languageInvalid": "Choose a language.",
+          "audienceRequired": "Choose at least one audience.",
+          "certificateInvalid": "Choose whether a certificate is given.",
+          "feeInvalid": "Enter a fee from 0 to 10,000 USD.",
+          "summaryRequired": "Enter a short summary.",
+          "summaryTooLong": "Keep the summary under 600 characters.",
+          "startsAtRequired": "Enter the start date and time.",
+          "startsAtInvalid": "Enter a valid start date and time.",
+          "endsAtRequired": "Enter the end date and time.",
+          "endsAtInvalid": "Enter a valid end date and time.",
+          "endsAtBeforeStart": "The end must be after the start.",
+          "deadlineRequired": "Enter the registration deadline.",
+          "deadlineInvalid": "Enter a valid deadline.",
+          "deadlineAfterStart": "The deadline must be on or before the start.",
+          "capacityInvalid": "Enter a whole number of seats from 1 to 5,000.",
+          "trainerInvalid": "Choose a trainer from the list.",
+          "venueRequired": "Enter a venue, or the online platform for a webinar.",
+          "venueTooLong": "Keep the venue under 200 characters.",
+          "invalid": "Check this field.",
+          "forbidden": "You do not have permission to do this. An Admin publishes, archives and deletes courses.",
+          "codeLocked": "Category, level and part cannot change after a course is published.",
+          "notFound": "This course no longer exists. It may have been deleted.",
+          "genericTitle": "Something went wrong",
+          "genericText": "Your changes were not saved. Try again in a moment."
+        }
+      },
+      "actions": {
+        "title": "Status",
+        "coordinatorHint": "Only an Admin can publish, archive or delete a course.",
+        "saveFirst": "Save your changes before publishing or archiving.",
+        "publish": "Publish",
+        "archive": "Archive",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "working": "Working…",
+        "close": "Close",
+        "confirm": {
+          "publish": {
+            "title": "Publish {code}?",
+            "text": "The course will show on the website and students can enroll.",
+            "action": "Publish"
+          },
+          "archive": {
+            "title": "Archive {code}?",
+            "text": "The course will be hidden from the website and can no longer be edited. Existing enrollments are kept.",
+            "action": "Archive"
+          },
+          "delete": {
+            "title": "Delete {code}?",
+            "text": "The course is removed from the admin list and the website. Its code stays reserved and is never reused.",
+            "action": "Delete course"
+          }
+        }
+      }
     }
   }
 }

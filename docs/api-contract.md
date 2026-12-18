@@ -184,6 +184,75 @@ Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for stud
 
 ---
 
+## Phase 1 admin courses endpoints (T5.4 draft for T5.3)
+
+> Status: endpoints below are **draft**. Frontend proposal from T5.4; backend to review, complete and mark `agreed`/`ready`. Roles follow D4: Admins and Coordinators read, create and edit drafts; only Admins edit published courses, publish, archive and delete. A webinar is a course with `mode: "online_live"` (D3).
+
+`AdminCourse`: `{ id, code, title, category: "AI"|"LAW"|"TAX"|"HR"|"IT"|"BUS", level: "preliminary"|"intermediate"|"advanced"|"expert", part: 1|2|3|null, mode: "in_person"|"hybrid"|"online_live", durationKind: "short"|"long", durationLabel, startsAt, endsAt, deadline, capacity, trainerId: "TRN-YYYY-NNNNN"|null, venue, fee, language: "km"|"en"|"km_en", audience: ("sme"|"startup"|"owner")[], certificate, summary, status: "draft"|"published"|"archived", createdAt, updatedAt }`. Times are ISO 8601 with offset (Cambodia `+07:00`). `part` is required for preliminary and null otherwise. Fee is USD (D8).
+
+`CourseInput` (create and update body): every `AdminCourse` field except `id`, `code`, `status`, `createdAt`, `updatedAt`. Validation errors use `400 { "errors": { field: key } }` with keys `titleRequired`, `titleTooLong`, `categoryInvalid`, `levelInvalid`, `partInvalid`, `modeInvalid`, `durationKindInvalid`, `durationLabelRequired`, `durationLabelTooLong`, `languageInvalid`, `audienceRequired`, `certificateInvalid`, `feeInvalid`, `summaryRequired`, `summaryTooLong`, `startsAtRequired`, `startsAtInvalid`, `endsAtRequired`, `endsAtInvalid`, `endsAtBeforeStart`, `deadlineRequired`, `deadlineInvalid`, `deadlineAfterStart`, `capacityInvalid`, `trainerInvalid`, `venueRequired`, `venueTooLong`.
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for students (and for Coordinators where noted).
+
+### GET /api/admin/courses
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "courses": AdminCourse[] }`, every status except deleted, newest first.
+
+### GET /api/admin/courses/code-preview
+
+Status: draft
+Auth: admin, coordinator
+Request: query `category`, `level`, `year` (four-digit start year), `part` (preliminary only)
+Response: `200 { "code": "AI2703-201" }`, the next unused code for that category and year (batch = highest batch in that category and year + 1, counting archived and deleted courses). A preview only; the code is assigned on save.
+Errors: `400 { "code": "invalid_query" }`.
+
+### GET /api/admin/courses/:id
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "course": AdminCourse }`.
+Errors: `404 { "code": "course_not_found" }` (also for deleted courses).
+
+### POST /api/admin/courses
+
+Status: draft
+Auth: admin, coordinator
+Request: `CourseInput`
+Response: `201 { "course": AdminCourse }` with `status: "draft"` and a generated unique `code` (D1; DB unique constraint is the final check, retry on collision).
+
+### PATCH /api/admin/courses/:id
+
+Status: draft
+Auth: admin (draft or published), coordinator (draft only)
+Request: `CourseInput` (full replacement)
+Response: `200 { "course": AdminCourse }`. A draft whose category, level, part or start year changes gets a new code; the old one stays reserved. A published course keeps its code.
+Errors: `403 { "code": "forbidden" }` for Coordinators on published or archived courses and for anyone on archived courses; `404 { "code": "course_not_found" }`; `409 { "code": "code_locked" }` if category, level or part changes on a published course.
+
+### POST /api/admin/courses/:id/publish
+
+Status: draft
+Auth: admin
+Response: `200 { "course": AdminCourse }` with `status: "published"`.
+Errors: `403` for Coordinators; `404 { "code": "course_not_found" }`; `409 { "code": "invalid_status" }` unless the course is a draft.
+
+### POST /api/admin/courses/:id/archive
+
+Status: draft
+Auth: admin
+Response: `200 { "course": AdminCourse }` with `status: "archived"`; hidden from the public catalog, enrollments kept, read-only afterwards.
+Errors: `403` for Coordinators; `404 { "code": "course_not_found" }`; `409 { "code": "invalid_status" }` if already archived.
+
+### DELETE /api/admin/courses/:id
+
+Status: draft
+Auth: admin
+Response: `200` empty body. Soft delete: the course disappears from admin and public lists, and its code stays reserved forever.
+Errors: `403` for Coordinators; `404 { "code": "course_not_found" }`.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-import { AdminPlaceholder } from "@/features/admin/components/AdminPlaceholder";
+import { CoursesScreen } from "@/features/admin/courses/CoursesScreen";
 
 // Client-side session guard: pages render in the browser, so skip instant-navigation validation.
 export const instant = false;
@@ -11,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.courses") };
 }
 
-export default function Page() {
-  return <AdminPlaceholder section="courses" />;
+export default async function Page({ searchParams }: PageProps<"/admin/courses">) {
+  const { deleted } = await searchParams;
+  return <CoursesScreen deletedCode={typeof deleted === "string" ? deleted : undefined} />;
 }

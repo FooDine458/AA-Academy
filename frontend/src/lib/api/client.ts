@@ -1,4 +1,6 @@
 import type { ProfileInput } from "@/features/account/schema";
+import type { CourseCategory, CourseLevel } from "@/features/admin/courses/code";
+import type { CourseRequestInput } from "@/features/admin/courses/schema";
 import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
@@ -138,6 +140,68 @@ export const createStaffUser = (input: CreateStaffInput) =>
   post<{ user: AdminUser }>("/admin/users", input);
 export const deleteStaffUser = (id: string) =>
   apiFetch<null>(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// Admin courses and webinars (T5.3/T5.4 draft). Staff can read and edit drafts; Admin-only
+// actions publish, archive and soft delete (D4).
+export type AdminCourseStatus = "draft" | "published" | "archived";
+export type AdminCourseMode = "in_person" | "hybrid" | "online_live";
+export type AdminCourse = {
+  id: string;
+  code: string;
+  title: string;
+  category: CourseCategory;
+  level: CourseLevel;
+  /** Preliminary part 1 to 3; null for the other levels. */
+  part: number | null;
+  mode: AdminCourseMode;
+  durationKind: "short" | "long";
+  durationLabel: string;
+  startsAt: string;
+  endsAt: string;
+  deadline: string;
+  capacity: number;
+  trainerId: string | null;
+  venue: string;
+  fee: number;
+  language: "km" | "en" | "km_en";
+  audience: ("sme" | "startup" | "owner")[];
+  certificate: boolean;
+  summary: string;
+  status: AdminCourseStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+export type AdminCourseInput = CourseRequestInput;
+export const getAdminCourses = () => apiFetch<{ courses: AdminCourse[] }>("/admin/courses");
+export const getAdminCourse = (id: string) =>
+  apiFetch<{ course: AdminCourse }>(`/admin/courses/${encodeURIComponent(id)}`);
+export const previewAdminCourseCode = (input: {
+  category: CourseCategory;
+  level: CourseLevel;
+  part: number | null;
+  year: number;
+}) => {
+  const params = new URLSearchParams({
+    category: input.category,
+    level: input.level,
+    year: String(input.year),
+  });
+  if (input.part !== null) params.set("part", String(input.part));
+  return apiFetch<{ code: string }>(`/admin/courses/code-preview?${params.toString()}`);
+};
+export const createAdminCourse = (input: AdminCourseInput) =>
+  post<{ course: AdminCourse }>("/admin/courses", input);
+export const updateAdminCourse = (id: string, input: AdminCourseInput) =>
+  apiFetch<{ course: AdminCourse }>(`/admin/courses/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+export const publishAdminCourse = (id: string) =>
+  post<{ course: AdminCourse }>(`/admin/courses/${encodeURIComponent(id)}/publish`, {});
+export const archiveAdminCourse = (id: string) =>
+  post<{ course: AdminCourse }>(`/admin/courses/${encodeURIComponent(id)}/archive`, {});
+export const deleteAdminCourse = (id: string) =>
+  apiFetch<null>(`/admin/courses/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 export type LinkRequestResult = { sentTo: string; expiresInSeconds: number };
 export const requestEnrollmentLink = () =>
