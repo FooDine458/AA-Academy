@@ -47,7 +47,7 @@ export function RegistrationStatusBadge({ status }: { status: EnrollmentStatus }
 }
 
 // Keeps filters and search in the URL without a server round trip (Next syncs useSearchParams).
-function setQuery(updates: Record<string, string>) {
+export function setQuery(updates: Record<string, string>) {
   const params = new URLSearchParams(window.location.search);
   for (const [key, value] of Object.entries(updates)) {
     if (value) params.set(key, value);

@@ -340,6 +340,31 @@ Errors: `400 { "errors": { "status": "statusInvalid" } }`; `404 { "code": "regis
 
 ---
 
+## Phase 1 admin students endpoints (T5.7 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from T5.7; backend to review, complete and mark `agreed`/`ready`. Admins and Coordinators view students and export CSV (PLAN permissions table). Read-only in Phase 1.
+
+`AdminStudent`: `{ studentId: "STU-YYYY-NNNNN", name, email, phone, organization, position, createdAt, lastEnrolledAt, enrollmentCount }`. `createdAt` is when the `STU-` ID was issued (first enrollment, D5); `enrollmentCount` counts enrollments of every status. `organization` and `position` may be empty strings. Timestamps are ISO 8601.
+
+`AdminStudentEnrollment`: `{ reference, status, enrolledAt, courseCode, courseTitle, category, startsAt }` (same meaning as in `AdminRegistration`).
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for students.
+
+### GET /api/admin/students
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "students": AdminStudent[] }`, newest `createdAt` first. Search by `STU-`, name or email and CSV export run in the browser on this list (no paging in Phase 1).
+
+### GET /api/admin/students/:studentId
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "student": AdminStudent, "enrollments": AdminStudentEnrollment[] }`, enrollments newest `enrolledAt` first.
+Errors: `404 { "code": "student_not_found" }`.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

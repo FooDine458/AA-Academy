@@ -146,6 +146,21 @@ export const setAdminRegistrationStatus = (
     { method: "PATCH", body: JSON.stringify({ status }) },
   );
 
+// Admin students (T5.7). Admins and Coordinators; search and CSV run in the browser.
+export type AdminStudent = Pick<
+  AdminRegistration,
+  "studentId" | "name" | "email" | "phone" | "organization" | "position"
+> & { createdAt: string; lastEnrolledAt: string; enrollmentCount: number };
+export type AdminStudentEnrollment = Pick<
+  AdminRegistration,
+  "reference" | "status" | "enrolledAt" | "courseCode" | "courseTitle" | "category" | "startsAt"
+>;
+export const getAdminStudents = () => apiFetch<{ students: AdminStudent[] }>("/admin/students");
+export const getAdminStudent = (studentId: string) =>
+  apiFetch<{ student: AdminStudent; enrollments: AdminStudentEnrollment[] }>(
+    `/admin/students/${encodeURIComponent(studentId)}`,
+  );
+
 // Student account (T4.8) and linking past guest enrollments (T4.9).
 export type EnrollmentStatus = "confirmed" | "pending" | "cancelled";
 export type StudentEnrollment = {

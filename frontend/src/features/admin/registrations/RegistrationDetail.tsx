@@ -281,7 +281,7 @@ function FailureAlert({ failure }: { failure: Failure }) {
   );
 }
 
-function InfoCard({ title, children }: { title: string; children: ReactNode }) {
+export function InfoCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
       <h2 className="text-lg font-bold">{title}</h2>
@@ -290,7 +290,7 @@ function InfoCard({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Info({ label, mono, children }: { label: string; mono?: boolean; children: ReactNode }) {
+export function Info({ label, mono, children }: { label: string; mono?: boolean; children: ReactNode }) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
       <dt className="text-sm text-muted-foreground">{label}</dt>

@@ -1601,6 +1601,44 @@
           "generic": "The status could not be changed. Try again."
         }
       }
+    },
+    "students": {
+      "caption": "Students",
+      "searchPlaceholder": "Search STU- ID, name or email…",
+      "empty": "No students yet. A student record is created at their first enrollment.",
+      "loadErrorTitle": "Students could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "open": "Open",
+      "openLabel": "Open {name}",
+      "columns": {
+        "studentId": "Student ID",
+        "student": "Student",
+        "organization": "Organization",
+        "enrollments": "Enrollments",
+        "lastEnrolledAt": "Last enrolled",
+        "actions": "Actions"
+      },
+      "csv": {
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "position": "Position",
+        "createdAt": "First enrolled"
+      },
+      "detail": {
+        "back": "All students",
+        "loading": "Loading student…",
+        "notFoundTitle": "Student not found",
+        "notFoundText": "There is no student {studentId}.",
+        "loadErrorTitle": "Student could not load",
+        "eyebrow": "Student",
+        "profileTitle": "Contact and work",
+        "none": "Not given",
+        "historyTitle": "Enrollment history ({count})",
+        "historyCaption": "Enrollments of {name}",
+        "historyEmpty": "This student has no enrollments."
+      }
     }
   }
 }

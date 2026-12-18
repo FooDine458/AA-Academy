@@ -25,6 +25,7 @@ import {
   matchesRegistrationFilters,
   parseRegistrationFilters,
 } from "@/features/admin/registrations/rules";
+import { studentEnrollments, studentsFromRegistrations } from "@/features/admin/students/rules";
 import {
   nextTrainerId,
   photoProblem,
@@ -795,6 +796,35 @@ const adminRegistrationsHandlers = [
   }),
 ];
 
+/*
+ * Admin students (T5.7 draft). Built from the registration store, so a status change made on
+ * a registration shows in the student's history straight away.
+ */
+const adminStudentsHandlers = [
+  http.get("/api/admin/students", async ({ cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    return HttpResponse.json({ students: studentsFromRegistrations(await readRegistrations()) });
+  }),
+  http.get("/api/admin/students/:studentId", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(250);
+    const registrations = await readRegistrations();
+    const student = studentsFromRegistrations(registrations).find(
+      (s) => s.studentId === params.studentId,
+    );
+    if (!student) return HttpResponse.json({ code: "student_not_found" }, { status: 404 });
+    return HttpResponse.json({
+      student,
+      enrollments: studentEnrollments(registrations, student.studentId),
+    });
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(TRAINER_STORE, () => passthrough()),
@@ -817,6 +847,7 @@ export const handlers = [
   ...adminCoursesHandlers,
   ...adminTrainersHandlers,
   ...adminRegistrationsHandlers,
+  ...adminStudentsHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 12:00 | T5.7 Admin students | done (not pushed)
+
+- Branch: feat/T5.7-admin-students (from feat/T5.6-admin-registrations)
+- Done: `/admin/students` lists students (Student ID, name + email, organization, enrollment count, last enrolled, Open) in the shared DataTable with sort, search by `STU-`, name or email (kept in the URL as `?q=`) and CSV export (ID, name, email, phone, organization, position, first enrolled, last enrolled, enrollments). `/admin/students/[studentId]` shows contact and work details and the enrollment history (reference linking to the registration detail, course, enrolled, starts, status badge). Loading, empty, not found and error (with retry) states. Admins and Coordinators, read-only (PLAN permissions). Reused `setQuery`, `InfoCard`/`Info` and the status badge from T5.6 (now exported).
+- Mocks: no new store. MSW builds students from the T5.6 registration store (`features/admin/students/rules.ts`: one row per `STU-`, contact details from the latest enrollment, `createdAt` = first enrollment), so confirming or cancelling a registration shows in the student history straight away. `GET /api/admin/students` and `GET /api/admin/students/:studentId` (404 `student_not_found`).
+- Not done: real backend. No edit or merge of student records (not in the task). Students who registered an account but never enrolled have no `STU-` (D5) and do not appear.
+- Next step: backend implements the T5.7 draft endpoints in `docs/api-contract.md`. Otherwise continue with T5.8 Admin events and inquiries.
+- Files touched: frontend/src/features/admin/students/{rules.ts,rules.test.ts,StudentsScreen.tsx,StudentDetail.tsx}, frontend/src/app/admin/students/{page.tsx,[studentId]/page.tsx}, frontend/src/features/admin/registrations/{RegistrationsScreen.tsx,RegistrationDetail.tsx} (exports only), frontend/src/mocks/handlers.ts, frontend/src/lib/api/client.ts, frontend/src/messages/en.json, docs/api-contract.md, PLAN.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (107, 5 new). Browser (Chrome DevTools, mock mode, Coordinator): list shows 6 students; search `STU-2026-00042` and `rotha.pich@example` each find one row and write `q` to the URL; CSV has 9 columns and the right rows; SOK Malis detail shows 4 enrollments newest first with links; confirming ENR-2026-000098 through the API shows Confirmed in her history; unknown `STU-2026-99999` shows "Student not found" (API 404); no page overflow at 500 px (Chrome minimum) on list and detail; signed out 401, student session 403 on both endpoints.
+- Blockers / questions: none.
+- Requests for backend: implement the T5.7 student endpoints as drafted in `docs/api-contract.md` (`enrollmentCount` over all statuses, `createdAt` = when the `STU-` was issued, newest first).
+
 ## 2026-12-18 11:30 | T5.6 Admin registrations | done (not pushed)
 
 - Branch: feat/T5.6-admin-registrations (from feat/T5.5-admin-trainers)
