@@ -7,11 +7,12 @@ import {
   type OtpInput,
   type ProfileInput,
 } from "@/features/account/schema";
+import { createStaffSchema, type CreateStaffInput } from "@/features/admin/users/schema";
 import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
 import { inquirySchema } from "@/features/contact/schema";
 import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
-import type { StudentEnrollment } from "@/lib/api/client";
+import type { AdminUser, StudentEnrollment } from "@/lib/api/client";
 
 // 400 with the first error per field, the shape the forms map onto fields.
 async function invalid(schema: ZodType, request: Request) {
@@ -41,17 +42,63 @@ function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) 
   return h;
 }
 
-const mockUser = (email: string) => ({
-  id: "STU-2026-00042",
-  name: "SOK Malis",
-  email,
-  role:
-    email === "admin@example.com"
-      ? "admin"
-      : email === "coordinator@example.com"
-        ? "coordinator"
-        : "student",
+// Staff accounts (T5.2). Fake data only; the two seeded logins use password123 and new
+// accounts created in the Users screen stay for this browser session.
+type MockStaffAccount = AdminUser & { password: string };
+
+const staffAccounts: MockStaffAccount[] = [
+  {
+    id: "usr-2026-00001",
+    name: "SOK Malis",
+    email: "admin@example.com",
+    role: "admin",
+    createdAt: "2026-12-10T09:00:00+07:00",
+    password: "password123",
+  },
+  {
+    id: "usr-2026-00002",
+    name: "MEAS Sokha",
+    email: "coordinator@example.com",
+    role: "coordinator",
+    createdAt: "2026-12-11T10:30:00+07:00",
+    password: "password123",
+  },
+  {
+    id: "usr-2026-00003",
+    name: "HENG Vibol",
+    email: "vibol.heng@example.com",
+    role: "admin",
+    createdAt: "2026-12-12T14:15:00+07:00",
+    password: "password123",
+  },
+  {
+    id: "usr-2026-00004",
+    name: "LY Sreymom",
+    email: "sreymom.ly@example.com",
+    role: "coordinator",
+    createdAt: "2026-12-15T08:45:00+07:00",
+    password: "password123",
+  },
+];
+let nextStaffNumber = 5;
+
+const publicStaffUser = (user: MockStaffAccount): AdminUser => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  createdAt: user.createdAt,
 });
+const findStaffAccount = (email: string) =>
+  staffAccounts.find((account) => account.email === email.trim().toLowerCase());
+
+const mockUser = (email: string) => {
+  const staff = findStaffAccount(email);
+  if (staff) {
+    return { id: staff.id, name: staff.name, email: staff.email, role: staff.role };
+  }
+  return { id: "STU-2026-00042", name: "SOK Malis", email, role: "student" as const };
+};
 
 const hasSession = (cookies: Partial<Record<string, string>>) =>
   Boolean(cookies.aa_access && cookies.aa_refresh);
@@ -228,7 +275,8 @@ const authHandlers = [
     if (body?.email?.endsWith("@fail.example.com")) return ok(500);
     if (body?.email === "locked@example.com")
       return HttpResponse.json({ code: "too_many_attempts" }, { status: 429 });
-    if (body?.password !== "password123")
+    const expectedPassword = findStaffAccount(body?.email ?? "")?.password ?? "password123";
+    if (body?.password !== expectedPassword)
       return HttpResponse.json({ code: "invalid_credentials" }, { status: 401 });
     if (body.email === "unverified@example.com")
       return HttpResponse.json({ code: "email_not_verified" }, { status: 403 });
@@ -265,8 +313,46 @@ const authHandlers = [
   ),
 ];
 
+// Admin staff accounts (T5.2): Admin only; Coordinators and students get 403.
+const adminUsersHandlers = [
+  http.get("/api/admin/users", async ({ cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    if (mockUser(sessionEmail(cookies)).role !== "admin")
+      return HttpResponse.json({ code: "forbidden" }, { status: 403 });
+    await delay(300);
+    return HttpResponse.json({ users: staffAccounts.map(publicStaffUser) });
+  }),
+  http.post("/api/admin/users", async ({ request, cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    if (mockUser(sessionEmail(cookies)).role !== "admin")
+      return HttpResponse.json({ code: "forbidden" }, { status: 403 });
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as CreateStaffInput | null;
+    const bad = await invalid(createStaffSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const email = body.email.trim().toLowerCase();
+    if (findStaffAccount(email) || email === "student@example.com")
+      return HttpResponse.json({ code: "email_taken" }, { status: 409 });
+    const user: MockStaffAccount = {
+      id: `usr-2026-${String(nextStaffNumber++).padStart(5, "0")}`,
+      name: body.name.trim(),
+      email,
+      role: body.role,
+      createdAt: new Date().toISOString(),
+      password: body.password,
+    };
+    staffAccounts.unshift(user);
+    return HttpResponse.json({ user: publicStaffUser(user) }, { status: 201 });
+  }),
+];
+
 export const handlers = [
   ...authHandlers,
+  ...adminUsersHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

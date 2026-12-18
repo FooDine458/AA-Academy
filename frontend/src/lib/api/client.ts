@@ -1,4 +1,5 @@
 import type { ProfileInput } from "@/features/account/schema";
+import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
 import type { EnrollmentInput } from "@/features/enrollment/schema";
@@ -123,6 +124,18 @@ export type StudentEnrollment = {
 };
 export const getMyEnrollments = () =>
   apiFetch<{ enrollments: StudentEnrollment[] }>("/me/enrollments");
+
+// Admin staff accounts (T5.2). Admin only: Coordinators and students get 403.
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "coordinator" | "admin";
+  createdAt: string;
+};
+export const getStaffUsers = () => apiFetch<{ users: AdminUser[] }>("/admin/users");
+export const createStaffUser = (input: CreateStaffInput) =>
+  post<{ user: AdminUser }>("/admin/users", input);
 
 export type LinkRequestResult = { sentTo: string; expiresInSeconds: number };
 export const requestEnrollmentLink = () =>

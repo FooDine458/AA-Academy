@@ -154,6 +154,28 @@ Errors: `400 { "errors": { code: "codeInvalid" } }`; `400 { "code": "otp_invalid
 
 ---
 
+## Phase 1 admin users endpoints (T5.2 draft)
+
+> Status: endpoints below are **draft** — frontend proposal from T5.2; backend to review, complete and mark `agreed`/`ready`.
+
+### GET /api/admin/users
+
+Status: draft
+Auth: admin
+Request: none
+Response: `200 { "users": [{ "id", "name", "email", "role": "coordinator" | "admin", "createdAt" }] }`. Staff accounts only (Coordinators and Admins), newest first; students are not listed.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators.
+
+### POST /api/admin/users
+
+Status: draft
+Auth: admin
+Request: `{ name, email, role: "coordinator" | "admin", password }`
+Response: `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Creates a staff account that can log in with the email and password. Email is stored lower-case and must be unique across all accounts (staff and students).
+Errors: `400 { "errors": { field: key } }` with keys `nameRequired`, `nameTooLong`, `emailInvalid`, `roleInvalid`, `passwordTooShort`, `passwordTooLong`; `409 { "code": "email_taken" }`; `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

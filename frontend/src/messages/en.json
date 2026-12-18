@@ -1167,6 +1167,51 @@
     },
     "comingSoon": "Coming soon",
     "comingSoonText": "This section is being built and will appear here soon.",
+    "users": {
+      "add": "Add staff account",
+      "caption": "Staff accounts",
+      "searchPlaceholder": "Search name, email or role…",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "created": "Created"
+      },
+      "empty": "No staff accounts yet. Add the first one to get started.",
+      "loadErrorTitle": "We could not load staff accounts",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "created": "Staff account created for {email}.",
+      "form": {
+        "title": "Add staff account",
+        "description": "They will be able to log in to the admin portal with this email and password.",
+        "close": "Close",
+        "name": "Full name",
+        "namePlaceholder": "e.g. MEAS Sokha",
+        "email": "Email",
+        "emailPlaceholder": "name@example.com",
+        "role": "Role",
+        "roleHint": "Admins can manage staff accounts and publish courses. Coordinators can manage every other admin section.",
+        "password": "Initial password",
+        "passwordPlaceholder": "At least 8 characters",
+        "cancel": "Cancel",
+        "submit": "Create account",
+        "submitting": "Creating account…"
+      },
+      "errors": {
+        "nameRequired": "Enter the staff member's full name.",
+        "nameTooLong": "Use 100 characters or fewer.",
+        "emailInvalid": "Enter a valid email address, like name@example.com.",
+        "roleInvalid": "Choose Coordinator or Admin.",
+        "passwordTooShort": "Use at least 8 characters.",
+        "passwordTooLong": "Use 128 characters or fewer.",
+        "emailTaken": "A staff account with this email already exists.",
+        "forbidden": "Only an Admin can create staff accounts.",
+        "genericTitle": "Something went wrong",
+        "genericText": "We could not create the account. Check your connection and try again.",
+        "invalid": "Check this field and try again."
+      }
+    },
     "table": {
       "search": "Search…",
       "searchLabel": "Search table",
