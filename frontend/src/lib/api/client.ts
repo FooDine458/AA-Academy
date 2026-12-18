@@ -110,6 +110,42 @@ export type EnrollmentResult = {
 export const enroll = (input: EnrollmentInput & { locale: string }) =>
   post<EnrollmentResult>("/enrollments", input);
 
+// Admin registrations (T5.6). Admins and Coordinators; filters go to the API as query params.
+export type AdminRegistration = {
+  reference: string;
+  status: EnrollmentStatus;
+  enrolledAt: string;
+  updatedAt: string;
+  courseCode: string;
+  courseTitle: string;
+  category: StudentEnrollment["category"];
+  startsAt: string;
+  studentId: string;
+  name: string;
+  email: string;
+  phone: string;
+  organization: string;
+  position: string;
+};
+export const getAdminRegistrations = (filters: Record<string, string>) => {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  return apiFetch<{ registrations: AdminRegistration[] }>(
+    `/admin/registrations${query ? `?${query}` : ""}`,
+  );
+};
+export const getAdminRegistration = (reference: string) =>
+  apiFetch<{ registration: AdminRegistration }>(
+    `/admin/registrations/${encodeURIComponent(reference)}`,
+  );
+export const setAdminRegistrationStatus = (
+  reference: string,
+  status: Exclude<EnrollmentStatus, "pending">,
+) =>
+  apiFetch<{ registration: AdminRegistration }>(
+    `/admin/registrations/${encodeURIComponent(reference)}`,
+    { method: "PATCH", body: JSON.stringify({ status }) },
+  );
+
 // Student account (T4.8) and linking past guest enrollments (T4.9).
 export type EnrollmentStatus = "confirmed" | "pending" | "cancelled";
 export type StudentEnrollment = {

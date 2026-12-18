@@ -1522,6 +1522,85 @@
         "close": "Close",
         "inUse": "{name} still teaches {codes}. Assign another trainer to those courses first."
       }
+    },
+    "registrations": {
+      "caption": "Registrations",
+      "searchPlaceholder": "Search ENR- reference, name or email…",
+      "empty": "No registrations yet.",
+      "emptyFiltered": "No registrations match these filters.",
+      "loadErrorTitle": "Registrations could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "open": "Open",
+      "openLabel": "Open {reference}",
+      "status": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled"
+      },
+      "columns": {
+        "reference": "Reference",
+        "student": "Student",
+        "course": "Course",
+        "enrolledAt": "Enrolled",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "csv": {
+        "studentId": "Student ID",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "organization": "Organization",
+        "position": "Position",
+        "courseCode": "Course code",
+        "courseTitle": "Course title"
+      },
+      "filters": {
+        "legend": "Filter registrations",
+        "course": "Course",
+        "allCourses": "All courses",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "from": "Enrolled from",
+        "to": "Enrolled to",
+        "clear": "Clear filters"
+      },
+      "detail": {
+        "back": "All registrations",
+        "loading": "Loading registration…",
+        "notFoundTitle": "Registration not found",
+        "notFoundText": "There is no registration {reference}.",
+        "eyebrow": "Registration",
+        "enrolledOn": "Enrolled {date} (Cambodia time)",
+        "studentTitle": "Student",
+        "courseTitle": "Course",
+        "category": "Category",
+        "startsAt": "Starts",
+        "none": "Not given",
+        "statusTitle": "Status",
+        "statusLead": "Confirm a pending registration or cancel one that will not go ahead.",
+        "confirm": "Confirm registration",
+        "cancel": "Cancel registration",
+        "saving": "Saving…",
+        "changed": {
+          "confirmed": "Registration confirmed.",
+          "cancelled": "Registration cancelled."
+        },
+        "cancelDialog": {
+          "title": "Cancel this registration?",
+          "description": "{name} will no longer be registered for {course} ({reference}). You can confirm it again later if there is still room.",
+          "keep": "Keep registration",
+          "confirm": "Cancel registration",
+          "close": "Close"
+        },
+        "errors": {
+          "invalidStatus": "This registration already has that status. Reload to see the latest.",
+          "courseFull": "The course is full, so this registration cannot be confirmed.",
+          "forbidden": "You do not have permission to change registrations.",
+          "generic": "The status could not be changed. Try again."
+        }
+      }
     }
   }
 }

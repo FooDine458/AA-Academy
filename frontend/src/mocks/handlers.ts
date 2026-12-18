@@ -21,6 +21,11 @@ import {
 } from "@/features/admin/courses/permissions";
 import { courseRequestSchema, isoToLocalInput } from "@/features/admin/courses/schema";
 import {
+  canSetRegistrationStatus,
+  matchesRegistrationFilters,
+  parseRegistrationFilters,
+} from "@/features/admin/registrations/rules";
+import {
   nextTrainerId,
   photoProblem,
   trainerRequestSchema,
@@ -34,6 +39,7 @@ import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/sc
 import type {
   AdminCourse,
   AdminCourseInput,
+  AdminRegistration,
   AdminTrainer,
   StudentEnrollment,
 } from "@/lib/api/client";
@@ -728,6 +734,67 @@ const adminTrainersHandlers = [
   }),
 ];
 
+/*
+ * Admin registrations (T5.6 draft). Admins and Coordinators view, filter and confirm or cancel
+ * registrations. Filters arrive as query params, newest first. One course code = one offering.
+ */
+const REGISTRATION_STORE = "/dev/mock-registrations";
+const registrationNotFound = () =>
+  HttpResponse.json({ code: "registration_not_found" }, { status: 404 });
+
+async function readRegistrations(): Promise<AdminRegistration[]> {
+  const response = await fetch(REGISTRATION_STORE, { cache: "no-store" });
+  if (!response.ok) throw new Error("mock registration store unavailable");
+  return ((await response.json()) as { registrations: AdminRegistration[] }).registrations;
+}
+
+const adminRegistrationsHandlers = [
+  http.get("/api/admin/registrations", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    const filters = parseRegistrationFilters(new URL(request.url).searchParams);
+    const registrations = (await readRegistrations())
+      .filter((r) => matchesRegistrationFilters(r, filters))
+      .sort((a, b) => Date.parse(b.enrolledAt) - Date.parse(a.enrolledAt));
+    return HttpResponse.json({ registrations });
+  }),
+  http.get("/api/admin/registrations/:reference", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(250);
+    const registration = (await readRegistrations()).find((r) => r.reference === params.reference);
+    return registration ? HttpResponse.json({ registration }) : registrationNotFound();
+  }),
+  http.patch("/api/admin/registrations/:reference", async ({ params, request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request.json().catch(() => null)) as { status?: string } | null;
+    if (body?.status !== "confirmed" && body?.status !== "cancelled") {
+      return HttpResponse.json({ errors: { status: "statusInvalid" } }, { status: 400 });
+    }
+    await delay(400);
+    const all = await readRegistrations();
+    const registration = all.find((r) => r.reference === params.reference);
+    if (!registration) return registrationNotFound();
+    if (!canSetRegistrationStatus(registration.status, body.status)) {
+      return HttpResponse.json({ code: "invalid_status" }, { status: 409 });
+    }
+    registration.status = body.status;
+    registration.updatedAt = new Date().toISOString();
+    const response = await fetch(REGISTRATION_STORE, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ registrations: all }),
+    });
+    if (!response.ok) throw new Error("mock registration store unavailable");
+    return HttpResponse.json({ registration });
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(TRAINER_STORE, () => passthrough()),
@@ -739,6 +806,8 @@ const mockStoreHandlers = [
   http.delete(STAFF_STORE, () => passthrough()),
   http.get(COURSE_STORE, () => passthrough()),
   http.put(COURSE_STORE, () => passthrough()),
+  http.get(REGISTRATION_STORE, () => passthrough()),
+  http.put(REGISTRATION_STORE, () => passthrough()),
 ];
 
 export const handlers = [
@@ -747,6 +816,7 @@ export const handlers = [
   ...adminUsersHandlers,
   ...adminCoursesHandlers,
   ...adminTrainersHandlers,
+  ...adminRegistrationsHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

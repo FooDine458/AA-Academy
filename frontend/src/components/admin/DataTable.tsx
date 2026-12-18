@@ -40,6 +40,10 @@ export type DataTableProps<TData extends RowData> = {
   pageSizeOptions?: number[];
   isLoading?: boolean;
   getRowId?: (row: TData, index: number) => string;
+  /** Starting search text, e.g. read from the URL query. */
+  initialSearch?: string;
+  /** Called on every search change, e.g. to keep the search in the URL. */
+  onSearchChange?: (value: string) => void;
 };
 
 function headerText(header: unknown, fallback: string) {
@@ -69,6 +73,8 @@ export function DataTable<TData extends RowData>({
   pageSizeOptions = [10, 25, 50],
   isLoading = false,
   getRowId,
+  initialSearch = "",
+  onSearchChange,
 }: DataTableProps<TData>) {
   const t = useTranslations("Admin.table");
   const searchId = useId();
@@ -78,7 +84,10 @@ export function DataTable<TData extends RowData>({
     columns,
     getRowId,
     globalFilterFn: "includesString",
-    initialState: { pagination: { pageIndex: 0, pageSize: initialPageSize } },
+    initialState: {
+      globalFilter: initialSearch,
+      pagination: { pageIndex: 0, pageSize: initialPageSize },
+    },
   });
 
   const rows = table.getRowModel().rows;
@@ -99,6 +108,7 @@ export function DataTable<TData extends RowData>({
   function handleSearch(value: string) {
     table.setGlobalFilter(value);
     table.setPageIndex(0);
+    onSearchChange?.(value);
   }
 
   function handlePageSize(value: number) {

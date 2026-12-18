@@ -308,6 +308,38 @@ Errors: `400 { "code": "photo_invalid" }`.
 
 ---
 
+## Phase 1 admin registrations endpoints (T5.6 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from T5.6; backend to review, complete and mark `agreed`/`ready`. Admins and Coordinators view and update registrations (PLAN permissions table). In Phase 1 one course code is one offering, so the course filter is also the offering filter.
+
+`AdminRegistration`: `{ reference: "ENR-YYYY-NNNNNN", status: "pending"|"confirmed"|"cancelled", enrolledAt, updatedAt, courseCode, courseTitle, category: "AI"|"LAW"|"TAX"|"HR"|"IT"|"BUS", startsAt, studentId: "STU-YYYY-NNNNN", name, email, phone, organization, position }`. `organization` and `position` may be empty strings. Timestamps are ISO 8601.
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for students.
+
+### GET /api/admin/registrations
+
+Status: draft
+Auth: admin, coordinator
+Request: optional query `course` (course code), `status` (`pending|confirmed|cancelled`), `from` and `to` (`YYYY-MM-DD`, inclusive, compared with `enrolledAt` as a calendar day in Asia/Phnom_Penh). Unknown or malformed values are ignored.
+Response: `200 { "registrations": AdminRegistration[] }`, newest `enrolledAt` first. Search by `ENR-`, name or email and CSV export run in the browser on this list (no paging in Phase 1).
+
+### GET /api/admin/registrations/:reference
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "registration": AdminRegistration }`.
+Errors: `404 { "code": "registration_not_found" }`.
+
+### PATCH /api/admin/registrations/:reference
+
+Status: draft
+Auth: admin, coordinator
+Request: `{ status: "confirmed" | "cancelled" }`. `pending` is only set by a new enrollment.
+Response: `200 { "registration": AdminRegistration }` with the new status and `updatedAt`. Written to AuditLog (who, when, old and new status). No email is sent in Phase 1 (T5.9 has no status-change template).
+Errors: `400 { "errors": { "status": "statusInvalid" } }`; `404 { "code": "registration_not_found" }`; `409 { "code": "invalid_status" }` when the registration already has that status; `409 { "code": "course_full" }` when confirming would go over the offering capacity (confirmed registrations count against capacity).
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.
