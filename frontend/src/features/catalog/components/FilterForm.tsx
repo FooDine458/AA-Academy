@@ -1,6 +1,7 @@
-import { useTranslations } from "next-intl";
+import Form from "next/form";
+import { useLocale, useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
+import { Link, getPathname } from "@/i18n/navigation";
 
 import { trainers } from "../../trainers/data";
 import {
@@ -10,6 +11,7 @@ import {
   LANGUAGES,
   LEVELS,
   hiddenEntries,
+  toParams,
   type CatalogQuery,
 } from "../query";
 
@@ -81,6 +83,7 @@ export function FilterForm({
   showHeader: boolean;
 }) {
   const t = useTranslations("Catalog");
+  const locale = useLocale();
   const date = (name: "from" | "to") => (
     <div>
       <label htmlFor={`${id}-${name}`} className="text-xs text-muted-foreground">
@@ -109,7 +112,13 @@ export function FilterForm({
   );
 
   return (
-    <form method="get">
+    // next/form: a client-side navigation that keeps the scroll position. The key remounts the
+    // fields when the URL changes (Reset all, chips), since they only read their default values.
+    <Form
+      key={toParams(q).toString()}
+      action={getPathname({ locale, href: "/courses" })}
+      scroll={false}
+    >
       {hiddenEntries(q, [
         "from",
         "to",
@@ -213,6 +222,6 @@ export function FilterForm({
           <ResetLink />
         </p>
       )}
-    </form>
+    </Form>
   );
 }

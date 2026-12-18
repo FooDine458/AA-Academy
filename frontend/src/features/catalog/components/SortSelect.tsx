@@ -1,10 +1,14 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import Form from "next/form";
+import { useLocale, useTranslations } from "next-intl";
+
+import { getPathname } from "@/i18n/navigation";
 
 import { SORTS, type CatalogQuery } from "../query";
 
-// A GET form that submits on change; the noscript button covers the no-JS case.
+// A GET form that submits on change (a client-side navigation via next/form, keeping the scroll
+// position); the noscript button covers the no-JS case.
 export function SortSelect({
   value,
   hidden,
@@ -13,8 +17,13 @@ export function SortSelect({
   hidden: [string, string][];
 }) {
   const t = useTranslations("Catalog");
+  const locale = useLocale();
   return (
-    <form method="get" className="flex items-center gap-2">
+    <Form
+      action={getPathname({ locale, href: "/courses" })}
+      scroll={false}
+      className="flex items-center gap-2"
+    >
       {hidden.map(([k, v]) => (
         <input key={`${k}-${v}`} type="hidden" name={k} value={v} />
       ))}
@@ -22,6 +31,7 @@ export function SortSelect({
         {t("sort")}
       </label>
       <select
+        key={value} // remount on navigation so the shown option follows the URL
         id="catalog-sort"
         name="sort"
         defaultValue={value}
@@ -42,6 +52,6 @@ export function SortSelect({
           {t("sort")}
         </button>
       </noscript>
-    </form>
+    </Form>
   );
 }

@@ -2,7 +2,7 @@
 
 import { SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,8 +17,10 @@ import {
 // Below lg the same filter form opens in a sheet (children is the server-rendered form).
 export function FilterSheet({ children }: { children: ReactNode }) {
   const t = useTranslations("Catalog");
+  // The form navigates on the client (next/form), so nothing reloads: close the sheet on Apply.
+  const [open, setOpen] = useState(false);
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="secondary" className="lg:hidden">
           <SlidersHorizontalIcon data-icon="inline-start" />
@@ -39,7 +41,9 @@ export function FilterSheet({ children }: { children: ReactNode }) {
             </Button>
           </SheetClose>
         </div>
-        <div className="px-5 py-5">{children}</div>
+        <div className="px-5 py-5" onSubmit={() => setOpen(false)}>
+          {children}
+        </div>
       </SheetContent>
     </Sheet>
   );

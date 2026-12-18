@@ -1,8 +1,9 @@
 import { SearchIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import Form from "next/form";
+import { useLocale, useTranslations } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { Link } from "@/i18n/navigation";
+import { Link, getPathname } from "@/i18n/navigation";
 
 import { matchesAll, searchContent } from "../match";
 
@@ -29,8 +30,14 @@ type Item = { key: string; href: string; eyebrow: string; title: string; text: s
 
 export function SearchForm({ query }: { query: string }) {
   const t = useTranslations("Search");
+  const locale = useLocale();
   return (
-    <form method="get" role="search" className="relative">
+    <Form
+      key={query} // remount so the box shows the URL's query after a client-side navigation
+      action={getPathname({ locale, href: "/search" })}
+      role="search"
+      className="relative"
+    >
       <label htmlFor="site-q" className="sr-only">
         {t("label")}
       </label>
@@ -49,7 +56,7 @@ export function SearchForm({ query }: { query: string }) {
       <button type="submit" className="sr-only">
         {t("button")}
       </button>
-    </form>
+    </Form>
   );
 }
 

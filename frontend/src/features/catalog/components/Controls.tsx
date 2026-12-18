@@ -1,7 +1,8 @@
 import { SearchIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import Form from "next/form";
+import { useLocale, useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
+import { Link, getPathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 import {
@@ -27,10 +28,16 @@ export function Hidden({ q, omit }: { q: CatalogQuery; omit: string[] }) {
 // Search box and format pills (hero, right column).
 export function HeroControls({ q }: { q: CatalogQuery }) {
   const t = useTranslations("Catalog");
+  const locale = useLocale();
   const pills = [undefined, ...FORMATS] as const;
   return (
     <div className="flex flex-col gap-3">
-      <form method="get" role="search" className="relative">
+      <Form
+        key={q.q} // remount so the box shows the URL's query after a client-side navigation
+        action={getPathname({ locale, href: "/courses" })}
+        role="search"
+        className="relative"
+      >
         <Hidden q={q} omit={["q"]} />
         <label htmlFor="catalog-q" className="sr-only">
           {t("searchLabel")}
@@ -50,7 +57,7 @@ export function HeroControls({ q }: { q: CatalogQuery }) {
         <button type="submit" className="sr-only">
           {t("searchButton")}
         </button>
-      </form>
+      </Form>
       <div role="group" aria-label={t("formatLabel")} className="flex flex-wrap gap-2">
         {pills.map((f) => (
           <Link
