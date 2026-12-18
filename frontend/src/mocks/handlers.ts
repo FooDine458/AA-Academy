@@ -54,19 +54,33 @@ const studentUser = (email: string) => ({
   role: "student" as const,
 });
 
-async function fetchStaffAccounts(): Promise<MockStaffAccount[]> {
+type StaffStoreData = { users?: MockStaffAccount[]; deletedEmails?: string[] };
+
+async function fetchStaffStore(): Promise<{
+  accounts: MockStaffAccount[];
+  deletedEmails: string[];
+}> {
   try {
     const response = await fetch(STAFF_STORE, { cache: "no-store" });
-    if (!response.ok) return [];
-    const data = (await response.json()) as { users?: MockStaffAccount[] };
-    return data.users ?? [];
+    if (!response.ok) return { accounts: [], deletedEmails: [] };
+    const data = (await response.json()) as StaffStoreData;
+    return { accounts: data.users ?? [], deletedEmails: data.deletedEmails ?? [] };
   } catch {
-    return [];
+    return { accounts: [], deletedEmails: [] };
   }
 }
 
+const fetchStaffAccounts = async () => (await fetchStaffStore()).accounts;
+
 const findStaffAccount = async (email: string) =>
   (await fetchStaffAccounts()).find((account) => account.email === email.trim().toLowerCase());
+
+// Deleted staff accounts lose their sessions and can no longer sign in.
+async function isDeletedStaffEmail(email: string) {
+  const trimmed = email.trim().toLowerCase();
+  const { accounts, deletedEmails } = await fetchStaffStore();
+  return deletedEmails.includes(trimmed) && !accounts.some((account) => account.email === trimmed);
+}
 
 async function mockUser(email: string) {
   const staff = await findStaffAccount(email);
@@ -80,6 +94,8 @@ const hasSession = (cookies: Partial<Record<string, string>>) =>
   Boolean(cookies.aa_access && cookies.aa_refresh);
 const sessionEmail = (cookies: Partial<Record<string, string>>) =>
   decodeURIComponent(cookies.aa_refresh ?? "");
+const hasActiveSession = async (cookies: Partial<Record<string, string>>) =>
+  hasSession(cookies) && !(await isDeletedStaffEmail(sessionEmail(cookies)));
 
 // Saved profile for enrolled students (T4.7 GET/PATCH /api/me/profile); fake data only.
 const mockProfile = (email: string) => ({
@@ -159,8 +175,8 @@ const unauthorized = () => HttpResponse.json({ code: "unauthorized" }, { status:
  */
 const authHandlers = [
   http.get("/api/auth/me", async ({ cookies }) =>
-    cookies.aa_access && cookies.aa_refresh
-      ? HttpResponse.json({ user: await mockUser(decodeURIComponent(cookies.aa_refresh)) })
+    (await hasActiveSession(cookies))
+      ? HttpResponse.json({ user: await mockUser(sessionEmail(cookies)) })
       : HttpResponse.json({ code: "unauthorized" }, { status: 401 }),
   ),
   http.post("/api/auth/refresh", ({ cookies }) =>
@@ -251,6 +267,8 @@ const authHandlers = [
     if (body?.email?.endsWith("@fail.example.com")) return ok(500);
     if (body?.email === "locked@example.com")
       return HttpResponse.json({ code: "too_many_attempts" }, { status: 429 });
+    if (await isDeletedStaffEmail(body?.email ?? ""))
+      return HttpResponse.json({ code: "invalid_credentials" }, { status: 401 });
     const staff = await findStaffAccount(body?.email ?? "");
     const expectedPassword = staff?.password ?? "password123";
     if (body?.password !== expectedPassword)
@@ -297,7 +315,7 @@ const authHandlers = [
 // Admin staff accounts (T5.2): Admin only; Coordinators and students get 403.
 const adminUsersHandlers = [
   http.get("/api/admin/users", async ({ cookies }) => {
-    if (!hasSession(cookies)) return unauthorized();
+    if (!(await hasActiveSession(cookies))) return unauthorized();
     if ((await mockUser(sessionEmail(cookies))).role !== "admin")
       return HttpResponse.json({ code: "forbidden" }, { status: 403 });
     await delay(300);
@@ -305,7 +323,7 @@ const adminUsersHandlers = [
     return HttpResponse.json({ users: accounts.map(publicStaffUser) });
   }),
   http.post("/api/admin/users", async ({ request, cookies }) => {
-    if (!hasSession(cookies)) return unauthorized();
+    if (!(await hasActiveSession(cookies))) return unauthorized();
     if ((await mockUser(sessionEmail(cookies))).role !== "admin")
       return HttpResponse.json({ code: "forbidden" }, { status: 403 });
     const body = (await request
@@ -331,12 +349,29 @@ const adminUsersHandlers = [
       return HttpResponse.json({ code: "server_error" }, { status: 500 });
     return HttpResponse.json({ user: data.user }, { status: 201 });
   }),
+  http.delete("/api/admin/users/:id", async ({ params, cookies }) => {
+    if (!(await hasActiveSession(cookies))) return unauthorized();
+    const me = await mockUser(sessionEmail(cookies));
+    if (me.role !== "admin") return HttpResponse.json({ code: "forbidden" }, { status: 403 });
+    const id = String(params.id);
+    if (id === me.id) return HttpResponse.json({ code: "cannot_delete_self" }, { status: 409 });
+    await delay(400);
+    const response = await fetch(`${STAFF_STORE}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    const data = (await response.json().catch(() => null)) as { code?: string } | null;
+    if (response.status === 404 && data?.code === "user_not_found")
+      return HttpResponse.json({ code: "user_not_found" }, { status: 404 });
+    if (!response.ok) return HttpResponse.json({ code: "server_error" }, { status: 500 });
+    return ok();
+  }),
 ];
 
 // Let the dev-only mock staff store reach the Next server; MSW leaves it alone.
 const mockStoreHandlers = [
   http.get(STAFF_STORE, () => passthrough()),
   http.post(STAFF_STORE, () => passthrough()),
+  http.delete(STAFF_STORE, () => passthrough()),
 ];
 
 export const handlers = [

@@ -136,6 +136,8 @@ export type AdminUser = {
 export const getStaffUsers = () => apiFetch<{ users: AdminUser[] }>("/admin/users");
 export const createStaffUser = (input: CreateStaffInput) =>
   post<{ user: AdminUser }>("/admin/users", input);
+export const deleteStaffUser = (id: string) =>
+  apiFetch<null>(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 export type LinkRequestResult = { sentTo: string; expiresInSeconds: number };
 export const requestEnrollmentLink = () =>

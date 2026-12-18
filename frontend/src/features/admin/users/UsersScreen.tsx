@@ -6,6 +6,7 @@ import {
   PlusIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
+  Trash2Icon,
 } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
@@ -16,7 +17,9 @@ import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getStaffUsers, type AdminUser } from "@/lib/api/client";
+import { useSession } from "@/lib/auth/session";
 
+import { DeleteUserDialog } from "./DeleteUserDialog";
 import { UserFormDialog } from "./UserFormDialog";
 
 type LoadState =
@@ -53,16 +56,24 @@ function RoleBadge({ role }: { role: AdminUser["role"] }) {
   );
 }
 
-// T5.2: Admin-only staff accounts screen. Lists staff from GET /api/admin/users and creates
-// Coordinator or Admin accounts with POST /api/admin/users.
+// T5.2: Admin-only staff accounts screen. Lists staff from GET /api/admin/users, creates
+// Coordinator or Admin accounts with POST /api/admin/users, and deletes other staff accounts
+// with DELETE /api/admin/users/:id (an Admin cannot delete their own account).
 export function UsersScreen() {
   const t = useTranslations("Admin");
   const tUsers = useTranslations("Admin.users");
+  const session = useSession();
+  const currentUserId = session.user?.id;
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [createdMessage, setCreatedMessage] = useState<string | null>(null);
+  const [deletingUser, setDeletingUser] = useState<AdminUser | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{
+    kind: "created" | "deleted";
+    email: string;
+  } | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -92,8 +103,18 @@ export function UsersScreen() {
         ? { status: "ready", users: [user, ...current.users.filter((u) => u.id !== user.id)] }
         : current,
     );
-    setCreatedMessage(user.email);
+    setStatusMessage({ kind: "created", email: user.email });
     setDialogOpen(false);
+  }
+
+  function handleDeleted(user: AdminUser) {
+    setState((current) =>
+      current.status === "ready"
+        ? { status: "ready", users: current.users.filter((item) => item.id !== user.id) }
+        : current,
+    );
+    setStatusMessage({ kind: "deleted", email: user.email });
+    setDeletingUser(null);
   }
 
   const columns = useMemo(
@@ -118,8 +139,40 @@ export function UsersScreen() {
             </span>
           ),
         }),
+        columnHelper.display({
+          id: "actions",
+          header: tUsers("columns.actions"),
+          enableSorting: false,
+          enableGlobalFilter: false,
+          cell: ({ row }) => {
+            const user = row.original;
+            if (user.id === currentUserId) {
+              return (
+                <span className="text-xs font-semibold whitespace-nowrap text-muted-foreground">
+                  {tUsers("delete.self")}
+                </span>
+              );
+            }
+            return (
+              <Button
+                type="button"
+                variant="destructive"
+                size="xs"
+                aria-label={tUsers("delete.label", { name: user.name })}
+                onClick={(event) => {
+                  deleteTriggerRef.current = event.currentTarget;
+                  setStatusMessage(null);
+                  setDeletingUser(user);
+                }}
+              >
+                <Trash2Icon aria-hidden="true" />
+                {tUsers("delete.action")}
+              </Button>
+            );
+          },
+        }),
       ]),
-    [tUsers],
+    [currentUserId, tUsers],
   );
 
   const csvColumns = useMemo<CsvColumn<AdminUser>[]>(
@@ -148,7 +201,7 @@ export function UsersScreen() {
           ref={addButtonRef}
           type="button"
           onClick={() => {
-            setCreatedMessage(null);
+            setStatusMessage(null);
             setDialogOpen(true);
           }}
           disabled={state.status !== "ready"}
@@ -158,13 +211,15 @@ export function UsersScreen() {
         </Button>
       </div>
 
-      {createdMessage && (
+      {statusMessage && (
         <p
           role="status"
           className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {tUsers("created", { email: createdMessage })}
+          {statusMessage.kind === "created"
+            ? tUsers("created", { email: statusMessage.email })
+            : tUsers("deleted", { email: statusMessage.email })}
         </p>
       )}
 
@@ -217,12 +272,23 @@ export function UsersScreen() {
       )}
 
       {state.status === "ready" && (
-        <UserFormDialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          onCreated={handleCreated}
-          returnFocusRef={addButtonRef}
-        />
+        <>
+          <UserFormDialog
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            onCreated={handleCreated}
+            returnFocusRef={addButtonRef}
+          />
+          <DeleteUserDialog
+            user={deletingUser}
+            onOpenChange={(open) => {
+              if (!open) setDeletingUser(null);
+            }}
+            onDeleted={handleDeleted}
+            returnFocusRef={addButtonRef}
+            triggerRef={deleteTriggerRef}
+          />
+        </>
       )}
     </section>
   );

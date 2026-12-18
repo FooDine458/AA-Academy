@@ -171,8 +171,16 @@ Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for stud
 Status: draft
 Auth: admin
 Request: `{ name, email, role: "coordinator" | "admin", password }`
-Response: `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Creates a staff account that can log in with the email and password. Email is stored lower-case and must be unique across all accounts (staff and students).
+Response: `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Creates a staff account that can log in with the email and password. Email is stored lower-case and must be unique across active accounts (staff and students); an email freed by `DELETE /api/admin/users/:id` can be reused.
 Errors: `400 { "errors": { field: key } }` with keys `nameRequired`, `nameTooLong`, `emailInvalid`, `roleInvalid`, `passwordTooShort`, `passwordTooLong`; `409 { "code": "email_taken" }`; `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators.
+
+### DELETE /api/admin/users/:id
+
+Status: draft
+Auth: admin
+Request: path `id`
+Response: `200` empty body; deletes the staff account and revokes their sessions so they can no longer sign in. Admins cannot delete their own account.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators; `404 { "code": "user_not_found" }`; `409 { "code": "cannot_delete_self" }`.
 
 ---
 

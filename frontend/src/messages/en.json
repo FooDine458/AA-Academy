@@ -401,15 +401,13 @@
     },
     "directory": {
       "title": "Contact directory",
-      "lead": "Choose the division that best matches your request. Each contact opens directly by phone, email or map.",
+      "lead": "Reach the Academy directly by phone or email.",
       "contactInfo": "Contact information",
       "phone": "Phone number",
       "email": "Email",
       "location": "Location",
       "openLocation": "Open in maps",
       "divisions": {
-        "lawFirm": "ANN & Associates Law Firm",
-        "company": "ANN & Associates Co., Ltd",
         "academy": "ANN & Associates Academy"
       }
     },
@@ -1175,13 +1173,15 @@
         "name": "Name",
         "email": "Email",
         "role": "Role",
-        "created": "Created"
+        "created": "Created",
+        "actions": "Actions"
       },
       "empty": "No staff accounts yet. Add the first one to get started.",
       "loadErrorTitle": "We could not load staff accounts",
       "loadErrorText": "Check your connection and try again.",
       "retry": "Try again",
       "created": "Staff account created for {email}.",
+      "deleted": "Staff account for {email} has been deleted.",
       "form": {
         "title": "Add staff account",
         "description": "They will be able to log in to the admin portal with this email and password.",
@@ -1210,6 +1210,23 @@
         "genericTitle": "Something went wrong",
         "genericText": "We could not create the account. Check your connection and try again.",
         "invalid": "Check this field and try again."
+      },
+      "delete": {
+        "action": "Delete",
+        "label": "Delete {name}",
+        "self": "Your account",
+        "title": "Delete staff account?",
+        "description": "This removes {name} ({email}) from the admin portal. They will no longer be able to log in, and this cannot be undone.",
+        "close": "Close",
+        "cancel": "Cancel",
+        "confirm": "Delete account",
+        "deleting": "Deleting…",
+        "errors": {
+          "cannotDeleteSelf": "You cannot delete your own account.",
+          "forbidden": "Only an Admin can delete staff accounts.",
+          "genericTitle": "Could not delete the account",
+          "genericText": "Check your connection and try again."
+        }
       }
     },
     "table": {
