@@ -401,15 +401,13 @@
     },
     "directory": {
       "title": "Contact directory",
-      "lead": "Choose the division that best matches your request. Each contact opens directly by phone, email or map.",
+      "lead": "Reach the Academy directly by phone or email.",
       "contactInfo": "Contact information",
       "phone": "Phone number",
       "email": "Email",
       "location": "Location",
       "openLocation": "Open in maps",
       "divisions": {
-        "lawFirm": "ANN & Associates Law Firm",
-        "company": "ANN & Associates Co., Ltd",
         "academy": "ANN & Associates Academy"
       }
     },
