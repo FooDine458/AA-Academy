@@ -4,6 +4,7 @@ import { useLocale } from "next-intl";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { getMe, logout as logoutRequest, type SessionUser } from "@/lib/api/client";
+import { SESSION_HINT } from "@/lib/auth/routes";
 
 type Session =
   | { status: "loading"; user: null }
@@ -19,7 +20,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ status: "loading", user: null });
 
   useEffect(() => {
-    getMe().then(
+    // No flag from the proxy means a guest: skip /auth/me and the refresh call its 401 triggers.
+    const hinted = document.cookie.split("; ").includes(`${SESSION_HINT}=1`);
+    (hinted ? getMe() : Promise.reject(new Error("guest"))).then(
       ({ user }) => setSession({ status: "signed-in", user }),
       () => setSession({ status: "signed-out", user: null }),
     );

@@ -29,7 +29,7 @@ import { EnrollmentSkeleton } from "./EnrollmentSkeleton";
 import { OfferingSummary } from "./EnrollmentSummary";
 
 const FIELD =
-  "h-[50px] w-full rounded-xl border border-border bg-[#faf9f7] px-4 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive";
+  "h-[50px] w-full rounded-xl border border-border bg-[#faf9f7] px-4 text-[15px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive read-only:text-muted-foreground";
 const LINK =
   "rounded font-bold text-brand-deep hover:underline focus-visible:ring-3 focus-visible:ring-ring outline-none";
 const ERROR_KEYS = [
@@ -199,6 +199,7 @@ function EnrollForm({
       required?: boolean;
       placeholder?: string;
       className?: string;
+      readOnly?: boolean;
     },
     reg: UseFormRegisterReturn,
   ) => (
@@ -218,6 +219,7 @@ function EnrollForm({
         type={opts.type ?? "text"}
         autoComplete={opts.autoComplete}
         placeholder={opts.placeholder}
+        readOnly={opts.readOnly}
         aria-required={opts.required || undefined}
       />
       {errorLine(name)}
@@ -322,6 +324,8 @@ function EnrollForm({
               autoComplete: "email",
               required: true,
               placeholder: tForm("emailPlaceholder"),
+              // The API enrolls the signed-in account, so its email is not editable here.
+              readOnly: Boolean(signedInEmail),
             },
             register("email"),
           )}

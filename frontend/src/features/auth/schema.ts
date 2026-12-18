@@ -37,7 +37,11 @@ export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 export type EmailInput = z.infer<typeof emailSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
-// Only same-site paths after login: blocks open redirects such as `//evil.example` or `/\evil`.
+// Only same-site paths after login. Browsers strip tabs and newlines, so `/\t/evil` becomes
+// `//evil`: resolve the path the way the browser will and require the origin to stay ours.
 export function safeNext(next: string | null): string | null {
-  return next && /^\/(?![/\\])/.test(next) ? next : null;
+  const base = "https://same-site.invalid";
+  if (!next?.startsWith("/") || !URL.canParse(next, base)) return null;
+  const url = new URL(next, base);
+  return url.origin === base ? url.pathname + url.search + url.hash : null;
 }
