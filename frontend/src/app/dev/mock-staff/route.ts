@@ -1,0 +1,63 @@
+import { NextResponse } from "next/server";
+
+import { publicStaffUser, seedStaffAccounts, type MockStaffAccount } from "@/mocks/staff";
+
+// T5.2 mock store shared by every tab and browser profile on this dev server (localStorage
+// is not shared with private windows). Dev + mock mode only; hidden in production builds.
+const enabled =
+  process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
+
+type StaffRole = "coordinator" | "admin";
+type Store = { accounts: MockStaffAccount[]; nextNumber: number };
+const globalStore = globalThis as typeof globalThis & { __aaMockStaff?: Store };
+
+function store(): Store {
+  globalStore.__aaMockStaff ??= {
+    accounts: seedStaffAccounts.map((account) => ({ ...account })),
+    nextNumber: 5,
+  };
+  return globalStore.__aaMockStaff;
+}
+
+const notFound = () => new Response("Not found", { status: 404 });
+
+export async function GET() {
+  if (!enabled) return notFound();
+  return NextResponse.json({ users: store().accounts });
+}
+
+export async function POST(request: Request) {
+  if (!enabled) return notFound();
+  const body = (await request.json().catch(() => null)) as {
+    name?: string;
+    email?: string;
+    role?: StaffRole;
+    password?: string;
+  } | null;
+  if (!body?.name || !body.email || !body.role || !body.password) {
+    return NextResponse.json({ code: "invalid_body" }, { status: 400 });
+  }
+
+  const email = body.email.trim().toLowerCase();
+  if (body.role !== "coordinator" && body.role !== "admin") {
+    return NextResponse.json({ code: "invalid_body" }, { status: 400 });
+  }
+  const current = store();
+  if (
+    current.accounts.some((account) => account.email === email) ||
+    email === "student@example.com"
+  ) {
+    return NextResponse.json({ code: "email_taken" }, { status: 409 });
+  }
+
+  const account: MockStaffAccount = {
+    id: `usr-2026-${String(current.nextNumber++).padStart(5, "0")}`,
+    name: body.name.trim(),
+    email,
+    role: body.role,
+    createdAt: new Date().toISOString(),
+    password: body.password,
+  };
+  current.accounts.unshift(account);
+  return NextResponse.json({ user: publicStaffUser(account) }, { status: 201 });
+}

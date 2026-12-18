@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 09:12 | T5.2 fix: created staff logins work across tabs and reloads | done (not pushed)
+
+- Branch: feat/T5.2-admin-users
+- Problem reported by Saifudine: after creating a staff account, signing in with that email/password in a new private tab said "The email or password is not right" because mock staff accounts lived only in the page's MSW memory and reset on every page load/context.
+- Done: added a dev-only shared mock staff store `frontend/src/app/dev/mock-staff/route.ts` (in-memory on the Next dev server, seeded from `frontend/src/mocks/staff.ts`, returns 404 in production or when mock mode is off). MSW `GET/POST /api/admin/users`, `POST /api/auth/login` and `GET /api/auth/me` now read/write that store, with passthrough handlers so MSW lets `/dev/mock-staff` reach the dev server. Created accounts now survive reloads and work in other tabs and private windows as long as the dev server is running; restarting the dev server resets to the 4 seed fixtures.
+- Files touched: frontend/src/app/dev/mock-staff/route.ts, frontend/src/mocks/{staff.ts,handlers.ts}, docs/progress.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (71), build ✓. Browser (headless Chrome, mock mode, two separate browser contexts): create a Coordinator in Admin, reload keeps the account, brand-new private context logs in with that email/password and lands signed in, sees own name and Coordinator role, has 8 nav items and is blocked from `/admin/users` with API 403; wrong password still shows invalid credentials; a second Admin context sees the created account. 11/11 checks passed, no unexpected console errors.
+- Next step: backend implements the T5.2 draft endpoints, or continue with T5.4 frontend course forms.
+- Blockers / questions: none.
+- Requests for backend: unchanged from the T5.2 entry below.
+
 ## 2026-12-18 09:02 | T5.2 Admin users API and page (frontend) | done (not pushed)
 
 - Branch: feat/T5.2-admin-users (from feat/password-visibility)

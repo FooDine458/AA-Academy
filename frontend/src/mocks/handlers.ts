@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from "msw";
+import { delay, http, HttpResponse, passthrough } from "msw";
 import type { ZodType } from "zod";
 
 import {
@@ -12,7 +12,9 @@ import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
 import { inquirySchema } from "@/features/contact/schema";
 import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
-import type { AdminUser, StudentEnrollment } from "@/lib/api/client";
+import type { StudentEnrollment } from "@/lib/api/client";
+
+import { publicStaffUser, type MockStaffAccount } from "./staff";
 
 // 400 with the first error per field, the shape the forms map onto fields.
 async function invalid(schema: ZodType, request: Request) {
@@ -42,63 +44,37 @@ function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) 
   return h;
 }
 
-// Staff accounts (T5.2). Fake data only; the two seeded logins use password123 and new
-// accounts created in the Users screen stay for this browser session.
-type MockStaffAccount = AdminUser & { password: string };
-
-const staffAccounts: MockStaffAccount[] = [
-  {
-    id: "usr-2026-00001",
-    name: "SOK Malis",
-    email: "admin@example.com",
-    role: "admin",
-    createdAt: "2026-12-10T09:00:00+07:00",
-    password: "password123",
-  },
-  {
-    id: "usr-2026-00002",
-    name: "MEAS Sokha",
-    email: "coordinator@example.com",
-    role: "coordinator",
-    createdAt: "2026-12-11T10:30:00+07:00",
-    password: "password123",
-  },
-  {
-    id: "usr-2026-00003",
-    name: "HENG Vibol",
-    email: "vibol.heng@example.com",
-    role: "admin",
-    createdAt: "2026-12-12T14:15:00+07:00",
-    password: "password123",
-  },
-  {
-    id: "usr-2026-00004",
-    name: "LY Sreymom",
-    email: "sreymom.ly@example.com",
-    role: "coordinator",
-    createdAt: "2026-12-15T08:45:00+07:00",
-    password: "password123",
-  },
-];
-let nextStaffNumber = 5;
-
-const publicStaffUser = (user: MockStaffAccount): AdminUser => ({
-  id: user.id,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-  createdAt: user.createdAt,
+// Staff accounts (T5.2) live in the dev-only mock store (/dev/mock-staff) so accounts created
+// in the Users screen work across tabs, reloads and private windows on this dev server.
+const STAFF_STORE = "/dev/mock-staff";
+const studentUser = (email: string) => ({
+  id: "STU-2026-00042",
+  name: "SOK Malis",
+  email,
+  role: "student" as const,
 });
-const findStaffAccount = (email: string) =>
-  staffAccounts.find((account) => account.email === email.trim().toLowerCase());
 
-const mockUser = (email: string) => {
-  const staff = findStaffAccount(email);
+async function fetchStaffAccounts(): Promise<MockStaffAccount[]> {
+  try {
+    const response = await fetch(STAFF_STORE, { cache: "no-store" });
+    if (!response.ok) return [];
+    const data = (await response.json()) as { users?: MockStaffAccount[] };
+    return data.users ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const findStaffAccount = async (email: string) =>
+  (await fetchStaffAccounts()).find((account) => account.email === email.trim().toLowerCase());
+
+async function mockUser(email: string) {
+  const staff = await findStaffAccount(email);
   if (staff) {
     return { id: staff.id, name: staff.name, email: staff.email, role: staff.role };
   }
-  return { id: "STU-2026-00042", name: "SOK Malis", email, role: "student" as const };
-};
+  return studentUser(email);
+}
 
 const hasSession = (cookies: Partial<Record<string, string>>) =>
   Boolean(cookies.aa_access && cookies.aa_refresh);
@@ -107,8 +83,8 @@ const sessionEmail = (cookies: Partial<Record<string, string>>) =>
 
 // Saved profile for enrolled students (T4.7 GET/PATCH /api/me/profile); fake data only.
 const mockProfile = (email: string) => ({
-  studentId: mockUser(email).id,
-  name: mockUser(email).name,
+  studentId: studentUser(email).id,
+  name: studentUser(email).name,
   email,
   phone: "012-000-042",
   organization: "Example Co., Ltd",
@@ -182,9 +158,9 @@ const unauthorized = () => HttpResponse.json({ code: "unauthorized" }, { status:
  * Register, resend and forgot always answer the same way, so they reveal no accounts.
  */
 const authHandlers = [
-  http.get("/api/auth/me", ({ cookies }) =>
+  http.get("/api/auth/me", async ({ cookies }) =>
     cookies.aa_access && cookies.aa_refresh
-      ? HttpResponse.json({ user: mockUser(decodeURIComponent(cookies.aa_refresh)) })
+      ? HttpResponse.json({ user: await mockUser(decodeURIComponent(cookies.aa_refresh)) })
       : HttpResponse.json({ code: "unauthorized" }, { status: 401 }),
   ),
   http.post("/api/auth/refresh", ({ cookies }) =>
@@ -275,13 +251,18 @@ const authHandlers = [
     if (body?.email?.endsWith("@fail.example.com")) return ok(500);
     if (body?.email === "locked@example.com")
       return HttpResponse.json({ code: "too_many_attempts" }, { status: 429 });
-    const expectedPassword = findStaffAccount(body?.email ?? "")?.password ?? "password123";
+    const staff = await findStaffAccount(body?.email ?? "");
+    const expectedPassword = staff?.password ?? "password123";
     if (body?.password !== expectedPassword)
       return HttpResponse.json({ code: "invalid_credentials" }, { status: 401 });
     if (body.email === "unverified@example.com")
       return HttpResponse.json({ code: "email_not_verified" }, { status: 403 });
     return HttpResponse.json(
-      { user: mockUser(body.email!) },
+      {
+        user: staff
+          ? { id: staff.id, name: staff.name, email: staff.email, role: staff.role }
+          : studentUser(body.email!),
+      },
       { headers: sessionCookies(body.email!) },
     );
   }),
@@ -317,14 +298,15 @@ const authHandlers = [
 const adminUsersHandlers = [
   http.get("/api/admin/users", async ({ cookies }) => {
     if (!hasSession(cookies)) return unauthorized();
-    if (mockUser(sessionEmail(cookies)).role !== "admin")
+    if ((await mockUser(sessionEmail(cookies))).role !== "admin")
       return HttpResponse.json({ code: "forbidden" }, { status: 403 });
     await delay(300);
-    return HttpResponse.json({ users: staffAccounts.map(publicStaffUser) });
+    const accounts = await fetchStaffAccounts();
+    return HttpResponse.json({ users: accounts.map(publicStaffUser) });
   }),
   http.post("/api/admin/users", async ({ request, cookies }) => {
     if (!hasSession(cookies)) return unauthorized();
-    if (mockUser(sessionEmail(cookies)).role !== "admin")
+    if ((await mockUser(sessionEmail(cookies))).role !== "admin")
       return HttpResponse.json({ code: "forbidden" }, { status: 403 });
     const body = (await request
       .clone()
@@ -334,23 +316,31 @@ const adminUsersHandlers = [
     if (bad) return bad;
     if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
     await delay(500);
-    const email = body.email.trim().toLowerCase();
-    if (findStaffAccount(email) || email === "student@example.com")
+    const response = await fetch(STAFF_STORE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = (await response.json().catch(() => null)) as {
+      user?: ReturnType<typeof publicStaffUser>;
+      code?: string;
+    } | null;
+    if (response.status === 409 && data?.code === "email_taken")
       return HttpResponse.json({ code: "email_taken" }, { status: 409 });
-    const user: MockStaffAccount = {
-      id: `usr-2026-${String(nextStaffNumber++).padStart(5, "0")}`,
-      name: body.name.trim(),
-      email,
-      role: body.role,
-      createdAt: new Date().toISOString(),
-      password: body.password,
-    };
-    staffAccounts.unshift(user);
-    return HttpResponse.json({ user: publicStaffUser(user) }, { status: 201 });
+    if (!response.ok || !data?.user)
+      return HttpResponse.json({ code: "server_error" }, { status: 500 });
+    return HttpResponse.json({ user: data.user }, { status: 201 });
   }),
 ];
 
+// Let the dev-only mock staff store reach the Next server; MSW leaves it alone.
+const mockStoreHandlers = [
+  http.get(STAFF_STORE, () => passthrough()),
+  http.post(STAFF_STORE, () => passthrough()),
+];
+
 export const handlers = [
+  ...mockStoreHandlers,
   ...authHandlers,
   ...adminUsersHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
