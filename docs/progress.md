@@ -2,6 +2,19 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 08:30 | P1.4 audit fixes (T4.3, T4.4, T4.6) | done (not pushed)
+
+- Branch: fix/P1.4-audit (from main)
+- Done: audit of the P1.4 frontend found three issues, all fixed.
+  1. Open redirect on login: `safeNext` let `/\t/evil.example` (sent as `?next=/%09/evil.example`) through, and browsers strip the tab to `//evil.example`. It now resolves the path and requires the same origin; tests added for tab, newline, `\r` and unparsable `//[`.
+  2. Signed-in enrollment let the student edit the email, but the API enrolls the session account, so the confirmation could show an address nothing was sent to. Email is now read-only when signed in.
+  3. Guests made two failing calls on every page (`GET /auth/me` 401, then `POST /auth/refresh` 401). The proxy now sets a readable `aa_session=1` flag (no token) whenever `aa_access` or `aa_refresh` exists and clears it otherwise; `SessionProvider` skips `/auth/me` without it. 3 proxy tests added.
+- Not done: browser re-check of sign-in, sign-out and enroll on the mock build.
+- Next step: review and merge `fix/P1.4-audit`.
+- Files touched: frontend/src/features/auth/schema.ts, schema.test.ts, frontend/src/features/enrollment/components/EnrollmentForm.tsx, frontend/src/proxy.ts, frontend/src/proxy.test.ts, frontend/src/lib/auth/routes.ts, frontend/src/lib/auth/session.tsx, docs/progress.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (60, 3 new), build ✓
+- Requests for backend: the Google `next` check in `GET /api/auth/google` must resolve the path and compare origins (a regex like `^/(?![/\\])` is bypassable with tab/newline). `aa_session` is a frontend-only flag set by the proxy; the API does not need to set or clear it.
+
 ## 2026-12-17 21:15 | P1.4 frontend (T4.1 draft, T4.4, T4.6, T4.8, T4.9) | pushed to main
 
 - Branch: main (fast-forwarded from feat/T4.1-contract-v1)
