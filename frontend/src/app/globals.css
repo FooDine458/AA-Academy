@@ -182,6 +182,48 @@
   }
 }
 
+/* Unlayered on purpose: the native select arrow hugs the edge and ignores padding, so every select
+   gets one chevron with room around it, beating px-* utilities. */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6863' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  cursor: pointer;
+}
+select:not([multiple]):disabled {
+  cursor: not-allowed;
+}
+
+/* iOS Safari zooms into any field under 16px on focus. 16px on touch screens stops that
+   without blocking pinch zoom. Unlayered so it beats text-sm and similar utilities. */
+/* iOS Safari only (no other browser supports -webkit-touch-callout): date fields keep a fixed
+   minimum width and overflow narrow columns, centre the date and show nothing when empty. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"] {
+    appearance: none;
+    min-width: 0;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6863' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @layer components {
   /* Small uppercase label above headings ("PROFESSIONAL DEVELOPMENT", "OUR PROGRAMS") */
   .eyebrow {
@@ -208,41 +250,4 @@
 /* Scroll reveal (components/site/ScrollReveal.tsx); timings follow the firm's live site. */
 #main-content {
   overflow-x: clip;
-}
-[data-reveal] {
-  transition:
-    opacity 0.7s ease var(--reveal-delay, 0ms),
-    translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
-}
-.reveal-pending {
-  opacity: 0;
-}
-.reveal-pending[data-reveal="up"] {
-  translate: 0 28px;
-}
-.reveal-pending[data-reveal="left"] {
-  translate: -40px;
-}
-.reveal-pending[data-reveal="right"] {
-  translate: 40px;
-}
-@media (max-width: 600px) {
-  .reveal-pending[data-reveal="left"] {
-    translate: -20px;
-  }
-  .reveal-pending[data-reveal="right"] {
-    translate: 20px;
-  }
-}
-.reveal-pending:focus-within {
-  opacity: 1;
-  translate: none;
-  transition-delay: 0ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-reveal] {
-    opacity: 1 !important;
-    translate: none !important;
-    transition: none !important;
-  }
 }
