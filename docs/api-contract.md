@@ -414,6 +414,38 @@ Errors: `404 { "code": "event_not_found" }`.
 
 ---
 
+## Phase 1 admin inquiries endpoints (T5.8b draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from T5.8b; backend to review, complete and mark `agreed`/`ready`. Admins and Coordinators read and close/reopen contact form inquiries (PLAN permissions table).
+
+`AdminInquiry`: `{ id, name, email, phone, topic: "training"|"events"|"membership"|"corporate"|"other", message, locale: "en"|"km", status: "open"|"closed", createdAt, updatedAt, closedAt: string|null }`. `phone` may be `""`. Timestamps are ISO 8601.
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for students.
+
+### GET /api/admin/inquiries
+
+Status: draft
+Auth: admin, coordinator
+Request: optional query `status` (`open|closed`), `topic` (`training|events|membership|corporate|other`). Unknown or malformed values are ignored.
+Response: `200 { "inquiries": AdminInquiry[] }`, newest `createdAt` first. Search and CSV export run in the browser (no paging in Phase 1).
+
+### GET /api/admin/inquiries/:id
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "inquiry": AdminInquiry }`.
+Errors: `404 { "code": "inquiry_not_found" }`.
+
+### PATCH /api/admin/inquiries/:id
+
+Status: draft
+Auth: admin, coordinator
+Request: `{ status: "open" | "closed" }`.
+Response: `200 { "inquiry": AdminInquiry }` with updated `status`, `updatedAt`, and `closedAt` (`null` when reopened). Written to AuditLog (who, when, old and new status).
+Errors: `400 { "errors": { "status": "statusInvalid" } }`; `404 { "code": "inquiry_not_found" }`; `409 { "code": "invalid_status" }` when the inquiry already has that status.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

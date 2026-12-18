@@ -1737,6 +1737,82 @@
         "deleting": "Deleting…",
         "close": "Close"
       }
+    },
+    "inquiries": {
+      "caption": "Inquiries",
+      "searchPlaceholder": "Search name, email or message…",
+      "empty": "No inquiries yet.",
+      "emptyFiltered": "No inquiries match these filters.",
+      "loadErrorTitle": "Inquiries could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "open": "Open",
+      "openLabel": "Open inquiry from {name}",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "topics": {
+        "training": "Courses and training",
+        "events": "Events",
+        "membership": "Membership",
+        "corporate": "Training for my organization",
+        "other": "Something else"
+      },
+      "locales": {
+        "en": "English",
+        "km": "Khmer"
+      },
+      "columns": {
+        "sender": "Sender",
+        "topic": "Topic",
+        "message": "Message",
+        "received": "Received",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "csv": {
+        "id": "Inquiry ID",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "locale": "Language",
+        "closedAt": "Closed"
+      },
+      "filters": {
+        "legend": "Filter inquiries",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "topic": "Topic",
+        "allTopics": "All topics",
+        "clear": "Clear filters"
+      },
+      "detail": {
+        "back": "All inquiries",
+        "loading": "Loading inquiry…",
+        "notFoundTitle": "Inquiry not found",
+        "notFoundText": "There is no inquiry {id}.",
+        "eyebrow": "Inquiry",
+        "receivedOn": "Received {date} (Cambodia time)",
+        "senderTitle": "Sender",
+        "messageTitle": "Message",
+        "none": "Not given",
+        "statusTitle": "Status",
+        "statusLead": "Close an inquiry once you have replied, or reopen it if it needs follow-up.",
+        "close": "Close inquiry",
+        "reopen": "Reopen inquiry",
+        "reply": "Reply by email",
+        "saving": "Saving…",
+        "changed": {
+          "closed": "Inquiry closed.",
+          "open": "Inquiry reopened."
+        },
+        "errors": {
+          "invalidStatus": "This inquiry already has that status. Reload to see the latest.",
+          "forbidden": "You do not have permission to update inquiries.",
+          "generic": "The status could not be changed. Try again."
+        }
+      }
     }
   },
   "Search": {

@@ -183,7 +183,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T5.6 Admin registrations** (BOTH; frontend done on mocks, backend pending). List with filters (course, offering, status, date), search by `ENR-`, name or email; detail; change status (confirmed, cancelled); CSV export.
 - [ ] **T5.7 Admin students** (BOTH; frontend done on mocks, backend pending). List and search by `STU-`, name, email; detail with enrollment history; CSV export.
 - [ ] **T5.8a Admin events** (BOTH; frontend done on mocks, backend pending). Events CRUD (create, edit, delete). Split from T5.8 on 2026-12-18 (too big for one session).
-- [ ] **T5.8b Admin inquiries** (BOTH). Inquiries inbox with open and closed status. Split from T5.8.
+- [ ] **T5.8b Admin inquiries** (BOTH; frontend done, backend pending). Inquiries inbox with open and closed status. Split from T5.8.
 - [ ] **T5.9 Notification emails** (BE). Templates: enrollment confirmation (student), new enrollment alert (Academy), verify email, reset password, link OTP, inquiry alert. Sent through the provider in D9; Mailpit locally.
 - [ ] **T5.10 Basic reports** (BOTH). Registrations by course, category and period; new students per period; fill rate per offering (confirmed / capacity). Table plus simple chart; CSV export.
 - [ ] **T5.11 Admin dashboard** (FE). Counts for today and this month, latest registrations, offerings closing soon.

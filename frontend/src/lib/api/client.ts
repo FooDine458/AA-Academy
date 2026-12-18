@@ -2,6 +2,7 @@ import type { ProfileInput } from "@/features/account/schema";
 import type { CourseCategory, CourseLevel } from "@/features/admin/courses/code";
 import type { CourseRequestInput } from "@/features/admin/courses/schema";
 import type { EventRequestInput } from "@/features/admin/events/schema";
+import type { InquiryStatus, InquiryTopic } from "@/features/admin/inquiries/rules";
 import type { TrainerRequestInput } from "@/features/admin/trainers/schema";
 import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
@@ -296,6 +297,32 @@ export const updateAdminEvent = (id: string, input: EventRequestInput) =>
   });
 export const deleteAdminEvent = (id: string) =>
   apiFetch<null>(`/admin/events/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// Admin inquiries (T5.8b draft). Admins and Coordinators read and close/reopen contact messages.
+export type AdminInquiry = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  topic: InquiryTopic;
+  message: string;
+  locale: "en" | "km";
+  status: InquiryStatus;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+};
+export const getAdminInquiries = (filters: Record<string, string>) => {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  return apiFetch<{ inquiries: AdminInquiry[] }>(`/admin/inquiries${query ? `?${query}` : ""}`);
+};
+export const getAdminInquiry = (id: string) =>
+  apiFetch<{ inquiry: AdminInquiry }>(`/admin/inquiries/${encodeURIComponent(id)}`);
+export const setAdminInquiryStatus = (id: string, status: InquiryStatus) =>
+  apiFetch<{ inquiry: AdminInquiry }>(`/admin/inquiries/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
 
 /** Asks for a presigned upload URL, then PUTs the file there; returns the photo's public URL. */
 export async function uploadTrainerPhoto(file: File) {

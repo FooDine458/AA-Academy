@@ -23,6 +23,13 @@ import { courseRequestSchema, isoToLocalInput } from "@/features/admin/courses/s
 import { eventRequestSchema, type EventRequestInput } from "@/features/admin/events/schema";
 import { nextEventSlug } from "@/features/admin/events/slug";
 import {
+  canSetInquiryStatus,
+  INQUIRY_STATUSES,
+  matchesInquiryFilters,
+  parseInquiryFilters,
+  type InquiryStatus,
+} from "@/features/admin/inquiries/rules";
+import {
   cambodiaDay,
   canSetRegistrationStatus,
   matchesRegistrationFilters,
@@ -38,12 +45,13 @@ import {
 import { createStaffSchema, type CreateStaffInput } from "@/features/admin/users/schema";
 import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
-import { inquirySchema } from "@/features/contact/schema";
+import { inquirySchema, type InquiryInput } from "@/features/contact/schema";
 import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
 import type {
   AdminCourse,
   AdminCourseInput,
   AdminEvent,
+  AdminInquiry,
   AdminRegistration,
   AdminTrainer,
   StudentEnrollment,
@@ -947,6 +955,72 @@ const adminEventsHandlers = [
   }),
 ];
 
+/*
+ * Admin inquiries (T5.8b draft). Admins and Coordinators read and close/reopen contact inquiries.
+ */
+const INQUIRY_STORE = "/dev/mock-inquiries";
+const inquiryNotFound = () => HttpResponse.json({ code: "inquiry_not_found" }, { status: 404 });
+
+async function readInquiries(): Promise<AdminInquiry[]> {
+  const response = await fetch(INQUIRY_STORE, { cache: "no-store" });
+  if (!response.ok) throw new Error("mock inquiry store unavailable");
+  return ((await response.json()) as { inquiries: AdminInquiry[] }).inquiries;
+}
+
+async function writeInquiries(inquiries: AdminInquiry[]) {
+  const response = await fetch(INQUIRY_STORE, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ inquiries }),
+  });
+  if (!response.ok) throw new Error("mock inquiry store unavailable");
+}
+
+const adminInquiriesHandlers = [
+  http.get("/api/admin/inquiries", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    const filters = parseInquiryFilters(new URL(request.url).searchParams);
+    const inquiries = (await readInquiries())
+      .filter((i) => matchesInquiryFilters(i, filters))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    return HttpResponse.json({ inquiries });
+  }),
+  http.get("/api/admin/inquiries/:id", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(250);
+    const inquiry = (await readInquiries()).find((i) => i.id === params.id);
+    return inquiry ? HttpResponse.json({ inquiry }) : inquiryNotFound();
+  }),
+  http.patch("/api/admin/inquiries/:id", async ({ params, request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request.json().catch(() => null)) as { status?: string } | null;
+    const next = body?.status as InquiryStatus;
+    if (!INQUIRY_STATUSES.includes(next)) {
+      return HttpResponse.json({ errors: { status: "statusInvalid" } }, { status: 400 });
+    }
+    await delay(350);
+    const all = await readInquiries();
+    const inquiry = all.find((i) => i.id === params.id);
+    if (!inquiry) return inquiryNotFound();
+    if (!canSetInquiryStatus(inquiry.status, next)) {
+      return HttpResponse.json({ code: "invalid_status" }, { status: 409 });
+    }
+    const now = new Date().toISOString();
+    inquiry.status = next;
+    inquiry.updatedAt = now;
+    inquiry.closedAt = next === "closed" ? now : null;
+    await writeInquiries(all);
+    return HttpResponse.json({ inquiry });
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(TRAINER_STORE, () => passthrough()),
@@ -962,6 +1036,8 @@ const mockStoreHandlers = [
   http.put(REGISTRATION_STORE, () => passthrough()),
   http.get(EVENT_STORE, () => passthrough()),
   http.put(EVENT_STORE, () => passthrough()),
+  http.get(INQUIRY_STORE, () => passthrough()),
+  http.put(INQUIRY_STORE, () => passthrough()),
 ];
 
 export const handlers = [
@@ -973,6 +1049,7 @@ export const handlers = [
   ...adminRegistrationsHandlers,
   ...adminStudentsHandlers,
   ...adminEventsHandlers,
+  ...adminInquiriesHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.
@@ -1003,13 +1080,33 @@ export const handlers = [
     const body = (await request
       .clone()
       .json()
-      .catch(() => null)) as { email?: string } | null;
+      .catch(() => null)) as (InquiryInput & { locale?: string }) | null;
     const bad = await invalid(inquirySchema, request);
     if (bad) return bad;
-    if (body?.email?.trim().endsWith("@fail.example.com")) {
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    if (body.email.trim().endsWith("@fail.example.com")) {
       return HttpResponse.json({ message: "Mock failure" }, { status: 500 });
     }
     await delay(600);
-    return HttpResponse.json({ id: "INQ-MOCK-0001" }, { status: 201 });
+    const input = inquirySchema.parse(body);
+    const all = await readInquiries();
+    const nextNum = Math.max(0, ...all.map((i) => Number(i.id.slice(-5)) || 0)) + 1;
+    const now = new Date().toISOString();
+    const id = `INQ-2026-${String(nextNum).padStart(5, "0")}`;
+    const inquiry: AdminInquiry = {
+      id,
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      topic: input.topic,
+      message: input.message,
+      locale: body.locale === "km" ? "km" : "en",
+      status: "open",
+      createdAt: now,
+      updatedAt: now,
+      closedAt: null,
+    };
+    await writeInquiries([inquiry, ...all]);
+    return HttpResponse.json({ id }, { status: 201 });
   }),
 ];

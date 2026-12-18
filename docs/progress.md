@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 11:45 | T5.8b Admin inquiries | done (frontend, mocks, not pushed)
+
+- Branch: feat/T5.8b-admin-inquiries (from feat/T3.6b-site-search)
+- Done: `/admin/inquiries` inbox lists contact form messages (sender name + email, topic, message preview, received date in Cambodia time, Open/Closed status badge, Open) in the shared DataTable with search (name, email, ID, message), sort and CSV export (`inquiries.csv`: ID, name, email, phone, topic, language, message, received, status, closed). Status and topic filters plus search live in the URL (`?status=&topic=&q=`) via `setQuery` (`history.replaceState`). `/admin/inquiries/[id]` shows sender details (ID, email mailto link, phone tel link or "Not given", topic, preferred language, closed timestamp), full message with preserved line breaks, `Close inquiry` / `Reopen inquiry` status action (focus moves to the confirmation notice), and a `Reply by email` mailto link. Loading, empty (filtered vs unfiltered), not-found and error-with-retry states. Admins and Coordinators have the same rights (PLAN permissions).
+- Mocks: dev-only shared store `/dev/mock-inquiries` seeded with 6 fake inquiries (`INQ-2026-00001` to `00006` across all 5 topics, open and closed, `@example.com` emails and `012-000-xxx` phones). MSW handles `GET /api/admin/inquiries`, `GET/PATCH /api/admin/inquiries/:id` (400 `statusInvalid`, 404 `inquiry_not_found`, 409 `invalid_status`), and `POST /api/inquiries` now appends new submissions to the mock store so contact form messages appear in the inbox immediately.
+- Not done: real backend. No Khmer strings for admin (English-only in Phase 1).
+- Next step: backend implements the T5.8b draft endpoints in `docs/api-contract.md`; otherwise continue frontend with T5.10 Basic reports or T5.11 Admin dashboard.
+- Files touched: frontend/src/features/admin/inquiries/{rules.ts,rules.test.ts,InquiriesScreen.tsx,InquiryDetail.tsx}, frontend/src/app/admin/inquiries/{page.tsx,[id]/page.tsx}, frontend/src/app/dev/mock-inquiries/route.ts, frontend/src/mocks/{admin-inquiries.ts,handlers.ts}, frontend/src/lib/api/client.ts, frontend/src/messages/en.json, docs/api-contract.md, PLAN.md.
+- Checks: lint ✓, typecheck ✓, tests ✓ (142, 5 new for inquiry rules). Browser (headless Chrome against `next dev` on port 3100, mock mode): 18/18 checks passed — guest redirect + 401; student blocked + 403; Coordinator sees 6 rows, filters by status/topic in URL, clears filters, searches message keyword, exports filtered CSV; detail view shows mailto link, closes and reloads with persisted Closed state, reopens; 409/400/404 API checks + unknown ID card; no horizontal overflow at 375 or 1280 px; public `/en/contact#inquiry` submission arrives in inbox; zero unexpected console errors. Note: `next build` hit pre-existing Turbopack local-loopback `EPERM` in this environment.
+- Blockers / questions: none.
+- Requests for backend: implement the T5.8b inquiry endpoints as drafted in `docs/api-contract.md` (`GET /api/admin/inquiries` with optional `status` and `topic` filters newest first, `GET/PATCH /api/admin/inquiries/:id` updating `closedAt` and writing to AuditLog), and ensure `POST /api/inquiries` stores `locale` and creates inquiries with `status: "open"`.
+
 ## 2026-12-18 11:15 | T3.6b Site search + UI fixes (requested by Saifudine) | done (frontend, mocks)
 
 - Branch: feat/T3.6b-site-search (from feat/T5.8a-admin-events)
