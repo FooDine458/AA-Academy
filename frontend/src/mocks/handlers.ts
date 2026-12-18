@@ -20,14 +20,26 @@ import {
   canPublishCourse,
 } from "@/features/admin/courses/permissions";
 import { courseRequestSchema, isoToLocalInput } from "@/features/admin/courses/schema";
+import {
+  nextTrainerId,
+  photoProblem,
+  trainerRequestSchema,
+  type TrainerRequestInput,
+} from "@/features/admin/trainers/schema";
 import { createStaffSchema, type CreateStaffInput } from "@/features/admin/users/schema";
 import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
 import { inquirySchema } from "@/features/contact/schema";
 import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
-import type { AdminCourse, AdminCourseInput, StudentEnrollment } from "@/lib/api/client";
+import type {
+  AdminCourse,
+  AdminCourseInput,
+  AdminTrainer,
+  StudentEnrollment,
+} from "@/lib/api/client";
 
 import type { StoredAdminCourse } from "./admin-courses";
+import type { StoredAdminTrainer } from "./admin-trainers";
 import { publicStaffUser, type MockStaffAccount } from "./staff";
 
 // 400 with the first error per field, the shape the forms map onto fields.
@@ -582,8 +594,146 @@ const adminCoursesHandlers = [
   }),
 ];
 
+/*
+ * Admin trainers (T5.5 draft). Admins and Coordinators manage trainers (PLAN permissions).
+ * TRN- IDs are generated on create and stay reserved after a delete. A trainer who is still
+ * assigned to a course cannot be deleted (409 trainer_in_use). Photo uploads get a presigned-
+ * style URL on the dev-only /dev/mock-uploads route instead of R2/S3.
+ */
+const TRAINER_STORE = "/dev/mock-trainers";
+const UPLOAD_STORE = "/dev/mock-uploads";
+const trainerNotFound = () => HttpResponse.json({ code: "trainer_not_found" }, { status: 404 });
+
+async function readTrainers(): Promise<StoredAdminTrainer[]> {
+  const response = await fetch(TRAINER_STORE, { cache: "no-store" });
+  if (!response.ok) throw new Error("mock trainer store unavailable");
+  return ((await response.json()) as { trainers: StoredAdminTrainer[] }).trainers;
+}
+
+async function writeTrainers(trainers: StoredAdminTrainer[]) {
+  const response = await fetch(TRAINER_STORE, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ trainers }),
+  });
+  if (!response.ok) throw new Error("mock trainer store unavailable");
+}
+
+function publicTrainer(trainer: StoredAdminTrainer): AdminTrainer {
+  const copy = { ...trainer };
+  delete copy.deleted;
+  return copy;
+}
+
+const adminTrainersHandlers = [
+  http.get("/api/admin/trainers", async ({ cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    const trainers = (await readTrainers())
+      .filter((trainer) => !trainer.deleted)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(publicTrainer);
+    return HttpResponse.json({ trainers });
+  }),
+  http.get("/api/admin/trainers/:id", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(250);
+    const trainer = (await readTrainers()).find((t) => t.id === params.id && !t.deleted);
+    return trainer ? HttpResponse.json({ trainer: publicTrainer(trainer) }) : trainerNotFound();
+  }),
+  http.post("/api/admin/trainers", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as TrainerRequestInput | null;
+    const bad = await invalid(trainerRequestSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const all = await readTrainers();
+    const now = new Date().toISOString();
+    const trainer: StoredAdminTrainer = {
+      ...body,
+      id: nextTrainerId(
+        all.map((t) => t.id),
+        new Date().getFullYear(),
+      ),
+      createdAt: now,
+      updatedAt: now,
+    };
+    await writeTrainers([...all, trainer]);
+    return HttpResponse.json({ trainer: publicTrainer(trainer) }, { status: 201 });
+  }),
+  http.patch("/api/admin/trainers/:id", async ({ params, request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as TrainerRequestInput | null;
+    const bad = await invalid(trainerRequestSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const all = await readTrainers();
+    const index = all.findIndex((t) => t.id === params.id && !t.deleted);
+    if (index === -1) return trainerNotFound();
+    all[index] = { ...all[index], ...body, updatedAt: new Date().toISOString() };
+    await writeTrainers(all);
+    return HttpResponse.json({ trainer: publicTrainer(all[index]) });
+  }),
+  http.delete("/api/admin/trainers/:id", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(400);
+    const all = await readTrainers();
+    const trainer = all.find((t) => t.id === params.id && !t.deleted);
+    if (!trainer) return trainerNotFound();
+    const courses = (await readCourses()).filter(
+      (course) => !course.deleted && course.trainerId === trainer.id,
+    );
+    if (courses.length > 0) {
+      return HttpResponse.json(
+        { code: "trainer_in_use", courses: courses.map((course) => course.code) },
+        { status: 409 },
+      );
+    }
+    trainer.deleted = true;
+    await writeTrainers(all);
+    return ok();
+  }),
+  // Presigned-upload stand-in: same rules as the photo picker (JPEG, PNG or WebP up to 2 MB).
+  http.post("/api/admin/uploads/trainer-photo", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request.json().catch(() => null)) as {
+      contentType?: string;
+      size?: number;
+    } | null;
+    if (photoProblem({ type: body?.contentType ?? "", size: body?.size ?? Infinity })) {
+      return HttpResponse.json({ code: "photo_invalid" }, { status: 400 });
+    }
+    const url = `${UPLOAD_STORE}/${crypto.randomUUID()}`;
+    return HttpResponse.json({ uploadUrl: url, photoUrl: url });
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
+  http.get(TRAINER_STORE, () => passthrough()),
+  http.put(TRAINER_STORE, () => passthrough()),
+  http.get(`${UPLOAD_STORE}/:key`, () => passthrough()),
+  http.put(`${UPLOAD_STORE}/:key`, () => passthrough()),
   http.get(STAFF_STORE, () => passthrough()),
   http.post(STAFF_STORE, () => passthrough()),
   http.delete(STAFF_STORE, () => passthrough()),
@@ -596,6 +746,7 @@ export const handlers = [
   ...authHandlers,
   ...adminUsersHandlers,
   ...adminCoursesHandlers,
+  ...adminTrainersHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

@@ -1,6 +1,7 @@
 import type { ProfileInput } from "@/features/account/schema";
 import type { CourseCategory, CourseLevel } from "@/features/admin/courses/code";
 import type { CourseRequestInput } from "@/features/admin/courses/schema";
+import type { TrainerRequestInput } from "@/features/admin/trainers/schema";
 import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
@@ -202,6 +203,41 @@ export const archiveAdminCourse = (id: string) =>
   post<{ course: AdminCourse }>(`/admin/courses/${encodeURIComponent(id)}/archive`, {});
 export const deleteAdminCourse = (id: string) =>
   apiFetch<null>(`/admin/courses/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// Admin trainers (T5.5 draft). Admins and Coordinators manage trainer profiles; the API
+// generates the TRN- ID on create. Photos upload straight to storage with a presigned URL.
+export type AdminTrainer = TrainerRequestInput & {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+};
+export const getAdminTrainers = () => apiFetch<{ trainers: AdminTrainer[] }>("/admin/trainers");
+export const getAdminTrainer = (id: string) =>
+  apiFetch<{ trainer: AdminTrainer }>(`/admin/trainers/${encodeURIComponent(id)}`);
+export const createAdminTrainer = (input: TrainerRequestInput) =>
+  post<{ trainer: AdminTrainer }>("/admin/trainers", input);
+export const updateAdminTrainer = (id: string, input: TrainerRequestInput) =>
+  apiFetch<{ trainer: AdminTrainer }>(`/admin/trainers/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+export const deleteAdminTrainer = (id: string) =>
+  apiFetch<null>(`/admin/trainers/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+/** Asks for a presigned upload URL, then PUTs the file there; returns the photo's public URL. */
+export async function uploadTrainerPhoto(file: File) {
+  const { uploadUrl, photoUrl } = await post<{ uploadUrl: string; photoUrl: string }>(
+    "/admin/uploads/trainer-photo",
+    { contentType: file.type, size: file.size },
+  );
+  const res = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!res.ok) throw new ApiError(res.status, null);
+  return photoUrl;
+}
 
 export type LinkRequestResult = { sentTo: string; expiresInSeconds: number };
 export const requestEnrollmentLink = () =>

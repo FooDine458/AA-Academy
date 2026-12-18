@@ -13,7 +13,7 @@ import {
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useForm, useWatch, type Control } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -777,6 +777,7 @@ function StatusPanel({
 }) {
   const tActions = useTranslations("Admin.courses.actions");
   const [action, setAction] = useState<Action | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
   const buttons = [
     { action: "publish" as const, Icon: SendIcon, allowed: canPublishCourse(role, course.status) },
     {
@@ -808,7 +809,10 @@ function StatusPanel({
               }
               // Publish and archive act on the saved course, so unsaved edits must be saved first.
               disabled={formDirty && item !== "delete"}
-              onClick={() => setAction(item)}
+              onClick={(event) => {
+                openerRef.current = event.currentTarget;
+                setAction(item);
+              }}
             >
               <Icon aria-hidden="true" />
               {tActions(item)}
@@ -828,6 +832,7 @@ function StatusPanel({
           onChanged(updated, kind);
         }}
         onDeleted={onDeleted}
+        returnFocusRef={openerRef}
       />
     </aside>
   );
@@ -839,12 +844,14 @@ function ConfirmActionDialog({
   onClose,
   onChanged,
   onDeleted,
+  returnFocusRef,
 }: {
   course: AdminCourse;
   action: Action | null;
   onClose: () => void;
   onChanged: (course: AdminCourse, kind: Notice) => void;
   onDeleted: () => void;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
   const tActions = useTranslations("Admin.courses.actions");
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -879,7 +886,15 @@ function ConfirmActionDialog({
         onClose();
       }}
     >
-      <DialogContent closeLabel={tActions("close")}>
+      <DialogContent
+        closeLabel={tActions("close")}
+        // Back to the button that opened it; after Publish/Archive that button is gone and the
+        // editor focuses the result message instead.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus();
+        }}
+      >
         {action && (
           <>
             <DialogHeader>

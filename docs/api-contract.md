@@ -253,6 +253,61 @@ Errors: `403` for Coordinators; `404 { "code": "course_not_found" }`.
 
 ---
 
+## Phase 1 admin trainers endpoints (T5.5 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from T5.5; backend to review, complete and mark `agreed`/`ready`. Admins and Coordinators manage trainers (PLAN permissions table).
+
+`AdminTrainer`: `{ id: "TRN-YYYY-NNNNN", name, category: "AI"|"LAW"|"TAX"|"HR"|"IT"|"BUS", headline, role, expertise, bio, credentials: string[], photoUrl: string|null, createdAt, updatedAt }`.
+
+`TrainerInput` (create and update body): every `AdminTrainer` field except `id`, `createdAt`, `updatedAt`. Limits: name 120, headline 150, role 120, expertise 400, bio 2000, up to 10 credentials of 200 characters; `photoUrl` must be a URL returned by the upload endpoint. Validation errors use `400 { "errors": { field: key } }` with keys `nameRequired`, `nameTooLong`, `categoryInvalid`, `headlineRequired`, `headlineTooLong`, `roleRequired`, `roleTooLong`, `expertiseRequired`, `expertiseTooLong`, `bioRequired`, `bioTooLong`, `credentialsTooMany`, `credentialTooLong`, `photoUrlInvalid`.
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for students.
+
+### GET /api/admin/trainers
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "trainers": AdminTrainer[] }`, deleted trainers excluded, sorted by name.
+
+### GET /api/admin/trainers/:id
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "trainer": AdminTrainer }`.
+Errors: `404 { "code": "trainer_not_found" }` (also for deleted trainers).
+
+### POST /api/admin/trainers
+
+Status: draft
+Auth: admin, coordinator
+Request: `TrainerInput`
+Response: `201 { "trainer": AdminTrainer }` with a generated `TRN-YYYY-NNNNN` ID (unique, never reused).
+
+### PATCH /api/admin/trainers/:id
+
+Status: draft
+Auth: admin, coordinator
+Request: `TrainerInput` (full replacement)
+Response: `200 { "trainer": AdminTrainer }`.
+Errors: `404 { "code": "trainer_not_found" }`.
+
+### DELETE /api/admin/trainers/:id
+
+Status: draft
+Auth: admin, coordinator
+Response: `200` empty body. Soft delete: hidden from admin and public lists; the ID stays reserved.
+Errors: `404 { "code": "trainer_not_found" }`; `409 { "code": "trainer_in_use", "courses": ["AI2603-101", ...] }` while any non-deleted course still has this trainer.
+
+### POST /api/admin/uploads/trainer-photo
+
+Status: draft
+Auth: admin, coordinator
+Request: `{ contentType: "image/jpeg"|"image/png"|"image/webp", size }` (size in bytes, at most 2 MB)
+Response: `200 { "uploadUrl", "photoUrl" }`. The browser `PUT`s the file to `uploadUrl` (presigned R2/S3 URL, short expiry, content type and size enforced by the signature) and then saves `photoUrl` on the trainer.
+Errors: `400 { "code": "photo_invalid" }`.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

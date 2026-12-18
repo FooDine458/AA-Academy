@@ -178,7 +178,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T5.2 Admin users API and page** (BOTH; frontend done, backend pending). Admin creates and deletes staff accounts and assigns Coordinator or Admin. Coordinator cannot open this page or call the API.
 - [ ] **T5.3 Admin courses API** (BE). CRUD for courses and offerings; `POST /:id/publish` and `/archive` (Admin only, D4); code preview before save; soft delete. Every change written to AuditLog.
 - [ ] **T5.4 Admin course and webinar forms** (FE; frontend done on mocks, waiting on T5.3 API). Create and edit with live code preview, delivery mode (including `online_live`), offering fields, draft and publish states by role. Depends: D3, D4.
-- [ ] **T5.5 Admin trainers** (BOTH). CRUD with photo upload (presigned upload to R2 or S3; local folder in dev). `TRN-` ID generated on create.
+- [ ] **T5.5 Admin trainers** (BOTH; frontend done on mocks, backend pending). CRUD with photo upload (presigned upload to R2 or S3; local folder in dev). `TRN-` ID generated on create.
 - [ ] **T5.6 Admin registrations** (BOTH). List with filters (course, offering, status, date), search by `ENR-`, name or email; detail; change status (confirmed, cancelled); CSV export.
 - [ ] **T5.7 Admin students** (BOTH). List and search by `STU-`, name, email; detail with enrollment history; CSV export.
 - [ ] **T5.8 Admin events and inquiries** (BOTH). Events CRUD; inquiries inbox with open and closed status.

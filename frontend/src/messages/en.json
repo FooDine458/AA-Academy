@@ -1157,7 +1157,7 @@
       "registrations": "Find and update enrollments, and export them to CSV.",
       "courses": "Create and edit courses and webinars. Coordinators save drafts; Admins publish.",
       "students": "Search student records and see their enrollment history.",
-      "trainers": "Manage trainer profiles.",
+      "trainers": "Add and edit trainer profiles and photos.",
       "events": "Manage events.",
       "inquiries": "Read and close messages from the contact form.",
       "reports": "Registration and student reports.",
@@ -1422,6 +1422,105 @@
             "action": "Delete course"
           }
         }
+      }
+    },
+    "trainers": {
+      "add": "New trainer",
+      "caption": "Trainers",
+      "searchPlaceholder": "Search name, ID or category…",
+      "empty": "No trainers yet. Add the first one.",
+      "loadErrorTitle": "Trainers could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "deleted": "{name} ({id}) was deleted. The ID stays reserved.",
+      "columns": {
+        "photo": "Photo",
+        "id": "Trainer ID",
+        "name": "Name",
+        "category": "Category",
+        "role": "Role",
+        "actions": "Actions"
+      },
+      "open": "Open",
+      "openLabel": "Open {name}",
+      "noPhoto": "No photo",
+      "editor": {
+        "back": "All trainers",
+        "newTitle": "New trainer",
+        "newLead": "The trainer ID is created when you save.",
+        "editLead": "Edit the trainer profile shown on the website.",
+        "loading": "Loading trainer…",
+        "notFoundTitle": "Trainer not found",
+        "saved": {
+          "created": "Trainer saved as {id}.",
+          "updated": "Changes saved."
+        },
+        "idLabel": "Trainer ID",
+        "idPending": "Assigned when you save"
+      },
+      "form": {
+        "sections": {
+          "profile": "Profile",
+          "photo": "Photo",
+          "about": "About"
+        },
+        "name": "Full name with title",
+        "namePlaceholder": "e.g. Ms. LIM Sopheap",
+        "category": "Main category",
+        "headline": "Headline",
+        "headlinePlaceholder": "e.g. People lead at Example Co., Ltd",
+        "role": "Role",
+        "rolePlaceholder": "e.g. Expert Trainer (HR)",
+        "expertise": "Expertise",
+        "expertiseHint": "One or two sentences for the trainer card.",
+        "bio": "Biography",
+        "credentials": "Credentials",
+        "credentialsHint": "One per line, up to 10.",
+        "photoHint": "JPEG, PNG or WebP, up to 2 MB. Shown on the trainer card and profile.",
+        "photoChoose": "Choose photo",
+        "photoReplace": "Replace photo",
+        "photoRemove": "Remove photo",
+        "photoUploading": "Uploading photo…",
+        "photoUploaded": "Photo uploaded. Save to keep it.",
+        "photoAlt": "Photo of {name}",
+        "submitCreate": "Save trainer",
+        "submitUpdate": "Save changes",
+        "submitting": "Saving…",
+        "cancel": "Cancel",
+        "errors": {
+          "nameRequired": "Enter the trainer's name.",
+          "nameTooLong": "Keep the name under 120 characters.",
+          "categoryInvalid": "Choose a category.",
+          "headlineRequired": "Enter a headline.",
+          "headlineTooLong": "Keep the headline under 150 characters.",
+          "roleRequired": "Enter the trainer's role.",
+          "roleTooLong": "Keep the role under 120 characters.",
+          "expertiseRequired": "Describe the trainer's expertise.",
+          "expertiseTooLong": "Keep the expertise under 400 characters.",
+          "bioRequired": "Enter a short biography.",
+          "bioTooLong": "Keep the biography under 2,000 characters.",
+          "credentialsTooMany": "List 10 credentials at most.",
+          "credentialTooLong": "Keep each credential under 200 characters.",
+          "photoUrlInvalid": "Upload the photo again.",
+          "invalid": "Check this field.",
+          "photoType": "Choose a JPEG, PNG or WebP image.",
+          "photoTooLarge": "Choose an image of 2 MB or less.",
+          "photoUpload": "The photo could not be uploaded. Try again.",
+          "forbidden": "You do not have permission to manage trainers.",
+          "notFound": "This trainer no longer exists. They may have been deleted.",
+          "genericTitle": "Something went wrong",
+          "genericText": "Your changes were not saved. Try again in a moment."
+        }
+      },
+      "delete": {
+        "action": "Delete trainer",
+        "title": "Delete {name}?",
+        "text": "The trainer is removed from the admin list and the website. The ID {id} stays reserved and is never reused.",
+        "confirm": "Delete trainer",
+        "cancel": "Cancel",
+        "deleting": "Deleting…",
+        "close": "Close",
+        "inUse": "{name} still teaches {codes}. Assign another trainer to those courses first."
       }
     }
   }

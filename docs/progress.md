@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 10:45 | T5.5 Admin trainers | done (not pushed)
+
+- Branch: feat/T5.5-admin-trainers (from main after T5.4)
+- Done: `/admin/trainers` lists trainers (photo or initials, Trainer ID, name, category, role, Open) in the shared DataTable with search, sort and CSV export. `/admin/trainers/new` and `/admin/trainers/[id]` share `TrainerEditor`: profile (ID shown after save, name, main category, headline, role), photo (JPEG/PNG/WebP up to 2 MB checked in the browser, then presigned-style upload, preview, replace, remove) and about (expertise, bio, credentials one per line, max 10). Admins and Coordinators can create, edit and delete (PLAN permissions). Delete asks for confirmation; if the trainer still teaches courses the dialog lists the course codes and blocks the delete. TRN- IDs are generated on create and stay reserved after delete. Also fixed focus return for the T5.4 course confirm dialog and this delete dialog (they now return focus to the button that opened them).
+- Mocks: dev-only stores `/dev/mock-trainers` (seeded from the 4 fake trainers) and `/dev/mock-uploads/[key]` (in-memory stand-in for R2/S3: PUT stores, GET serves with nosniff; JPEG/PNG/WebP up to 2 MB). MSW handles `GET/POST/PATCH/DELETE /api/admin/trainers` and `POST /api/admin/uploads/trainer-photo`. Restarting the dev server resets both.
+- Not done: real backend and storage. The public `/trainers` pages and course trainer names still read the static fixtures (`features/trainers/data.ts`), so admin edits and photos do not show on the public site until T2.1/T3.8 wiring; the course form's trainer list is also still static. No Khmer strings for admin (English only in Phase 1).
+- Next step: backend implements the T5.5 draft endpoints in `docs/api-contract.md`; then switch public trainers and the course form trainer select to the API. Otherwise continue with T5.6 Admin registrations.
+- Files touched: frontend/src/features/admin/trainers/{schema.ts,schema.test.ts,TrainersScreen.tsx,TrainerEditor.tsx,TrainerAvatar.tsx}, frontend/src/app/admin/trainers/{page.tsx,new/page.tsx,[id]/page.tsx}, frontend/src/app/dev/{mock-trainers/route.ts,mock-uploads/[key]/route.ts}, frontend/src/mocks/{admin-trainers.ts,handlers.ts}, frontend/src/lib/api/client.ts, frontend/src/messages/en.json, frontend/src/features/admin/courses/CourseEditor.tsx (dialog focus), docs/api-contract.md, PLAN.md
+- Checks: lint ✓, typecheck ✓, tests ✓ (98, 7 new). Browser (Chrome DevTools, mock mode, Coordinator): GIF rejected with message; real PNG uploads, previews and is served back; new trainer saved as TRN-2026-00005 with photo and 2 credentials; deleting Dr. KEO Dara blocked with "still teaches AI2603-101, AI2604-101, AI2701-201, AI2702-101", confirm disabled, focus starts on Cancel; Escape returns focus to Delete trainer (also checked the course Archive dialog as Admin); deleting the new trainer returns to the list with "ID stays reserved" and the row is gone; no horizontal overflow at 1280.
+- Blockers / questions: none.
+- Requests for backend: implement the T5.5 trainer endpoints and the presigned photo upload as drafted in `docs/api-contract.md` (TRN- ID generator with unique constraint, soft delete keeping IDs reserved, `409 trainer_in_use` while a course uses the trainer, upload URL limited to JPEG/PNG/WebP up to 2 MB, every change written to AuditLog). Public `GET /api/trainers` should return `photoUrl` (already in the T2.1 proposal).
+
 ## 2026-12-18 10:05 | T5.4 Admin course and webinar forms | done (not pushed)
 
 - Branch: feat/T5.4-admin-course-forms
