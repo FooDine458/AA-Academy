@@ -1,7 +1,7 @@
 // shortcut: temporary course data until GET /api/courses is ready (T3.3, wired in T3.8).
 // Fake courses, trainers and venues only (CLAUDE.md "Data rules"). Content is English only:
 // it comes from the database later, not from the messages files.
-// Code format: CATEGORY + YY + BB (batch) - L (level) + PP (part), e.g. AI2603-101.
+// Code format: CATEGORY + YY + BB (batch) - L (level) + PP (part), e.g. AI2601-101.
 export type Course = {
   code: string;
   title: string;
@@ -32,7 +32,7 @@ const HYBRID = "Academy + Zoom";
 
 export const courses: Course[] = [
   {
-    code: "AI2603-101",
+    code: "AI2601-101",
     title: "Double Your Productivity With AI",
     category: "AI",
     level: "preliminary",
@@ -56,7 +56,7 @@ export const courses: Course[] = [
     createdAt: "2026-10-01",
   },
   {
-    code: "AI2604-101",
+    code: "AI2602-101",
     title: "Double Your Productivity With AI",
     category: "AI",
     level: "preliminary",

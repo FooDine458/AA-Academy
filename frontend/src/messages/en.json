@@ -488,7 +488,7 @@
       "title": "Three steps to member pricing.",
       "account": {
         "title": "Create your account",
-        "text": "Sign up with your email. You get a permanent student ID, such as STU-2026-00042."
+        "text": "Sign up with your email. You get a permanent student ID, such as STU-2026-00001."
       },
       "start": {
         "title": "Start your membership",
@@ -502,7 +502,7 @@
     "example": {
       "eyebrow": "Example",
       "course": "Practical AI for Everyday Work",
-      "code": "AI2604-101",
+      "code": "AI2602-101",
       "fullPrice": "Full price",
       "fullAmount": "$40.00",
       "discount": "Member discount (10%)",
@@ -603,7 +603,7 @@
     "lead": "Short courses, long-term programs and live webinars across AI, legal, tax, HR, IT and business. Every program carries a unique course code you can quote when you register.",
     "tagline": "Courses and live webinars",
     "searchLabel": "Search courses",
-    "searchPlaceholder": "Search by title, trainer or course code (e.g. AI2603-101)",
+    "searchPlaceholder": "Search by title, trainer or course code (e.g. AI2601-101)",
     "searchButton": "Search",
     "formatLabel": "Learn your way",
     "formatAll": "All formats",

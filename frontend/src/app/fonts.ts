@@ -12,7 +12,7 @@ const kantumruyPro = Kantumruy_Pro({
   subsets: ["khmer"],
 });
 
-// Course codes, IDs and references (AI2604-101, STU-2026-00001).
+// Course codes, IDs and references (AI2602-101, STU-2026-00001).
 const googleSansCode = Google_Sans_Code({
   variable: "--font-google-sans-code",
   subsets: ["latin"],

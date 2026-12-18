@@ -109,7 +109,7 @@ Errors: failures or cancellation redirect to `/<locale>/login?error=google`.
 Status: draft
 Auth: public, or optional student session
 Request: `{ courseCode, name, email, phone, organization, position, locale }`. Signed-in students are identified by the session; never take identity from the body email.
-Response: `201 { "reference": "ENR-YYYY-NNNNNN", "studentId": "STU-YYYY-NNNNN" }` (student IDs are 5 digits per the domain rule, e.g. `STU-2026-00042`). Checks the offering is published, the deadline has not passed, capacity/waitlist and duplicate enrollment. Creates or matches a Student by verified email (D5; `STU-` issued at first enrollment), sends the confirmation email and stores `paymentStatus: "not_required"` in Phase 1.
+Response: `201 { "reference": "ENR-YYYY-NNNNNN", "studentId": "STU-YYYY-NNNNN" }` (student IDs are 5 digits per the domain rule, e.g. `STU-2026-00001`). Checks the offering is published, the deadline has not passed, capacity/waitlist and duplicate enrollment. Creates or matches a Student by verified email (D5; `STU-` issued at first enrollment), sends the confirmation email and stores `paymentStatus: "not_required"` in Phase 1.
 Errors: `400 { "errors": { field: key } }` with keys `courseRequired`, `nameRequired`, `nameTooLong`, `emailInvalid`, `phoneRequired`, `phoneInvalid`, `organizationTooLong`, `positionTooLong`; `404 { "code": "course_not_found" }`; `409 { "code": "already_enrolled" | "course_full" | "registration_closed" }`.
 
 ### GET /api/me/profile
@@ -296,7 +296,7 @@ Errors: `404 { "code": "trainer_not_found" }`.
 Status: draft
 Auth: admin, coordinator
 Response: `200` empty body. Soft delete: hidden from admin and public lists; the ID stays reserved.
-Errors: `404 { "code": "trainer_not_found" }`; `409 { "code": "trainer_in_use", "courses": ["AI2603-101", ...] }` while any non-deleted course still has this trainer.
+Errors: `404 { "code": "trainer_not_found" }`; `409 { "code": "trainer_in_use", "courses": ["AI2601-101", ...] }` while any non-deleted course still has this trainer.
 
 ### POST /api/admin/uploads/trainer-photo
 

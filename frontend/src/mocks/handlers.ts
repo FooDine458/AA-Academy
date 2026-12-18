@@ -145,8 +145,8 @@ const currentProfile = (email: string) => profileEdits.get(email) ?? mockProfile
 // Fake enrollments covering confirmed, pending and cancelled states (T4.7 GET /api/me/enrollments).
 const mockEnrollments: StudentEnrollment[] = [
   {
-    reference: "ENR-2026-000123",
-    courseCode: "AI2604-101",
+    reference: "ENR-2026-000011",
+    courseCode: "AI2602-101",
     courseTitle: "Double Your Productivity With AI",
     category: "AI",
     mode: "in_person",
@@ -158,7 +158,7 @@ const mockEnrollments: StudentEnrollment[] = [
     enrolledAt: "2026-12-17T10:30:00+07:00",
   },
   {
-    reference: "ENR-2026-000098",
+    reference: "ENR-2026-000010",
     courseCode: "HR2701-101",
     courseTitle: "People & Culture Foundations",
     category: "HR",
@@ -171,7 +171,7 @@ const mockEnrollments: StudentEnrollment[] = [
     enrolledAt: "2026-12-16T14:15:00+07:00",
   },
   {
-    reference: "ENR-2026-000071",
+    reference: "ENR-2026-000006",
     courseCode: "LAW2701-101",
     courseTitle: "Cambodian Company Law Essentials",
     category: "LAW",
@@ -184,7 +184,7 @@ const mockEnrollments: StudentEnrollment[] = [
     enrolledAt: "2026-12-10T09:00:00+07:00",
   },
   {
-    reference: "ENR-2026-000040",
+    reference: "ENR-2026-000003",
     courseCode: "TAX2701-101",
     courseTitle: "Tax Compliance Fundamentals for SMEs",
     category: "TAX",
@@ -512,7 +512,7 @@ const adminCoursesHandlers = [
     await delay(500);
     const all = await readCourses();
     const now = new Date().toISOString();
-    // Next number after the highest existing id (seed ids have gaps, so not all.length + 1).
+    // Next number after the highest existing id (ids are never reused, so not all.length + 1).
     const nextId = Math.max(0, ...all.map((c) => Number(c.id.slice(-5)) || 0)) + 1;
     const course: StoredAdminCourse = {
       ...body,
@@ -870,7 +870,7 @@ export const handlers = [
     if (course.status === "closed")
       return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
     return HttpResponse.json(
-      { reference: "ENR-2026-000123", studentId: "STU-2026-00003" },
+      { reference: "ENR-2026-000015", studentId: "STU-2026-00003" },
       { status: 201 },
     );
   }),

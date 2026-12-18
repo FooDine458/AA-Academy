@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { enrollmentSchema } from "./schema";
 
 const valid = {
-  courseCode: "AI2604-101",
+  courseCode: "AI2602-101",
   name: "SOK Malis",
   email: "malis@example.com",
   phone: "012-000-042",

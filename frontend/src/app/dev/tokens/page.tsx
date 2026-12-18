@@ -122,7 +122,7 @@ export default function TokensPage() {
           <p className="text-sm text-muted-foreground">Body small · Training participant</p>
           <p className="eyebrow text-brand">Eyebrow · Our programs</p>
           <p className="font-mono text-lg font-semibold">
-            AI2604-101 · STU-2026-00001 · ENR-2026-000123
+            AI2602-101 · STU-2026-00001 · ENR-2026-000001
           </p>
         </div>
       </Section>

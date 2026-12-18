@@ -10,7 +10,7 @@ describe("CSV export", () => {
   });
 
   it("keeps plain values unchanged and empties missing ones", () => {
-    expect(escapeCsvValue("ENR-2026-000123")).toBe("ENR-2026-000123");
+    expect(escapeCsvValue("ENR-2026-000001")).toBe("ENR-2026-000001");
     expect(escapeCsvValue(25)).toBe("25");
     expect(escapeCsvValue(null)).toBe("");
     expect(escapeCsvValue(undefined)).toBe("");
@@ -26,12 +26,12 @@ describe("CSV export", () => {
     const csv = buildCsv(
       ["Reference", "Name", "Fee"],
       [
-        ["ENR-2026-000123", "SOK, Malis", 25],
-        ["ENR-2026-000124", "CHAN Rithy", 30],
+        ["ENR-2026-000001", "SOK, Malis", 25],
+        ["ENR-2026-000002", "CHAN Rithy", 30],
       ],
     );
     expect(csv).toBe(
-      'Reference,Name,Fee\r\nENR-2026-000123,"SOK, Malis",25\r\nENR-2026-000124,CHAN Rithy,30',
+      'Reference,Name,Fee\r\nENR-2026-000001,"SOK, Malis",25\r\nENR-2026-000002,CHAN Rithy,30',
     );
   });
 });

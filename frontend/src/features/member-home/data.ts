@@ -11,7 +11,7 @@ export const member = {
 } as const;
 
 export const memberFeatured = {
-  code: "AI2604-101",
+  code: "AI2602-101",
   title: "Practical AI for Everyday Work - Cohort 3",
   member: "$36.00",
   full: "$40.00",
@@ -27,7 +27,7 @@ export const enrollments = [
     venue: "Ann & Associates Academy",
     trainer: "Ms. LIM Sopheap",
     status: "confirmed",
-    ref: "ENR-2026-000123",
+    ref: "ENR-2026-000010",
     paid: "$54.00",
   },
   {
@@ -39,7 +39,7 @@ export const enrollments = [
     venue: "Zoom",
     trainer: "Mr. CHAN Rithy",
     status: "pending",
-    ref: "ENR-2026-000131",
+    ref: "ENR-2026-000016",
     paid: "$18.00",
   },
 ] as const;

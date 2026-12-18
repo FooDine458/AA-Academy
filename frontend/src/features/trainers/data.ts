@@ -30,7 +30,7 @@ export const trainers: Trainer[] = [
       "10+ years leading data and automation projects",
       "Certified trainer, Example AI Institute",
     ],
-    courses: [{ code: "AI2604-101", title: "Double Your Productivity With AI - Cohort 3" }],
+    courses: [{ code: "AI2602-101", title: "Double Your Productivity With AI - Cohort 3" }],
   },
   {
     id: "TRN-2026-00002",

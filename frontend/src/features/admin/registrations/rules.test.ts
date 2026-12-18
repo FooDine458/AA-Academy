@@ -8,7 +8,7 @@ import {
 } from "./rules";
 
 const registration = {
-  courseCode: "AI2604-101",
+  courseCode: "AI2602-101",
   status: "pending" as const,
   // 18:30 UTC on 16 Dec is already 17 Dec in Phnom Penh.
   enrolledAt: "2026-12-16T18:30:00Z",
@@ -19,9 +19,9 @@ describe("parseRegistrationFilters", () => {
   it("keeps valid values and drops unknown ones", () => {
     expect(
       parseRegistrationFilters(
-        new URLSearchParams("course=AI2604-101&status=confirmed&from=2026-12-01&to=bad"),
+        new URLSearchParams("course=AI2602-101&status=confirmed&from=2026-12-01&to=bad"),
       ),
-    ).toEqual({ course: "AI2604-101", status: "confirmed", from: "2026-12-01", to: "" });
+    ).toEqual({ course: "AI2602-101", status: "confirmed", from: "2026-12-01", to: "" });
     expect(parseRegistrationFilters(new URLSearchParams("status=paid"))).toEqual(none);
   });
 });

@@ -18,14 +18,14 @@ describe("enrollableCourses", () => {
 
 describe("enrollment links", () => {
   it("keeps the batch code in the enrollment link", () => {
-    expect(enrollHref("AI2604-101")).toBe("/enroll?course=AI2604-101");
+    expect(enrollHref("AI2602-101")).toBe("/enroll?course=AI2602-101");
     expect(enrollHref("")).toBe("/enroll");
     expect(enrollHref(null)).toBe("/enroll");
   });
 
   it("sends people back to the same enrollment after login", () => {
-    expect(loginToEnrollHref("AI2604-101", "en")).toBe(
-      "/login?next=%2Fen%2Fenroll%3Fcourse%3DAI2604-101",
+    expect(loginToEnrollHref("AI2602-101", "en")).toBe(
+      "/login?next=%2Fen%2Fenroll%3Fcourse%3DAI2602-101",
     );
     expect(loginToEnrollHref(undefined, "km")).toBe("/login?next=%2Fkm%2Fenroll");
   });

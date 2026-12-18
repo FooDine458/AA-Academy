@@ -85,7 +85,7 @@ Phase 1 uses 4 roles. The role system stores all 9 roles from the PDF so later p
 
 - **Categories:** AI, LAW, TAX, HR, IT, BUS. Audience tags (SMEs, digital startups, business owners) are filters only, never part of a code.
 - **Course code:** `CATEGORY + YY + BB + "-" + LPP`, e.g. `AI2601-101` (AI, 2026, batch 01, preliminary part 1). LPP: 101 to 103 preliminary parts 1 to 3; 201 intermediate; 301 advanced; 401 expert. Auto-generated, unique, never silently reused. Every course and offering also has an internal ID that never changes.
-- **IDs:** `STU-2026-00001`, `TRN-2026-00001`, enrollment reference `ENR-2026-000123`. Sequences restart each year. Generated inside a DB transaction.
+- **IDs:** `STU-2026-00001`, `TRN-2026-00001`, enrollment reference `ENR-2026-000001`. Sequences restart each year. Generated inside a DB transaction.
 - **Guest enrollment fields:** name, email, phone, organization, position, selected course.
 - **Catalog filters:** category, level, short or long duration, delivery mode, fee, date, trainer, language, certificate availability, target audience, course status.
 

@@ -58,7 +58,7 @@ describe("filterCourses", () => {
   it("returns all 19 courses with no filter", () => expect(run()).toHaveLength(19));
   it("searches title, code and trainer name", () => {
     expect(run({ q: "cash flow" })).toEqual(["BUS2703-101"]);
-    expect(run({ q: "ai2603" })).toEqual(["AI2603-101"]);
+    expect(run({ q: "ai2601" })).toEqual(["AI2601-101"]);
     expect(run({ q: "chan rithy" })).toHaveLength(3);
   });
   it("filters by category and format", () => {
@@ -73,7 +73,7 @@ describe("filterCourses", () => {
     expect(run({ audience: "startup" }).length).toBeGreaterThan(0);
   });
   it("filters by date range (inclusive) and fee", () => {
-    expect(run({ from: "2026-12-20", to: "2026-12-21" })).toEqual(["AI2603-101", "AI2604-101"]);
+    expect(run({ from: "2026-12-20", to: "2026-12-21" })).toEqual(["AI2601-101", "AI2602-101"]);
     expect(run({ minFee: "90" })).toEqual(["LAW2702-301"]);
     expect(run({ maxFee: "10" })).toHaveLength(6);
   });
@@ -81,7 +81,7 @@ describe("filterCourses", () => {
     expect(run({ trainer: "TRN-2026-00004" })).toHaveLength(3);
   });
   it("filters by availability; waitlist includes closed", () => {
-    expect(run({ avail: "few" })).toEqual(["AI2604-101", "HR2702-201"]);
+    expect(run({ avail: "few" })).toEqual(["AI2602-101", "HR2702-201"]);
     expect(run({ avail: "waitlist" })).toEqual(["LAW2702-301", "BUS2702-101"]);
     expect(run({ avail: "certificate" })).toHaveLength(13);
   });
@@ -93,10 +93,10 @@ describe("filterCourses", () => {
 
 describe("sortCourses", () => {
   it("sorts by start date, newest, fee and code", () => {
-    expect(sortCourses(courses, "start")[0].code).toBe("AI2603-101");
+    expect(sortCourses(courses, "start")[0].code).toBe("AI2601-101");
     expect(sortCourses(courses, "newest")[0].code).toBe("BUS2703-101");
     expect(sortCourses(courses, "fee")[0].fee).toBe(10);
-    expect(sortCourses(courses, "code")[0].code).toBe("AI2603-101");
+    expect(sortCourses(courses, "code")[0].code).toBe("AI2601-101");
   });
 });
 

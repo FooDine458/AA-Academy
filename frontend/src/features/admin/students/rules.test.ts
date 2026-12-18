@@ -21,6 +21,15 @@ describe("studentsFromRegistrations", () => {
     );
   });
 
+  it("seeds ENR- references in sequence, in the order people enrolled", () => {
+    const issued = seedAdminRegistrations.toSorted(
+      (a, b) => Date.parse(a.enrolledAt) - Date.parse(b.enrolledAt),
+    );
+    expect(issued.map((r) => r.reference)).toEqual(
+      issued.map((_, i) => `ENR-2026-${String(i + 1).padStart(6, "0")}`),
+    );
+  });
+
   it("counts every enrollment and keeps first and last dates", () => {
     const malis = students.find((s) => s.studentId === "STU-2026-00003")!;
     expect(malis).toMatchObject({
@@ -45,10 +54,10 @@ describe("studentEnrollments", () => {
   it("returns one student's history newest first, without contact fields", () => {
     const history = studentEnrollments(seedAdminRegistrations, "STU-2026-00003");
     expect(history.map((e) => e.reference)).toEqual([
-      "ENR-2026-000123",
-      "ENR-2026-000098",
-      "ENR-2026-000071",
-      "ENR-2026-000040",
+      "ENR-2026-000011",
+      "ENR-2026-000010",
+      "ENR-2026-000006",
+      "ENR-2026-000003",
     ]);
     expect(history[0]).not.toHaveProperty("email");
   });

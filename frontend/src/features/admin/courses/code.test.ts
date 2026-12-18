@@ -34,8 +34,8 @@ describe("course code helpers", () => {
 
   it("counts batches across levels for the same category and year", () => {
     const existingCodes = [
-      "AI2603-101",
-      "AI2604-101",
+      "AI2601-101",
+      "AI2602-101",
       "AI2701-201",
       "TAX2701-101",
       "TAX2702-201",

@@ -34,7 +34,7 @@ const fromCatalog = (course: Course, index: number): AdminCourse => {
 
 const extraCourses: AdminCourse[] = [
   {
-    id: "crs-2026-00021",
+    id: "crs-2026-00020",
     code: "TAX2704-101",
     title: "Tax Essentials for Freelancers",
     category: "TAX",
@@ -59,7 +59,7 @@ const extraCourses: AdminCourse[] = [
     updatedAt: "2026-12-15T10:00:00+07:00",
   },
   {
-    id: "crs-2026-00022",
+    id: "crs-2026-00021",
     code: "HR2601-101",
     title: "Workplace Communication Essentials",
     category: "HR",

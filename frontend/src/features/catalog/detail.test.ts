@@ -4,8 +4,8 @@ import { batchesOf, calendarLinks, getCourse, otherWebinars } from "./detail";
 
 describe("course detail helpers", () => {
   it("groups batches of the same course by category, level-part and title, soonest first", () => {
-    const course = getCourse("AI2604-101")!;
-    expect(batchesOf(course).map((c) => c.code)).toEqual(["AI2603-101", "AI2604-101"]);
+    const course = getCourse("AI2602-101")!;
+    expect(batchesOf(course).map((c) => c.code)).toEqual(["AI2601-101", "AI2602-101"]);
   });
 
   it("does not group a different course in the same category", () => {

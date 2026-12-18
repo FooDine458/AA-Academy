@@ -29,8 +29,8 @@ const AI_PRODUCTIVITY: Detail = {
 };
 
 const details: Record<string, Detail> = {
-  "AI2603-101": AI_PRODUCTIVITY,
-  "AI2604-101": AI_PRODUCTIVITY,
+  "AI2601-101": AI_PRODUCTIVITY,
+  "AI2602-101": AI_PRODUCTIVITY,
   "AI2702-101": {
     agenda: [
       { time: "19:00", title: "Welcome", text: "How the session runs and how to ask questions." },

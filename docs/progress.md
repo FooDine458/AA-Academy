@@ -2,6 +2,14 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 12:20 | Mock IDs and codes renumbered in sequence (requested by Saifudine) | done (not pushed)
+
+- Branch: feat/T5.7-admin-students
+- Done: all seed IDs now start at 1 and follow the order they would be issued. `STU-2026-00001` to `00006` by first enrollment (student@example.com is `STU-2026-00003`, also in the login mock and member home). Registration references `ENR-2026-000001` to `000014` by enrolled time; Malis's "My enrollments" rows are 000011, 000010, 000006, 000003; the enrollment form mock returns 000015 (the next number); the static member home webinar row is 000016. AI 2026 course codes start at batch 01: `AI2603-101` → `AI2601-101`, `AI2604-101` → `AI2602-101` (catalog, detail, home, trainers, messages, tests, contract). Extra admin courses are `crs-2026-00020`/`00021` after the 19 catalog ids. Sign-up copy example is `STU-2026-00001`. Two new tests check the STU- and ENR- seed order.
+- Not done: older progress entries keep the old values (history). Batch numbers follow creation order, not start date (e.g. LAW2703-101 starts before LAW2702-301), which matches D1.
+- Next step: restart the dev server so the in-memory mock stores reload the new seeds.
+- Checks: lint ✓, typecheck ✓, tests ✓ (109). `/en/courses/AI2601-101` and `AI2602-101` 200, `AI2603-101` 404.
+
 ## 2026-12-18 12:00 | T5.7 Admin students | done (not pushed)
 
 - Branch: feat/T5.7-admin-students (from feat/T5.6-admin-registrations)
