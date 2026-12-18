@@ -6,7 +6,7 @@ export const member = {
   firstName: "Malis",
   initials: "SM",
   fullName: "SOK Malis",
-  id: "STU-2026-00042",
+  id: "STU-2026-00003",
   renews: "15 Jan 2027",
 } as const;
 

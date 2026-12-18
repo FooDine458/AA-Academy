@@ -81,7 +81,7 @@ function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) 
 // in the Users screen work across tabs, reloads and private windows on this dev server.
 const STAFF_STORE = "/dev/mock-staff";
 const studentUser = (email: string) => ({
-  id: "STU-2026-00042",
+  id: "STU-2026-00003",
   name: "SOK Malis",
   email,
   role: "student" as const,
@@ -870,7 +870,7 @@ export const handlers = [
     if (course.status === "closed")
       return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
     return HttpResponse.json(
-      { reference: "ENR-2026-000123", studentId: "STU-2026-00042" },
+      { reference: "ENR-2026-000123", studentId: "STU-2026-00003" },
       { status: 201 },
     );
   }),

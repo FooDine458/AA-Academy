@@ -5,7 +5,7 @@ import type { AdminRegistration, EnrollmentStatus } from "@/lib/api/client";
 // /api/me/enrollments mock so the account and admin views agree.
 const students = [
   [
-    "STU-2026-00042",
+    "STU-2026-00003",
     "SOK Malis",
     "student@example.com",
     "012-000-042",
@@ -13,7 +13,7 @@ const students = [
     "Operations Manager",
   ],
   [
-    "STU-2026-00007",
+    "STU-2026-00004",
     "CHAN Sopheak",
     "sopheak.chan@example.com",
     "012-000-107",
@@ -21,16 +21,16 @@ const students = [
     "Accountant",
   ],
   [
-    "STU-2026-00011",
+    "STU-2026-00006",
     "PICH Rotha",
     "rotha.pich@example.com",
     "012-000-111",
     "Demo Logistics",
     "HR Officer",
   ],
-  ["STU-2026-00015", "MAO Sreypov", "sreypov.mao@example.com", "012-000-115", "", "Founder"],
+  ["STU-2026-00002", "MAO Sreypov", "sreypov.mao@example.com", "012-000-115", "", "Founder"],
   [
-    "STU-2026-00023",
+    "STU-2026-00005",
     "TEP Vuthy",
     "vuthy.tep@example.com",
     "012-000-123",
@@ -38,7 +38,7 @@ const students = [
     "Credit Analyst",
   ],
   [
-    "STU-2026-00031",
+    "STU-2026-00001",
     "OUK Chanthou",
     "chanthou.ouk@example.com",
     "012-000-131",
