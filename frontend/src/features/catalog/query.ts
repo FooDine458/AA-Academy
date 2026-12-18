@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { getTrainer } from "../trainers/data";
+import { courseText, matchesAll } from "../search/match";
 
 import { courses, type Course } from "./data";
 
@@ -87,17 +87,13 @@ export function parseCatalogQuery(p: RawParams): CatalogQuery {
   };
 }
 
-const trainerName = (c: Course) => (c.trainerId ? (getTrainer(c.trainerId)?.name ?? "") : "");
-
 // `ignoreCategory` gives the department chip counts (every filter except the department).
 export function filterCourses(q: CatalogQuery, ignoreCategory = false, list: Course[] = courses) {
-  const needle = q.q.toLowerCase();
   const statuses = q.avail.filter((a) => a !== "certificate");
   return list.filter((c) => {
     // Dates compare on the Cambodia calendar day: the data carries a +07:00 offset.
     const day = c.startsAt.slice(0, 10);
-    if (needle && ![c.title, c.code, trainerName(c)].join(" ").toLowerCase().includes(needle))
-      return false;
+    if (q.q && !matchesAll(courseText(c), q.q)) return false;
     if (!ignoreCategory && q.category && c.category !== q.category) return false;
     if (q.format && c.mode !== q.format) return false;
     if (q.level.length && !q.level.includes(c.level)) return false;

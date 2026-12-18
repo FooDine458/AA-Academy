@@ -8,7 +8,7 @@ import { getPathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 // Header search (T3.6): an icon that expands into a box over the header row, so the nav does
-// not move. A plain GET form to the catalog, so /courses?q= stays the one search page.
+// not move. A plain GET form to /search?q=, which searches courses, events, trainers and pages.
 export function HeaderSearch({ className }: { className?: string }) {
   const t = useTranslations("Nav");
   const locale = useLocale();
@@ -38,7 +38,7 @@ export function HeaderSearch({ className }: { className?: string }) {
         <form
           id={id}
           method="get"
-          action={getPathname({ locale, href: "/courses" })}
+          action={getPathname({ locale, href: "/search" })}
           role="search"
           onKeyDown={(e) => e.key === "Escape" && close(true)}
           onBlur={(e) => {

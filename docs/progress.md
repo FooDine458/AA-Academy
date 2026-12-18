@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 11:15 | T3.6b Site search + UI fixes (requested by Saifudine) | done (frontend, mocks)
+
+- Branch: feat/T3.6b-site-search (from feat/T5.8a-admin-events)
+- Done: header search goes to the new `/search?q=` page: courses, events, trainers and pages in groups, every query word must start a word of the text (Khmer may match anywhere), loading, empty, no-query and error states, `noindex`. Catalog `?q=` uses the same matcher (`features/search/match.ts`) over more course fields (summary, venue, level, format, duration). UI fixes: one custom chevron for every `<select>` with room on the right; form fields 16px on touch screens so iOS does not zoom on focus; iOS-only fix for date fields (fixed min width overflowed, blank when empty: now fit with a calendar icon); ScrollReveal hides blocks with paused Web Animations instead of classes and styles (fixes the hydration mismatch on Suspense-streamed results); catalog date range stacked (was cramped); department chips show names only in one row (scrolls sideways on phones); list view on phones is a compact row (about 240 px, was 490).
+- Not done: real data for search (needs T3.8 and the events/trainers APIs). Khmer search strings need a native speaker review. Khmer words for format or level do not match (those fields are matched in English).
+- Next step: test on a real iPhone (date fields, no zoom on focus), and check the "3 Issues" Next.js dev badge Saifudine saw on the phone.
+- Files touched: frontend/src/app/globals.css, frontend/src/app/[locale]/(public)/search/{page.tsx,error.tsx}, frontend/src/features/search/{match.ts,match.test.ts,components/SearchResults.tsx}, frontend/src/components/site/{HeaderSearch.tsx,ScrollReveal.tsx}, frontend/src/features/catalog/{query.ts,components/Controls.tsx,components/CourseViews.tsx,components/FilterForm.tsx}, frontend/src/features/enrollment/components/EnrollmentForm.tsx, frontend/src/messages/{en,km}.json, PLAN.md.
+- Checks: lint ✓, typecheck ✓, tests ✓ (137), build ✓. Browser (Chrome DevTools, 375 and 1280 px, touch emulation): "ai" gives 7 grouped results, Khmer query finds pages, empty state, header form posts to `/search`, no page overflow, no hydration warning, date fields 240 px wide, chips in one row at 1280, list rows 222–254 px at 375. iOS Safari not tested (emulation cannot reproduce it).
+- Blockers / questions: none.
+- Requests for backend: when the catalog API lands (T3.3), its text search should match each query word at a word start across title, code, summary, trainer, venue, level, format and duration, like `features/search/match.ts`, so the search page and catalog agree.
+
 ## 2026-12-18 13:00 | T5.8a Admin events | done (not pushed)
 
 - Branch: feat/T5.8a-admin-events (from feat/T5.7-admin-students)

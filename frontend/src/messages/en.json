@@ -33,8 +33,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "menuTitle": "Menu",
-    "searchLabel": "Search by title, trainer or course code",
-    "searchPlaceholder": "Search courses or codes",
+    "searchLabel": "Search the site",
+    "searchPlaceholder": "Search courses, events, trainers…",
     "searchButton": "Search",
     "searchClose": "Close search",
     "myAccount": "My account",
@@ -603,7 +603,7 @@
     "lead": "Short courses, long-term programs and live webinars across AI, legal, tax, HR, IT and business. Every program carries a unique course code you can quote when you register.",
     "tagline": "Courses and live webinars",
     "searchLabel": "Search courses",
-    "searchPlaceholder": "Search by title, trainer or course code (e.g. AI2601-101)",
+    "searchPlaceholder": "Search by topic, trainer or course code (e.g. AI2601-101)",
     "searchButton": "Search",
     "formatLabel": "Learn your way",
     "formatAll": "All formats",
@@ -1738,5 +1738,31 @@
         "close": "Close"
       }
     }
+  },
+  "Search": {
+    "metaTitle": "Search",
+    "crumb": "Search",
+    "eyebrow": "Search",
+    "title": "Search the academy",
+    "lead": "Find courses, events, trainers and pages by any keyword.",
+    "label": "Search the site",
+    "placeholder": "Search courses, events, trainers…",
+    "button": "Search",
+    "prompt": "Type a keyword above, for example a topic, a trainer's name or a course code.",
+    "summary": "{count, plural, =1 {1 result} other {# results}} for “{query}”",
+    "empty": "No results for “{query}”",
+    "emptyText": "Check the spelling or try a shorter word. You can also browse:",
+    "groups": {
+      "courses": "Courses",
+      "events": "Events",
+      "trainers": "Trainers",
+      "pages": "Pages"
+    },
+    "seeAllCourses": "See all {count} matching courses in the catalog",
+    "page": "Page",
+    "loading": "Searching…",
+    "errorTitle": "Search is not working right now",
+    "errorText": "Please try again in a moment.",
+    "retry": "Try again"
   }
 }
