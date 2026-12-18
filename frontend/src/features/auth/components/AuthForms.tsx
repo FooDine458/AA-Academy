@@ -28,7 +28,14 @@ import {
   type ResetPasswordInput,
 } from "../schema";
 import { AuthHeading, AuthNotice } from "./AuthShell";
-import { Alert, applyFieldErrors, errorStatus, Field, SubmitButton } from "./FormParts";
+import {
+  Alert,
+  applyFieldErrors,
+  errorStatus,
+  Field,
+  PasswordField,
+  SubmitButton,
+} from "./FormParts";
 
 const LINK =
   "rounded font-bold text-brand-deep hover:underline focus-visible:ring-3 focus-visible:ring-ring outline-none";
@@ -166,10 +173,9 @@ export function LoginForm() {
           error={fe("email")}
           {...register("email")}
         />
-        <Field
+        <PasswordField
           id="password"
           label={t("fields.password")}
-          type="password"
           autoComplete="current-password"
           placeholder={t("fields.passwordPlaceholder")}
           error={fe("password")}
@@ -260,21 +266,19 @@ export function RegisterForm() {
           error={fe("email")}
           {...register("email")}
         />
-        <Field
+        <PasswordField
           id="password"
           label={t("fields.password")}
           required
-          type="password"
           autoComplete="new-password"
           placeholder={t("fields.newPasswordPlaceholder")}
           error={fe("password")}
           {...register("password")}
         />
-        <Field
+        <PasswordField
           id="confirm"
           label={t("fields.confirmPassword")}
           required
-          type="password"
           autoComplete="new-password"
           error={fe("confirm")}
           {...register("confirm")}
@@ -471,19 +475,17 @@ export function ResetPasswordForm() {
       <AuthHeading title={t("reset.title")} lead={t("reset.lead")} />
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className={FORM}>
         {status === "error" && <GenericError />}
-        <Field
+        <PasswordField
           id="password"
           label={t("fields.newPassword")}
-          type="password"
           autoComplete="new-password"
           placeholder={t("fields.newPasswordPlaceholder")}
           error={fe("password")}
           {...register("password")}
         />
-        <Field
+        <PasswordField
           id="confirm"
           label={t("fields.confirmPassword")}
-          type="password"
           autoComplete="new-password"
           error={fe("confirm")}
           {...register("confirm")}

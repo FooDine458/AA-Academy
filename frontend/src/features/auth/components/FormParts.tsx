@@ -1,4 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+"use client";
+
+import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 import { ApiError } from "@/lib/api/client";
@@ -12,10 +16,20 @@ type FieldProps = ComponentProps<"input"> & {
   label: string;
   error?: string;
   labelEnd?: ReactNode;
+  endAdornment?: ReactNode;
 };
 
 // Label, input and error wired together for screen readers (InquiryForm pattern).
-export function Field({ id, label, error, labelEnd, required, className, ...input }: FieldProps) {
+export function Field({
+  id,
+  label,
+  error,
+  labelEnd,
+  required,
+  className,
+  endAdornment,
+  ...input
+}: FieldProps) {
   return (
     <div className={className}>
       <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -30,20 +44,60 @@ export function Field({ id, label, error, labelEnd, required, className, ...inpu
         </label>
         {labelEnd}
       </div>
-      <input
-        id={id}
-        aria-required={required || undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={inputClass}
-        {...input}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={cn(inputClass, endAdornment && "pr-12")}
+          {...input}
+        />
+        {endAdornment}
+      </div>
       {error && (
         <p id={`${id}-error`} className="mt-1.5 text-sm text-destructive">
           {error}
         </p>
       )}
     </div>
+  );
+}
+
+// Password input with a show/hide button inside the field (login, sign-up, reset password).
+export function PasswordField({
+  id,
+  label,
+  error,
+  labelEnd,
+  required,
+  ...input
+}: Omit<FieldProps, "type" | "endAdornment">) {
+  const t = useTranslations("Auth.fields");
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOffIcon : EyeIcon;
+
+  return (
+    <Field
+      id={id}
+      label={label}
+      error={error}
+      labelEnd={labelEnd}
+      required={required}
+      type={visible ? "text" : "password"}
+      endAdornment={
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          aria-label={t(visible ? "hidePassword" : "showPassword")}
+          aria-controls={id}
+          className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+        >
+          <Icon aria-hidden="true" className="size-4" />
+        </button>
+      }
+      {...input}
+    />
   );
 }
 

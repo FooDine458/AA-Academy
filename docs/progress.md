@@ -2,6 +2,15 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 08:44 | Show password toggle on auth forms (no task ID, requested by Saifudine) | done (not pushed)
+
+- Branch: feat/password-visibility (from feat/T5.1-admin-shell)
+- Done: eye toggle inside password inputs on login, sign-up (password and confirm password) and reset password. Fields start hidden, each toggle works independently, keeps the typed value, does not submit the form, and uses accessible "Show password" / "Hide password" labels (Khmer in km). Added reusable `PasswordField` and an `endAdornment` slot on `Field` in `features/auth/components/FormParts.tsx`; the button sits inside the input so the forgot-password link, labels and validation errors are unchanged.
+- Files touched: frontend/src/features/auth/components/{AuthForms.tsx,FormParts.tsx}, frontend/src/messages/{en,km}.json
+- Checks: lint ✓, typecheck ✓, tests ✓ (66), build ✓. Browser (headless Chrome, mock mode): login, register (both fields independent) and reset password toggle type password/text with value kept and labels switching; login still succeeds after toggling; km Khmer labels; 375 and 1280 no horizontal overflow. Console only had the pre-existing ScrollReveal hydration warning on auth pages (from the scroll-reveal script adding attributes to `AuthShell`'s aside before hydration), unrelated to this change.
+- Next step: T5.2 Admin users API and page, or the next task chosen by Saifudine.
+- Blockers / questions: none.
+
 ## 2026-12-18 08:35 | T5.1 Admin shell | done (not pushed)
 
 - Branch: feat/T5.1-admin-shell (from main)

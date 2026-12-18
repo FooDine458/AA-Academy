@@ -811,6 +811,8 @@
       "newPassword": "New password",
       "newPasswordPlaceholder": "At least 8 characters",
       "confirmPassword": "Confirm password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
       "name": "Full name",
       "namePlaceholder": "As it should appear on certificates"
     },

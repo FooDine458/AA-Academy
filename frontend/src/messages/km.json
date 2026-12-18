@@ -761,6 +761,8 @@
       "newPassword": "ពាក្យសម្ងាត់ថ្មី",
       "newPasswordPlaceholder": "យ៉ាងតិច ៨ តួអក្សរ",
       "confirmPassword": "បញ្ជាក់ពាក្យសម្ងាត់",
+      "showPassword": "បង្ហាញពាក្យសម្ងាត់",
+      "hidePassword": "លាក់ពាក្យសម្ងាត់",
       "name": "ឈ្មោះពេញ",
       "namePlaceholder": "ដូចដែលត្រូវបង្ហាញលើវិញ្ញាបនបត្រ"
     },
