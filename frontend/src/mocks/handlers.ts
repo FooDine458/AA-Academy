@@ -20,7 +20,10 @@ import {
   canPublishCourse,
 } from "@/features/admin/courses/permissions";
 import { courseRequestSchema, isoToLocalInput } from "@/features/admin/courses/schema";
+import { eventRequestSchema, type EventRequestInput } from "@/features/admin/events/schema";
+import { nextEventSlug } from "@/features/admin/events/slug";
 import {
+  cambodiaDay,
   canSetRegistrationStatus,
   matchesRegistrationFilters,
   parseRegistrationFilters,
@@ -40,12 +43,14 @@ import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/sc
 import type {
   AdminCourse,
   AdminCourseInput,
+  AdminEvent,
   AdminRegistration,
   AdminTrainer,
   StudentEnrollment,
 } from "@/lib/api/client";
 
 import type { StoredAdminCourse } from "./admin-courses";
+import type { StoredAdminEvent } from "./admin-events";
 import type { StoredAdminTrainer } from "./admin-trainers";
 import { publicStaffUser, type MockStaffAccount } from "./staff";
 
@@ -825,6 +830,123 @@ const adminStudentsHandlers = [
   }),
 ];
 
+/*
+ * Admin events (T5.8a draft). Admins and Coordinators create, edit and delete events. The slug
+ * is made once on create and kept after edits; soft-deleted events keep their slug reserved.
+ */
+const EVENT_STORE = "/dev/mock-events";
+const eventNotFound = () => HttpResponse.json({ code: "event_not_found" }, { status: 404 });
+
+async function readEvents(): Promise<StoredAdminEvent[]> {
+  const response = await fetch(EVENT_STORE, { cache: "no-store" });
+  if (!response.ok) throw new Error("mock event store unavailable");
+  return ((await response.json()) as { events: StoredAdminEvent[] }).events;
+}
+
+async function writeEvents(events: StoredAdminEvent[]) {
+  const response = await fetch(EVENT_STORE, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ events }),
+  });
+  if (!response.ok) throw new Error("mock event store unavailable");
+}
+
+function publicEvent(event: StoredAdminEvent): AdminEvent {
+  const copy = { ...event };
+  delete copy.deleted;
+  return copy;
+}
+
+const adminEventsHandlers = [
+  http.get("/api/admin/events", async ({ cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    const events = (await readEvents())
+      .filter((e) => !e.deleted)
+      .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
+      .map(publicEvent);
+    return HttpResponse.json({ events });
+  }),
+  http.get("/api/admin/events/:id", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(250);
+    const event = (await readEvents()).find((e) => e.id === params.id && !e.deleted);
+    return event ? HttpResponse.json({ event: publicEvent(event) }) : eventNotFound();
+  }),
+  http.post("/api/admin/events", async ({ request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as EventRequestInput | null;
+    const bad = await invalid(eventRequestSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const all = await readEvents();
+    const input = eventRequestSchema.parse(body);
+    const nextId = Math.max(0, ...all.map((e) => Number(e.id.slice(-5)) || 0)) + 1;
+    const now = new Date().toISOString();
+    const event: StoredAdminEvent = {
+      ...input,
+      id: `evt-2026-${String(nextId).padStart(5, "0")}`,
+      slug: nextEventSlug(
+        input.title,
+        Number(cambodiaDay(input.startsAt).slice(0, 4)),
+        all.map((e) => e.slug),
+      ),
+      createdAt: now,
+      updatedAt: now,
+    };
+    await writeEvents([...all, event]);
+    return HttpResponse.json({ event: publicEvent(event) }, { status: 201 });
+  }),
+  http.patch("/api/admin/events/:id", async ({ params, request, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as EventRequestInput | null;
+    const bad = await invalid(eventRequestSchema, request);
+    if (bad) return bad;
+    if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const all = await readEvents();
+    const index = all.findIndex((e) => e.id === params.id && !e.deleted);
+    if (index === -1) return eventNotFound();
+    const event = {
+      ...all[index],
+      ...eventRequestSchema.parse(body),
+      updatedAt: new Date().toISOString(),
+    };
+    all[index] = event;
+    await writeEvents(all);
+    return HttpResponse.json({ event: publicEvent(event) });
+  }),
+  http.delete("/api/admin/events/:id", async ({ params, cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(400);
+    const all = await readEvents();
+    const event = all.find((e) => e.id === params.id && !e.deleted);
+    if (!event) return eventNotFound();
+    event.deleted = true;
+    event.updatedAt = new Date().toISOString();
+    await writeEvents(all);
+    return ok();
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(TRAINER_STORE, () => passthrough()),
@@ -838,6 +960,8 @@ const mockStoreHandlers = [
   http.put(COURSE_STORE, () => passthrough()),
   http.get(REGISTRATION_STORE, () => passthrough()),
   http.put(REGISTRATION_STORE, () => passthrough()),
+  http.get(EVENT_STORE, () => passthrough()),
+  http.put(EVENT_STORE, () => passthrough()),
 ];
 
 export const handlers = [
@@ -848,6 +972,7 @@ export const handlers = [
   ...adminTrainersHandlers,
   ...adminRegistrationsHandlers,
   ...adminStudentsHandlers,
+  ...adminEventsHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

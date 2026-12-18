@@ -1,6 +1,7 @@
 import type { ProfileInput } from "@/features/account/schema";
 import type { CourseCategory, CourseLevel } from "@/features/admin/courses/code";
 import type { CourseRequestInput } from "@/features/admin/courses/schema";
+import type { EventRequestInput } from "@/features/admin/events/schema";
 import type { TrainerRequestInput } from "@/features/admin/trainers/schema";
 import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
@@ -274,6 +275,27 @@ export const updateAdminTrainer = (id: string, input: TrainerRequestInput) =>
   });
 export const deleteAdminTrainer = (id: string) =>
   apiFetch<null>(`/admin/trainers/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// Admin events (T5.8a draft). Admins and Coordinators; the API makes the slug on create and
+// keeps it after edits, so shared links keep working.
+export type AdminEvent = EventRequestInput & {
+  id: string;
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+};
+export const getAdminEvents = () => apiFetch<{ events: AdminEvent[] }>("/admin/events");
+export const getAdminEvent = (id: string) =>
+  apiFetch<{ event: AdminEvent }>(`/admin/events/${encodeURIComponent(id)}`);
+export const createAdminEvent = (input: EventRequestInput) =>
+  post<{ event: AdminEvent }>("/admin/events", input);
+export const updateAdminEvent = (id: string, input: EventRequestInput) =>
+  apiFetch<{ event: AdminEvent }>(`/admin/events/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+export const deleteAdminEvent = (id: string) =>
+  apiFetch<null>(`/admin/events/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 /** Asks for a presigned upload URL, then PUTs the file there; returns the photo's public URL. */
 export async function uploadTrainerPhoto(file: File) {

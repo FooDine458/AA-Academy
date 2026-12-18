@@ -365,6 +365,55 @@ Errors: `404 { "code": "student_not_found" }`.
 
 ---
 
+## Phase 1 admin events endpoints (T5.8a draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from T5.8a; backend to review, complete and mark `agreed`/`ready`. Admins and Coordinators manage events (PLAN permissions table). Events are list and detail only, with no sign-up (D12). The public `GET /api/events` (T2.2) should read the same records.
+
+`AdminEvent`: `{ id: "evt-YYYY-NNNNN", slug, title, category: "AI"|"LAW"|"TAX"|"HR"|"IT"|"BUS", type, startsAt, endsAt, venue, summary, description: string[], createdAt, updatedAt }`. `description` is a list of paragraphs. Timestamps are ISO 8601 with offset; the admin form enters them in Cambodia time.
+
+`EventRequest`: `{ title, category, type, startsAt, endsAt, venue, summary, description }`. Strings are trimmed. Limits: title 120, type 40, venue 160, summary 300, description 1 to 10 paragraphs of at most 2000 characters; `endsAt` must be after `startsAt`.
+
+Validation errors: `400 { "errors": { field: key } }` with keys `titleRequired`, `titleTooLong`, `categoryInvalid`, `typeRequired`, `typeTooLong`, `startsAtInvalid`, `endsAtInvalid`, `endsBeforeStart` (on `endsAt`), `venueRequired`, `venueTooLong`, `summaryRequired`, `summaryTooLong`, `descriptionRequired`, `descriptionTooLong`.
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for students. Every change is written to AuditLog.
+
+### GET /api/admin/events
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "events": AdminEvent[] }`, newest `startsAt` first, deleted events left out. Search and CSV export run in the browser (no paging in Phase 1).
+
+### GET /api/admin/events/:id
+
+Status: draft
+Auth: admin, coordinator
+Response: `200 { "event": AdminEvent }`.
+Errors: `404 { "code": "event_not_found" }` (also for deleted events).
+
+### POST /api/admin/events
+
+Status: draft
+Auth: admin, coordinator
+Request: `EventRequest`.
+Response: `201 { "event": AdminEvent }`. The API makes the `slug` from the title and the start year in Cambodia time (`tax-updates-breakfast-talk-2027`), adding `-2`, `-3` on a clash with any existing or deleted event. The slug never changes afterwards, so shared links keep working.
+
+### PATCH /api/admin/events/:id
+
+Status: draft
+Auth: admin, coordinator
+Request: `EventRequest` (all fields). The slug is kept.
+Response: `200 { "event": AdminEvent }`.
+Errors: `404 { "code": "event_not_found" }`.
+
+### DELETE /api/admin/events/:id
+
+Status: draft
+Auth: admin, coordinator
+Response: `200` empty body. Soft delete: the event disappears from admin and public lists, and its slug stays reserved.
+Errors: `404 { "code": "event_not_found" }`.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

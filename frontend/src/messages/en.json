@@ -1639,6 +1639,104 @@
         "historyCaption": "Enrollments of {name}",
         "historyEmpty": "This student has no enrollments."
       }
+    },
+    "events": {
+      "add": "New event",
+      "caption": "Events",
+      "searchPlaceholder": "Search title, venue or link…",
+      "empty": "No events yet. Add the first one.",
+      "loadErrorTitle": "Events could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "deleted": "{title} was deleted.",
+      "columns": {
+        "title": "Title",
+        "slug": "Link name",
+        "category": "Category",
+        "type": "Type",
+        "starts": "Starts",
+        "ends": "Ends",
+        "venue": "Venue",
+        "summary": "Summary",
+        "when": "When",
+        "actions": "Actions"
+      },
+      "when": {
+        "upcoming": "Upcoming",
+        "past": "Past"
+      },
+      "open": "Open",
+      "openLabel": "Open {title}",
+      "editor": {
+        "back": "All events",
+        "newTitle": "New event",
+        "newLead": "The page link is created when you save.",
+        "editLead": "Edit the event shown on the website.",
+        "loading": "Loading event…",
+        "notFoundTitle": "Event not found",
+        "saved": {
+          "created": "Event saved.",
+          "updated": "Changes saved."
+        },
+        "slugLabel": "Page link name",
+        "slugPending": "Created when you save",
+        "slugNote": "This link does not change, even if you rename the event."
+      },
+      "form": {
+        "sections": {
+          "details": "Details",
+          "schedule": "Schedule",
+          "description": "Description"
+        },
+        "title": "Title",
+        "titlePlaceholder": "e.g. Tax Update Seminar",
+        "category": "Category",
+        "type": "Type",
+        "typePlaceholder": "e.g. Seminar, Talk, Webinar",
+        "venue": "Venue",
+        "venuePlaceholder": "e.g. Example Hall, Phnom Penh",
+        "summary": "Summary",
+        "summaryHint": "One or two sentences for the event card.",
+        "timeNote": "Cambodia time (UTC+7).",
+        "startsAt": "Starts",
+        "endsAt": "Ends",
+        "description": "Description",
+        "descriptionHint": "Separate paragraphs with a blank line.",
+        "submitCreate": "Save event",
+        "submitUpdate": "Save changes",
+        "submitting": "Saving…",
+        "cancel": "Cancel",
+        "errors": {
+          "titleRequired": "Enter the event title.",
+          "titleTooLong": "Keep the title under 120 characters.",
+          "categoryInvalid": "Choose a category.",
+          "typeRequired": "Enter the event type.",
+          "typeTooLong": "Keep the type under 40 characters.",
+          "startsAtInvalid": "Enter a start date and time.",
+          "endsAtInvalid": "Enter an end date and time.",
+          "endsBeforeStart": "The end must be after the start.",
+          "venueRequired": "Enter the venue.",
+          "venueTooLong": "Keep the venue under 160 characters.",
+          "summaryRequired": "Enter a short summary.",
+          "summaryTooLong": "Keep the summary under 300 characters.",
+          "descriptionRequired": "Enter the event description.",
+          "descriptionTooLong": "Use 10 paragraphs at most, each under 2,000 characters.",
+          "invalid": "Check this field.",
+          "forbidden": "You do not have permission to manage events.",
+          "notFound": "This event no longer exists. It may have been deleted.",
+          "genericTitle": "Something went wrong",
+          "genericText": "Your changes were not saved. Try again in a moment."
+        }
+      },
+      "delete": {
+        "action": "Delete event",
+        "title": "Delete {title}?",
+        "text": "The event is removed from the admin list and the website. This cannot be undone.",
+        "confirm": "Delete event",
+        "cancel": "Cancel",
+        "deleting": "Deleting…",
+        "close": "Close"
+      }
     }
   }
 }

@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-18 13:00 | T5.8a Admin events | done (not pushed)
+
+- Branch: feat/T5.8a-admin-events (from feat/T5.7-admin-students)
+- Done: T5.8 split in `PLAN.md` into T5.8a events and T5.8b inquiries. `/admin/events` lists events (title + slug, category, type, starts in Cambodia time, Upcoming/Past, Open) in the shared DataTable with search (title, venue, slug), sort and CSV export. `/admin/events/new` and `/admin/events/[id]` share `EventEditor`: details (title, category, type, venue, summary), schedule (start, end in Cambodia time, end must be after start), description (paragraphs split by a blank line). Saved events show their slug read-only ("this link does not change"). Delete behind a confirm dialog (focus on Cancel, Escape returns focus to Delete) then back to the list with a notice. Admins and Coordinators have the same rights. Also: every dev mock store now rebuilds itself when its seed data changes (`mocks/store-seed.ts`), so seed edits show without a dev server restart.
+- Mocks: dev-only store `/dev/mock-events` seeded from the 3 public event fixtures (`evt-2026-00001` to `00003` by date). MSW handles `GET/POST /api/admin/events` and `GET/PATCH/DELETE /api/admin/events/:id`: Zod validation with field keys, slug from title + Cambodia start year with `-2`, `-3` on a clash (`features/admin/events/slug.ts`), slug kept on edit, soft delete keeps the slug reserved, 404 `event_not_found`.
+- Not done: real backend. Public `/events` pages still read the static fixtures (`features/events/data.ts`), so admin changes do not show on the site until T2.2/T2.10 wiring. Reloading an edit page that still has `?saved=created` shows the saved notice again (same as trainers).
+- Next step: backend implements the T5.8a draft endpoints in `docs/api-contract.md` and has public `GET /api/events` read the same records. Otherwise continue with T5.8b Admin inquiries.
+- Files touched: frontend/src/features/admin/events/{schema.ts,schema.test.ts,slug.ts,slug.test.ts,EventsScreen.tsx,EventEditor.tsx}, frontend/src/app/admin/events/{page.tsx,new/page.tsx,[id]/page.tsx}, frontend/src/app/dev/mock-events/route.ts, frontend/src/mocks/{admin-events.ts,handlers.ts}, frontend/src/lib/api/client.ts, frontend/src/messages/en.json, docs/api-contract.md, PLAN.md. Screens and form schema written by a coder subagent, reviewed and browser-checked in the main session.
+- Checks: lint ✓, typecheck ✓, tests ✓ (131). Browser (Chrome DevTools, mock mode, Coordinator): list shows 3 events newest first with Upcoming/Past; empty submit shows 7 field errors and focuses Title; end before start shows "The end must be after the start."; valid save creates `evt-2026-00004` with slug `tax-updates-2027-breakfast-talk-2027`, times stored as `+07:00`, description split into 2 paragraphs; rename keeps the slug; API 400 returns `titleRequired` and `endsBeforeStart`; unknown id 404; delete dialog focus on Cancel, Escape returns focus to Delete, confirm returns to the list with notice and the row gone; no page overflow at 375 px (list, new, edit); signed out 401, student 403 on list and DELETE.
+- Blockers / questions: none.
+- Requests for backend: implement the T5.8a event endpoints as drafted in `docs/api-contract.md` (slug made once on create and unique across deleted events too, soft delete, AuditLog on every change), and make public `GET /api/events` and `GET /api/events/:slug` read the same records without deleted ones.
+
 ## 2026-12-18 12:20 | Mock IDs and codes renumbered in sequence (requested by Saifudine) | done (not pushed)
 
 - Branch: feat/T5.7-admin-students
