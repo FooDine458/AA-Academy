@@ -2,6 +2,19 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 08:45 | T5.11 Admin dashboard | done (frontend, mocks, not pushed)
+
+- Branch: feat/T5.11-admin-dashboard (from feat/T5.10-basic-reports)
+- Done: real `/admin` dashboard replacing the placeholder, for Admins and Coordinators. Backed by `GET /api/admin/dashboard` (drafted in `docs/api-contract.md`). Shows two count cards — Today and This month (Cambodia time) — each with total registrations, Confirmed / Pending / Cancelled breakdown and new students (`STU-` issued at first enrollment, D5); Latest registrations (5 most recent, newest first, with reference link to `/admin/registrations/[reference]`, status badge, student, course and enrolled time, plus "All registrations"); and Closing soon (up to 5 published courses/webinars whose deadline has not passed, soonest first, with code link to `/admin/courses/[id]`, category badge, close/start dates, seat fill-rate bar and confirmed/capacity count, plus "All courses"). Loading skeleton, error-with-retry, compact lists that fit at 375 and 1280 px. No new dependencies.
+- Mocks: MSW handler computes the dashboard from the shared `/dev/mock-courses` and `/dev/mock-registrations` stores via `buildAdminDashboard` (`features/admin/dashboard/compute.ts`), so status or course changes reflect immediately. `today` is 0 with the current seed dates (latest registration is 18 Dec 2026).
+- Also on this branch: the official Academy logo image (`public/academylogo.png`, commit `8533bae`) now replaces the text wordmark in the shared `Logo` component (site header, footer, member-home header) and in the admin sidebar.
+- Not done: real backend endpoint; no Khmer strings for admin (English-only in Phase 1).
+- Next step: backend implements `GET /api/admin/dashboard` as drafted in `docs/api-contract.md`; otherwise frontend can continue with T5.12 E2E tests or T5.13 quality pass.
+- Files touched: frontend/src/features/admin/dashboard/{compute.ts,compute.test.ts,DashboardScreen.tsx}, frontend/src/app/admin/page.tsx, frontend/src/lib/api/client.ts, frontend/src/mocks/handlers.ts, frontend/src/messages/en.json, docs/api-contract.md, PLAN.md; logo: frontend/src/components/site/Logo.tsx, frontend/src/features/admin/components/AdminShell.tsx, frontend/public/academylogo.png.
+- Checks: lint ✓, typecheck ✓, tests ✓ (151, 5 new in `compute.test.ts`). Browser (headless Chrome against `next dev` on port 3000, mock mode, Admin session): Today 0 and This month 12 (6 confirmed / 4 pending / 2 cancelled / 4 new students), 5 latest registrations with status badges and links to `ENR-2026-000014`, closing soon lists LAW2701-101 (3.8%, 1/26), AI2701-201, BUS2702-101 and counts; no horizontal overflow at 1280 or 375 px; signed out gets 401 and student session 403 on `/api/admin/dashboard`; zero console errors.
+- Blockers / questions: none.
+- Requests for backend: implement `GET /api/admin/dashboard` as drafted in `docs/api-contract.md` (today/thisMonth counts in Asia/Phnom_Penh, `newStudents` by earliest `STU-` enrollment, 5 latest registrations newest first, up to 5 published non-deleted offerings with deadline at or after now sorted by deadline, `confirmedSeats` over all confirmed registrations, `fillRate` 1 decimal).
+
 ## 2026-12-18 11:52 | T5.10 Basic reports | done (frontend, mocks, not pushed)
 
 - Branch: feat/T5.10-basic-reports (from feat/T5.8b-admin-inquiries)

@@ -3,6 +3,7 @@ import type { CourseCategory, CourseLevel } from "@/features/admin/courses/code"
 import type { CourseRequestInput } from "@/features/admin/courses/schema";
 import type { EventRequestInput } from "@/features/admin/events/schema";
 import type { InquiryStatus, InquiryTopic } from "@/features/admin/inquiries/rules";
+import type { AdminDashboard } from "@/features/admin/dashboard/compute";
 import type { AdminReport } from "@/features/admin/reports/compute";
 import type { TrainerRequestInput } from "@/features/admin/trainers/schema";
 import type { CreateStaffInput } from "@/features/admin/users/schema";
@@ -337,6 +338,15 @@ export const getAdminReports = (filters: Record<string, string>) => {
   const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
   return apiFetch<AdminReport>(`/admin/reports${query ? `?${query}` : ""}`);
 };
+
+// Admin dashboard (T5.11 draft). Admins and Coordinators.
+export type {
+  AdminDashboard,
+  AdminDashboardClosingOffering,
+  AdminDashboardCounts,
+  AdminDashboardRegistration,
+} from "@/features/admin/dashboard/compute";
+export const getAdminDashboard = () => apiFetch<AdminDashboard>("/admin/dashboard");
 
 /** Asks for a presigned upload URL, then PUTs the file there; returns the photo's public URL. */
 export async function uploadTrainerPhoto(file: File) {

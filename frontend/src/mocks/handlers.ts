@@ -22,6 +22,7 @@ import {
 import { courseRequestSchema, isoToLocalInput } from "@/features/admin/courses/schema";
 import { eventRequestSchema, type EventRequestInput } from "@/features/admin/events/schema";
 import { nextEventSlug } from "@/features/admin/events/slug";
+import { buildAdminDashboard } from "@/features/admin/dashboard/compute";
 import {
   canSetInquiryStatus,
   INQUIRY_STATUSES,
@@ -1040,6 +1041,27 @@ const adminReportsHandlers = [
   }),
 ];
 
+/*
+ * Admin dashboard (T5.11 draft). Computed from the shared mock course and registration stores,
+ * so status or course changes reflect on the dashboard straight away.
+ */
+const adminDashboardHandlers = [
+  http.get("/api/admin/dashboard", async ({ cookies }) => {
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (role === "student") return forbidden();
+    await delay(300);
+    const [allCourses, allRegistrations] = await Promise.all([readCourses(), readRegistrations()]);
+    return HttpResponse.json(
+      buildAdminDashboard({
+        courses: allCourses,
+        registrations: allRegistrations,
+        now: new Date().toISOString(),
+      }),
+    );
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(TRAINER_STORE, () => passthrough()),
@@ -1070,6 +1092,7 @@ export const handlers = [
   ...adminEventsHandlers,
   ...adminInquiriesHandlers,
   ...adminReportsHandlers,
+  ...adminDashboardHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

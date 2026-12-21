@@ -462,6 +462,23 @@ Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for stud
 
 ---
 
+## Phase 1 admin dashboard endpoint (T5.11 draft)
+
+> Status: endpoint below is **draft**. Frontend proposal from T5.11; backend to review, complete and mark `agreed`/`ready`. Admins and Coordinators view the dashboard (PLAN permissions table).
+
+### GET /api/admin/dashboard
+
+Status: draft
+Auth: admin, coordinator
+Request: no parameters.
+Response: `200`
+`{ "today": Counts, "thisMonth": Counts, "latestRegistrations": [{ reference, status, enrolledAt, courseCode, courseTitle, category, studentId, name, email }], "closingSoon": [{ id, code, title, category, mode, startsAt, deadline, capacity, confirmedSeats, fillRate }] }`
+where `Counts = { registrations, confirmed, pending, cancelled, newStudents }`.
+Notes: `today` counts registrations enrolled on the current calendar day and `thisMonth` those enrolled since the 1st of the current month, both in Asia/Phnom_Penh. `newStudents` counts `STU-` records whose first enrollment falls in the period (D5). `latestRegistrations` holds the 5 most recent registrations, newest first. `closingSoon` holds up to 5 published (not draft, archived or deleted) offerings whose `deadline` has not passed, soonest deadline first; `confirmedSeats` counts every confirmed registration for that course and `fillRate` is `confirmedSeats / capacity * 100` (1 decimal, `0` when capacity is 0).
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students.
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

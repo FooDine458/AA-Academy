@@ -1153,7 +1153,7 @@
       "users": "Users"
     },
     "sections": {
-      "dashboard": "Key numbers, latest registrations and courses closing soon will appear here.",
+      "dashboard": "Today’s numbers, latest registrations and courses closing soon.",
       "registrations": "Find and update enrollments, and export them to CSV.",
       "courses": "Create and edit courses and webinars. Coordinators save drafts; Admins publish.",
       "students": "Search student records and see their enrollment history.",
@@ -1165,6 +1165,40 @@
     },
     "comingSoon": "Coming soon",
     "comingSoonText": "This section is being built and will appear here soon.",
+    "dashboard": {
+      "loading": "Loading dashboard…",
+      "loadErrorTitle": "The dashboard could not load",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "today": {
+        "title": "Today",
+        "lead": "Registrations since midnight, Cambodia time."
+      },
+      "thisMonth": {
+        "title": "This month",
+        "lead": "Registrations since the 1st, Cambodia time."
+      },
+      "registrations": "registrations",
+      "confirmed": "Confirmed",
+      "pending": "Pending",
+      "cancelled": "Cancelled",
+      "newStudents": "New students",
+      "latest": {
+        "title": "Latest registrations",
+        "lead": "The five most recent enrollments.",
+        "viewAll": "All registrations",
+        "empty": "No registrations yet."
+      },
+      "closing": {
+        "title": "Closing soon",
+        "lead": "Published courses and webinars whose deadline has not passed.",
+        "viewAll": "All courses",
+        "empty": "No courses are closing soon.",
+        "closes": "Closes {date}",
+        "starts": "Starts {date}",
+        "seats": "{confirmed} / {capacity} confirmed seats"
+      }
+    },
     "users": {
       "add": "Add staff account",
       "caption": "Staff accounts",
