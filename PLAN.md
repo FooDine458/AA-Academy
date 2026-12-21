@@ -122,7 +122,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 
 ## P1.1 Requirements, sitemap, UI/UX and content templates (Week 1 to 2)
 
-- [ ] **T1.1 Sitemap and route map** (FE). `docs/sitemap.md`: every Phase 1 page, its route, who can see it, and the API it calls. Depends: D11. Done when: reviewed by BE.
+- [x] **T1.1 Sitemap and route map** (FE; written, awaiting backend review). `docs/sitemap.md`: every Phase 1 page, its route, who can see it, and the API it calls. Depends: D11. Done when: reviewed by BE.
 - [x] **T1.2 Site layout** (FE). `SiteHeader` (logo, nav from the design, locale switch, Login / Register button), mobile menu, `SiteFooter`. Hide Certificates and News (D11). Done when: layout matches the prototype at 375, 768 and 1280 px.
 - [ ] **T1.3 Base components** (FE). Button, Input, Textarea, Select, Checkbox, FormField with error, Card, CategoryBadge (AI, LAW, TAX, HR, IT, BUS), StatusBadge, Pagination, Skeleton, EmptyState, Toast, Dialog. Done when: all shown on `/dev/components`, keyboard accessible.
 - [ ] **T1.4 Content request list** (FE). `docs/content-needed.md` from PDF section 15: About text, mission, contact details, course list, trainer bios and photos, policies. Send to supervisor. Done when: sent and logged in `docs/progress.md`.

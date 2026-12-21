@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:15 | T1.1 Sitemap and route map | done (docs, awaiting BE review)
+
+- Branch: feat/T1.1-sitemap (from feat/T0.7-dev-proxy)
+- Done: `docs/sitemap.md` lists every Phase 1 page: public pages, auth, student account, admin portal (with role restrictions and D4 publish/archive rules), localized not-found, sitemap/robots, dev-only pages, plus the API each one calls and the T0.7 dev proxy / T5.14 Caddy note. Includes route query params for catalog, registrations, inquiries, reports and enroll.
+- Not done: backend owner review (T1.1 done-when); API shapes referenced are draft in `docs/api-contract.md`.
+- Next step: backend reviews `docs/sitemap.md`; frontend continues with T1.4 content list.
+- Files touched: docs/sitemap.md, PLAN.md.
+- Checks: n/a (documentation); cross-checked against `frontend/src/app/**/page.tsx` routes.
+- Blockers / questions: none.
+
 ## 2026-12-21 09:10 | T0.7 Dev proxy | done (frontend, not pushed)
 
 - Branch: feat/T0.7-dev-proxy (from feat/T2.4b-home-live-sections)
