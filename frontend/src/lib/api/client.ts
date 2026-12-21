@@ -66,6 +66,20 @@ export function submitInquiry(input: InquiryInput & { locale: string }) {
   return apiFetch<{ id: string }>("/inquiries", { method: "POST", body: JSON.stringify(input) });
 }
 
+// Public content for the public site and Home sections (T2.4b draft). No auth.
+export type PublicEvent = Pick<
+  AdminEvent,
+  "slug" | "title" | "category" | "type" | "startsAt" | "endsAt" | "venue" | "summary" | "description"
+>;
+export type PublicTrainer = Pick<
+  AdminTrainer,
+  "id" | "name" | "category" | "headline" | "role" | "expertise" | "photoUrl"
+>;
+export type FeaturedCourse = { code: string; title: string };
+export const getPublicEvents = () => apiFetch<{ events: PublicEvent[] }>("/events");
+export const getPublicTrainers = () => apiFetch<{ trainers: PublicTrainer[] }>("/trainers");
+export const getFeaturedCourses = () => apiFetch<{ courses: FeaturedCourse[] }>("/courses?featured=true");
+
 // Auth (T4.3). Proposed in docs/progress.md until T4.1 adds them to the contract.
 // Tokens arrive as httpOnly cookies; nothing here reads or stores them.
 const post = <T = unknown>(path: string, body: unknown) =>

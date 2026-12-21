@@ -1062,6 +1062,72 @@ const adminDashboardHandlers = [
   }),
 ];
 
+/*
+ * Public content for Home (T2.4b draft): events, trainers and the featured course read the
+ * same dev mock stores as the admin screens, so admin edits show on the public site too.
+ */
+const publicContentHandlers = [
+  http.get("/api/events", async () => {
+    await delay(250);
+    const now = Date.now();
+    const events = (await readEvents())
+      .filter((e) => !e.deleted)
+      .toSorted((a, b) => {
+        const aUpcoming = Date.parse(a.startsAt) >= now;
+        const bUpcoming = Date.parse(b.startsAt) >= now;
+        if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+        return aUpcoming
+          ? Date.parse(a.startsAt) - Date.parse(b.startsAt)
+          : Date.parse(b.startsAt) - Date.parse(a.startsAt);
+      })
+      .map(({ slug, title, category, type, startsAt, endsAt, venue, summary, description }) => ({
+        slug,
+        title,
+        category,
+        type,
+        startsAt,
+        endsAt,
+        venue,
+        summary,
+        description,
+      }));
+    return HttpResponse.json({ events });
+  }),
+  http.get("/api/trainers", async () => {
+    await delay(250);
+    const trainers = (await readTrainers())
+      .filter((t) => !t.deleted)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ id, name, category, headline, role, expertise, photoUrl }) => ({
+        id,
+        name,
+        category,
+        headline,
+        role,
+        expertise,
+        photoUrl,
+      }));
+    return HttpResponse.json({ trainers });
+  }),
+  http.get("/api/courses", async ({ request }) => {
+    await delay(250);
+    const params = new URL(request.url).searchParams;
+    const published = (await readCourses())
+      .filter((course) => !course.deleted && course.status === "published")
+      .toSorted((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+    const featured = params.get("featured") === "true";
+    const selected = featured
+      ? [
+          published.find((course) => course.code === "AI2602-101") ??
+            published[0],
+        ].filter((course) => course !== undefined)
+      : published;
+    return HttpResponse.json({
+      courses: selected.map(({ code, title }) => ({ code, title })),
+    });
+  }),
+];
+
 // Let the dev-only mock stores reach the Next server; MSW leaves them alone.
 const mockStoreHandlers = [
   http.get(TRAINER_STORE, () => passthrough()),
@@ -1093,6 +1159,7 @@ export const handlers = [
   ...adminInquiriesHandlers,
   ...adminReportsHandlers,
   ...adminDashboardHandlers,
+  ...publicContentHandlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.

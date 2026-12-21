@@ -71,7 +71,37 @@
       "cardEyebrow": "Knowledge into practice",
       "cardTitle": "Your next chapter starts here.",
       "cardLink": "Learn about the Academy",
-      "featuredEyebrow": "Explore a course"
+      "featuredEyebrow": "Explore a course",
+      "featuredLoading": "Loading featured course…",
+      "featuredUnavailable": "Featured course unavailable. Explore all courses.",
+      "featuredRetry": "Try again",
+      "featuredEmpty": "Explore our courses"
+    },
+    "upcomingEvents": {
+      "eyebrow": "Upcoming events",
+      "title": "Meet us at the next event",
+      "lead": "Open seminars, talks and roundtables where you can learn from our trainers and meet other professionals.",
+      "all": "All events",
+      "loading": "Loading events…",
+      "errorTitle": "Events could not load",
+      "errorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "empty": "No upcoming events right now.",
+      "browse": "Browse our courses",
+      "view": "View details"
+    },
+    "trainerHighlights": {
+      "eyebrow": "Trainer highlights",
+      "title": "Learn from practitioners.",
+      "lead": "Meet some of the trainers, coaches and consultants who guide Academy learning.",
+      "all": "All trainers",
+      "loading": "Loading trainers…",
+      "errorTitle": "Trainers could not load",
+      "errorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "empty": "Trainer profiles are coming soon.",
+      "viewProfile": "View profile",
+      "viewProfileOf": "View profile of {name}"
     },
     "core": {
       "eyebrow": "Practical skills for today’s opportunities",

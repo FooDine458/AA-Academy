@@ -1,10 +1,11 @@
-import { ArrowUpRightIcon, CalendarDaysIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
-import { featuredCourse, heroStats } from "../data";
+import { heroStats } from "../data";
+import { FeaturedCourseCard } from "./FeaturedCourseCard";
 
 export function HeroSection() {
   const t = useTranslations("Home.hero");
@@ -61,24 +62,7 @@ export function HeroSection() {
             </Link>
           </div>
 
-          <Link
-            href={`/courses/${featuredCourse.code}`}
-            className="group absolute right-4 bottom-0 left-4 flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4 shadow-[0_20px_40px_-20px_rgb(37_36_34/0.35)] transition-shadow hover:shadow-[0_24px_48px_-18px_rgb(37_36_34/0.45)] focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:right-6 sm:-left-6 sm:p-5"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-              <CalendarDaysIcon className="size-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[0.65rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                {t("featuredEyebrow")}
-              </span>
-              <span className="line-clamp-2 block font-bold">{featuredCourse.title}</span>
-            </span>
-            <ArrowUpRightIcon
-              className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              aria-hidden="true"
-            />
-          </Link>
+          <FeaturedCourseCard />
         </div>
       </div>
     </section>

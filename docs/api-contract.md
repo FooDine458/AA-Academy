@@ -21,6 +21,34 @@ Response: 200 shape
 Errors: code and meaning
 ```
 
+## Phase 1 public content endpoints (T2.1, T2.2, T2.4b draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from T2.1, T2.2 and T2.4b; backend to review, complete and mark `agreed`/`ready`. Public, no auth. Lists return the object wrappers the frontend expects; public pages continue to read local fixtures until the backend endpoints are ready (T2.10, T3.8).
+
+### GET /api/events
+
+Status: draft
+Auth: public
+Request: none.
+Response: `200 { "events": [{ "slug", "title", "category": "AI"|"LAW"|"TAX"|"HR"|"IT"|"BUS", "type", "startsAt", "endsAt", "venue", "summary", "description": string[] }] }`. Upcoming events first (soonest first), then past events (most recent first). Deleted events are excluded.
+
+### GET /api/trainers
+
+Status: draft
+Auth: public
+Request: none.
+Response: `200 { "trainers": [{ "id": "TRN-YYYY-NNNNN", "name", "category", "headline", "role", "expertise", "photoUrl": string|null }] }`. Public fields only (no email or phone); deleted trainers excluded.
+
+### GET /api/courses
+
+Status: draft
+Auth: public
+Request: optional `featured=true` for the Home hero (the featured published offering, if any).
+Response: `200 { "courses": [{ "code", "title" }] }` for the Home featured card. T3.8 extends this endpoint with the full catalog filters and fields proposed in `docs/progress.md`.
+Notes: only published, non-deleted offerings are returned.
+
+---
+
 ## Phase 1 auth, account and enrollment endpoints (T4.1 draft)
 
 > Status: all endpoints below are **draft** — frontend proposal from T4.3, T4.4, T4.6, T4.8 and T4.9; backend to review, complete and mark `agreed`/`ready`.

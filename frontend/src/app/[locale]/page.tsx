@@ -7,6 +7,8 @@ import { FaqSection } from "@/features/home/components/FaqSection";
 import { HeroSection } from "@/features/home/components/HeroSection";
 import { IntroSection } from "@/features/home/components/IntroSection";
 import { NextStepSection } from "@/features/home/components/NextStepSection";
+import { TrainerHighlightsSection } from "@/features/home/components/TrainerHighlightsSection";
+import { UpcomingEventsSection } from "@/features/home/components/UpcomingEventsSection";
 import { VoicesSection } from "@/features/home/components/VoicesSection";
 import { pageMetadata } from "@/lib/seo";
 
@@ -23,7 +25,9 @@ export default function HomePage() {
       <HeroSection />
       <CoreCoursesSection />
       <IntroSection />
+      <UpcomingEventsSection />
       <ExpertiseSection />
+      <TrainerHighlightsSection />
       <VoicesSection />
       <FaqSection />
       <NextStepSection />

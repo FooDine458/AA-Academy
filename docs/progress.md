@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:05 | T2.4b Home live sections | done (frontend, mocks, not pushed)
+
+- Branch: feat/T2.4b-home-live-sections (from feat/T5.11-admin-dashboard)
+- Done: Home now shows three API-driven pieces with loading, empty and error-with-retry states: the hero featured course card (`GET /api/courses?featured=true`), an "Upcoming events" strip with the next 3 upcoming events from `GET /api/events` (soonest first, date block, category/type badge, summary, time/venue, link to detail, "All events"), and a dark "Trainer highlights" band with up to 4 trainers from `GET /api/trainers` (initials avatar, category badge, name, headline, role, profile link, "All trainers"). English and Khmer strings added; km is a draft. No new dependencies.
+- Mocks: MSW handlers for `GET /api/events`, `GET /api/trainers` and `GET /api/courses` read the shared dev mock stores (`/dev/mock-events`, `/dev/mock-trainers`, `/dev/mock-courses`), so admin edits appear on Home; `featured=true` returns `AI2602-101` when published, else the earliest published course.
+- Not done: real backend; public `/events`, `/trainers` and `/courses` pages still read static fixtures until T2.10/T3.8. The public list endpoints are drafted in `docs/api-contract.md` for backend review.
+- Next step: push the branch; then backend implements the drafted public content endpoints (or T2.10/T3.8 integration).
+- Files touched: frontend/src/features/home/components/{FeaturedCourseCard,UpcomingEventsSection,TrainerHighlightsSection,HeroSection}.tsx, frontend/src/features/home/data.ts, frontend/src/app/[locale]/page.tsx, frontend/src/lib/api/client.ts, frontend/src/mocks/handlers.ts, frontend/src/messages/{en,km}.json, docs/api-contract.md, PLAN.md.
+- Checks: lint ✓, typecheck ✓, tests ✓ (151). Browser (headless Chrome against `next dev` port 3000, mock mode): featured card links to `/en/courses/AI2602-101`; two upcoming events listed (AI seminar, Tax breakfast talk), past HR roundtable excluded; trainers show Dr. KEO Dara and profile links; no horizontal overflow at 1280 or 375 px.
+- Blockers / questions: none.
+- Requests for backend: implement `GET /api/events`, `GET /api/trainers` and `GET /api/courses?featured=true` as drafted in `docs/api-contract.md` (events upcoming-first then past, trainers public fields with `photoUrl`, featured course list).
+
 ## 2026-12-21 08:45 | T5.11 Admin dashboard | done (frontend, mocks, not pushed)
 
 - Branch: feat/T5.11-admin-dashboard (from feat/T5.10-basic-reports)
