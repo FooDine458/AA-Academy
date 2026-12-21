@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { StatusBadge as BaseStatusBadge } from "@/components/ui/status-badge";
 import type { AdminCourseStatus } from "@/lib/api/client";
-import { cn } from "@/lib/utils";
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -18,24 +18,15 @@ export function formatCourseDate(iso: string) {
   return Number.isNaN(date.getTime()) ? iso : dateFormatter.format(date);
 }
 
-const STATUS_TONE: Record<AdminCourseStatus, string> = {
-  draft: "bg-amber-100 text-amber-900",
-  published: "bg-status-open-soft text-status-open",
-  archived: "bg-secondary text-muted-foreground",
-};
+const STATUS_TONE = {
+  draft: "warning",
+  published: "success",
+  archived: "neutral",
+} as const satisfies Record<AdminCourseStatus, "warning" | "success" | "neutral">;
 
 export function StatusBadge({ status }: { status: AdminCourseStatus }) {
   const t = useTranslations("Admin.courses.status");
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap",
-        STATUS_TONE[status],
-      )}
-    >
-      {t(status)}
-    </span>
-  );
+  return <BaseStatusBadge tone={STATUS_TONE[status]}>{t(status)}</BaseStatusBadge>;
 }
 
 export const controlClass =

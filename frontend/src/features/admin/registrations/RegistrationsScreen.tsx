@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
+import { StatusBadge as BaseStatusBadge } from "@/components/ui/status-badge";
 import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import {
@@ -26,24 +27,15 @@ type LoadState =
   | { key: string; status: "error" }
   | { key: string; status: "ready"; registrations: AdminRegistration[] };
 
-const STATUS_TONE: Record<EnrollmentStatus, string> = {
-  pending: "bg-amber-100 text-amber-900",
-  confirmed: "bg-status-open-soft text-status-open",
-  cancelled: "bg-secondary text-muted-foreground",
-};
+const STATUS_TONE = {
+  pending: "warning",
+  confirmed: "success",
+  cancelled: "neutral",
+} as const satisfies Record<EnrollmentStatus, "warning" | "success" | "neutral">;
 
 export function RegistrationStatusBadge({ status }: { status: EnrollmentStatus }) {
   const t = useTranslations("Admin.registrations.status");
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap",
-        STATUS_TONE[status],
-      )}
-    >
-      {t(status)}
-    </span>
-  );
+  return <BaseStatusBadge tone={STATUS_TONE[status]}>{t(status)}</BaseStatusBadge>;
 }
 
 // Keeps filters and search in the URL without a server round trip (Next syncs useSearchParams).

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
+import { StatusBadge as BaseStatusBadge } from "@/components/ui/status-badge";
 import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
 import { errorStatus } from "@/features/auth/components/FormParts";
@@ -28,23 +29,14 @@ type LoadState =
   | { key: string; status: "error" }
   | { key: string; status: "ready"; inquiries: AdminInquiry[] };
 
-const STATUS_TONE: Record<InquiryStatus, string> = {
-  open: "bg-status-open-soft text-status-open",
-  closed: "bg-secondary text-muted-foreground",
-};
+const STATUS_TONE = {
+  open: "success",
+  closed: "neutral",
+} as const satisfies Record<InquiryStatus, "success" | "neutral">;
 
 export function InquiryStatusBadge({ status }: { status: InquiryStatus }) {
   const t = useTranslations("Admin.inquiries.status");
-  return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap",
-        STATUS_TONE[status],
-      )}
-    >
-      {t(status)}
-    </span>
-  );
+  return <BaseStatusBadge tone={STATUS_TONE[status]}>{t(status)}</BaseStatusBadge>;
 }
 
 const columnHelper = adminTable.createAppColumnHelper<AdminInquiry>();

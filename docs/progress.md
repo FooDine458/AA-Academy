@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:40 | T1.3 Base components | done (frontend, not pushed)
+
+- Branch: feat/T1.3-base-components (from feat/T0.9-ci)
+- Done: shared primitives in `frontend/src/components/ui`: `Input`/`Textarea`/`Select` with shared control styling, `Checkbox`, `FormField` (label, hint, error, required; wires `id`, `aria-describedby`, `aria-invalid`, `aria-required` into the controls through context), `Card` (+ header/title/description/content/footer), `CategoryBadge` with the moved `CATEGORY_STYLE` (re-exported from `features/catalog/components/CourseParts.tsx` so existing imports keep working), `StatusBadge` with neutral/success/warning/danger/info tones, `Pagination` (numbered, ellipsis window, prev/next, `aria-current`, optional `renderLink` for next-intl Link), `Skeleton`, `EmptyState`, and `Toast`/`ToastProvider`/`useToast` (live region, max 3, auto-dismiss 5s or sticky, dismiss button, error uses `role="alert"`). Existing admin status badges now wrap the shared `StatusBadge` (course, registration, inquiry). All shown on `/dev/components` (dev-only, 404 in production, `noindex`).
+- Not done: other feature forms still use their own local fields/selects; they can migrate to the shared primitives as they are touched. No app-level ToastProvider mounted in the public/admin layout yet.
+- Next step: push the branch; migrate forms opportunistically or move to T5.13.
+- Files touched: frontend/src/components/ui/{form-field,input,textarea,select,checkbox,card,category-badge,status-badge,pagination,skeleton,empty-state,toast}.tsx, frontend/src/features/dev/ComponentsShowcase.tsx, frontend/src/app/dev/components/page.tsx, frontend/src/features/catalog/components/CourseParts.tsx, frontend/src/features/admin/{registrations/RegistrationsScreen,inquiries/InquiriesScreen,courses/CourseParts}.tsx, PLAN.md.
+- Checks: lint ✓, typecheck ✓, tests ✓ (151). Browser (headless Chrome, `next dev` port 3000): all sections render; every control has a label; error input has `aria-invalid="true"` and described-by the error text; hint and required wired; toast shows role=status and dismiss label; dialog opens and closes on Escape; pagination aria-current updates; no horizontal overflow at 1280 or 375 px; zero console errors.
+- Blockers / questions: none.
+
 ## 2026-12-21 09:25 | T0.9 CI | done (frontend workflow; backend waits for scaffold)
 
 - Branch: feat/T0.9-ci (from feat/T1.4-content-list)

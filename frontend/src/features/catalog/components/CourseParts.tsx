@@ -1,64 +1,13 @@
-import {
-  BotIcon,
-  CalculatorIcon,
-  LaptopIcon,
-  ScaleIcon,
-  TrendingUpIcon,
-  UsersIcon,
-} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
+import { CATEGORY_STYLE } from "@/components/ui/category-badge";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
 
-// Full class names so Tailwind can see them.
-export const CATEGORY_STYLE = {
-  AI: {
-    cover: "bg-cat-ai",
-    text: "text-cat-ai",
-    soft: "bg-cat-ai-soft",
-    dot: "bg-cat-ai",
-    Icon: BotIcon,
-  },
-  LAW: {
-    cover: "bg-cat-law",
-    text: "text-cat-law",
-    soft: "bg-cat-law-soft",
-    dot: "bg-cat-law",
-    Icon: ScaleIcon,
-  },
-  TAX: {
-    cover: "bg-cat-tax",
-    text: "text-cat-tax",
-    soft: "bg-cat-tax-soft",
-    dot: "bg-cat-tax",
-    Icon: CalculatorIcon,
-  },
-  HR: {
-    cover: "bg-cat-hr",
-    text: "text-cat-hr",
-    soft: "bg-cat-hr-soft",
-    dot: "bg-cat-hr",
-    Icon: UsersIcon,
-  },
-  IT: {
-    cover: "bg-cat-it",
-    text: "text-cat-it",
-    soft: "bg-cat-it-soft",
-    dot: "bg-cat-it",
-    Icon: LaptopIcon,
-  },
-  BUS: {
-    cover: "bg-cat-bus",
-    text: "text-cat-bus",
-    soft: "bg-cat-bus-soft",
-    dot: "bg-cat-bus",
-    Icon: TrendingUpIcon,
-  },
-} satisfies Record<Course["category"], object>;
+export { CATEGORY_STYLE };
 
 const STATUS_STYLE = {
   open: "bg-status-open-soft text-status-open",
