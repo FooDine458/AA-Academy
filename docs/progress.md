@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 10:10 | T5.13 quality pass + T5.16 runbook draft | in progress (frontend checks; deploy/UAT pending)
+
+- Branch: docs/T5.16-runbook-draft (from fix/admin-portal-design)
+- Done: drafted `docs/runbook.md` (server layout, env vars, first deploy, release update, restart/logs, nightly backup cron, restore drill + restore log, rollback, backend handoff notes, known issues, Phase 1 acceptance gate with UAT/sign-off unchecked). Ran a Chromium audit of 14 public routes at 375 and 1280 px: no horizontal overflow, every visible input/select/textarea and button/link has an accessible name, all images have alt text; admin routes already audited in the design pass. Confirmed the only console errors on public pages are expected `401` responses from `/api/auth/me` when signed out (plus a dev-only Next 16 "instant navigation" segment warning).
+- Not done: Firefox and WebKit runs (only Chromium is installed locally), Lighthouse runs on Home, Catalog and Course detail, staging smoke/restore drill (T5.14), UAT (T5.15) and sign-off (T5.16). T5.13 and T5.16 stay unchecked in `PLAN.md`.
+- Next step: install/run Firefox and WebKit Playwright projects and Lighthouse in CI or locally, then T5.14 staging deploy when VPS/secrets are available.
+- Files touched: docs/runbook.md (new), docs/progress.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (152), E2E ✓ (6).
+- Blockers / questions: no VPS, DNS or secrets yet for T5.14; backend endpoints still pending; cross-browser/Lighthouse tooling not available locally.
+
 ## 2026-12-21 09:30 | Admin portal design pass | done (frontend restyle)
 
 - Branch: fix/admin-portal-design (from feat/T0.8-typed-client)
