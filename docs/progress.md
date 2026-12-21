@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:20 | T1.4 Content request list | done (docs sent to PO for review)
+
+- Branch: feat/T1.4-content-list (from feat/T1.1-sitemap)
+- Done: `docs/content-needed.md` ready to send to the supervisor: brand/contact details (logo, favicon, phone, email, address, map, socials), page copy and images (hero stats, hero/expertise/classroom photos, About mission/vision/partners/achievements, membership terms, contact map, footer legal name), courses/events/trainers (course list, FAQ approval, outline/admin PDFs for T3.5c, poster images, webinar schedule, events, trainer bios/photos), localization and policy (Khmer review, privacy policy/terms, email sender identity, marketing copy), plus content-driven decisions. Each row lists where it is used and the current placeholder. Marked status "sent / awaiting reply" in the doc; log actual send when the supervisor receives it.
+- Not done: actually sending to the supervisor (outside this session) and replacing placeholders when answers arrive.
+- Next step: send `docs/content-needed.md` to the supervisor and log the date in `docs/progress.md`.
+- Files touched: docs/content-needed.md, PLAN.md.
+- Checks: n/a (documentation); checked against placeholders in `site-config.ts`, `features/*/data.ts` and `messages/*.json`.
+- Blockers / questions: T3.5c course outline PDFs are blocked until the Academy supplies the files; T1.4 answers decide how much placeholder copy stays at launch.
+
 ## 2026-12-21 09:15 | T1.1 Sitemap and route map | done (docs, awaiting BE review)
 
 - Branch: feat/T1.1-sitemap (from feat/T0.7-dev-proxy)
