@@ -17,6 +17,13 @@ import { getAdminInquiries, type AdminInquiry } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+  FilterPill,
+} from "../components/AdminPage";
+import {
   INQUIRY_STATUSES,
   INQUIRY_TOPICS,
   messagePreview,
@@ -40,7 +47,7 @@ export function InquiryStatusBadge({ status }: { status: InquiryStatus }) {
 }
 
 const columnHelper = adminTable.createAppColumnHelper<AdminInquiry>();
-const smallControl = cn(controlClass, "h-10 rounded-full bg-card px-3 text-sm");
+const smallControl = cn(controlClass, "h-9 w-auto rounded-full bg-white px-3 text-[12px]");
 
 // T5.8b: inquiries inbox for Admins and Coordinators (GET /api/admin/inquiries).
 export function InquiriesScreen() {
@@ -71,6 +78,18 @@ export function InquiriesScreen() {
   }, [requestKey]);
 
   const hasFilters = Object.values(filters).some(Boolean);
+  const inquiries = useMemo(
+    () => (loaded?.key === requestKey && loaded.status === "ready" ? loaded.inquiries : []),
+    [loaded, requestKey],
+  );
+  const stats = useMemo(
+    () => ({
+      total: inquiries.length,
+      open: inquiries.filter((inquiry) => inquiry.status === "open").length,
+      closed: inquiries.filter((inquiry) => inquiry.status === "closed").length,
+    }),
+    [inquiries],
+  );
 
   const columns = useMemo(
     () =>
@@ -81,8 +100,8 @@ export function InquiriesScreen() {
           header: tInq("columns.sender"),
           cell: ({ row }) => (
             <div className="min-w-0">
-              <p className="font-semibold">{row.original.name}</p>
-              <p className="text-sm whitespace-nowrap text-muted-foreground">
+              <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
+              <p className="mt-0.5 text-[12px] whitespace-nowrap text-admin-muted">
                 {row.original.email}
               </p>
             </div>
@@ -100,7 +119,7 @@ export function InquiriesScreen() {
           enableSorting: false,
           enableGlobalFilter: false,
           cell: (info) => (
-            <p className="max-w-md text-sm text-muted-foreground">
+            <p className="max-w-md text-[12px] text-admin-muted">
               {messagePreview(info.getValue())}
             </p>
           ),
@@ -109,7 +128,9 @@ export function InquiriesScreen() {
           header: tInq("columns.received"),
           enableGlobalFilter: false,
           cell: (info) => (
-            <span className="whitespace-nowrap">{formatCourseDate(info.getValue())}</span>
+            <span className="whitespace-nowrap text-admin-muted">
+              {formatCourseDate(info.getValue())}
+            </span>
           ),
         }),
         columnHelper.accessor("status", {
@@ -123,14 +144,13 @@ export function InquiriesScreen() {
           enableSorting: false,
           enableGlobalFilter: false,
           cell: ({ row }) => (
-            <Button asChild variant="secondary" size="xs">
-              <NextLink
-                href={`/admin/inquiries/${encodeURIComponent(row.original.id)}`}
-                aria-label={tInq("openLabel", { name: row.original.name })}
-              >
-                {tInq("open")}
-              </NextLink>
-            </Button>
+            <NextLink
+              href={`/admin/inquiries/${encodeURIComponent(row.original.id)}`}
+              aria-label={tInq("openLabel", { name: row.original.name })}
+              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
+            >
+              {tInq("open")}
+            </NextLink>
           ),
         }),
       ]),
@@ -148,61 +168,75 @@ export function InquiriesScreen() {
       { header: tInq("columns.message"), value: (i) => i.message },
       { header: tInq("columns.received"), value: (i) => formatCourseDate(i.createdAt) },
       { header: tInq("columns.status"), value: (i) => tInq(`status.${i.status}`) },
-      { header: tInq("csv.closedAt"), value: (i) => (i.closedAt ? formatCourseDate(i.closedAt) : "") },
+      {
+        header: tInq("csv.closedAt"),
+        value: (i) => (i.closedAt ? formatCourseDate(i.closedAt) : ""),
+      },
     ],
     [tInq],
   );
 
   return (
-    <section className="flex flex-col gap-6">
-      <div>
-        <p className="eyebrow text-brand-deep">{t("brand")}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-          {t("nav.inquiries")}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          {t("sections.inquiries")}
-        </p>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader title={t("nav.inquiries")} subtitle={t("sections.inquiries")} />
+
+      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+        <AdminStatCard
+          label={tInq("stats.total")}
+          value={state.status === "loading" ? "—" : stats.total}
+          hint={tInq("stats.totalHint")}
+        />
+        <AdminStatCard
+          label={tInq("stats.open")}
+          value={state.status === "loading" ? "—" : stats.open}
+          hint={tInq("stats.openHint")}
+          tone="success"
+        />
+        <AdminStatCard
+          label={tInq("stats.closed")}
+          value={state.status === "loading" ? "—" : stats.closed}
+          hint={tInq("stats.closedHint")}
+          tone="muted"
+        />
       </div>
 
-      <fieldset className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+      <fieldset className="flex flex-wrap items-center gap-2">
         <legend className="sr-only">{tInq("filters.legend")}</legend>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {tInq("filters.status")}
-          <select
-            className={smallControl}
-            value={filters.status}
-            onChange={(e) => setQuery({ status: e.target.value })}
+        <FilterPill active={!filters.status} onClick={() => setQuery({ status: "" })}>
+          {tInq("filters.all")}
+        </FilterPill>
+        {INQUIRY_STATUSES.map((status) => (
+          <FilterPill
+            key={status}
+            active={filters.status === status}
+            onClick={() => setQuery({ status: filters.status === status ? "" : status })}
           >
-            <option value="">{tInq("filters.allStatuses")}</option>
-            {INQUIRY_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {tInq(`status.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+            {tInq(`status.${status}`)}
+          </FilterPill>
+        ))}
+        <label className="sr-only" htmlFor="inquiries-topic-filter">
           {tInq("filters.topic")}
-          <select
-            className={smallControl}
-            value={filters.topic}
-            onChange={(e) => setQuery({ topic: e.target.value })}
-          >
-            <option value="">{tInq("filters.allTopics")}</option>
-            {INQUIRY_TOPICS.map((topic) => (
-              <option key={topic} value={topic}>
-                {tInq(`topics.${topic}`)}
-              </option>
-            ))}
-          </select>
         </label>
+        <select
+          id="inquiries-topic-filter"
+          className={cn(smallControl, "max-w-56")}
+          value={filters.topic}
+          onChange={(e) => setQuery({ topic: e.target.value })}
+        >
+          <option value="">{tInq("filters.allTopics")}</option>
+          {INQUIRY_TOPICS.map((topic) => (
+            <option key={topic} value={topic}>
+              {tInq(`topics.${topic}`)}
+            </option>
+          ))}
+        </select>
         <Button
           type="button"
           variant="outline"
           size="sm"
           disabled={!hasFilters}
           onClick={() => setQuery({ status: "", topic: "" })}
+          className={cn("h-9 rounded-full", ADMIN_BTN_OUTLINE)}
         >
           <XIcon aria-hidden="true" />
           {tInq("filters.clear")}
@@ -210,12 +244,12 @@ export function InquiriesScreen() {
       </fieldset>
 
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h2 className="text-lg font-bold">{tInq("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tInq("loadErrorText")}
               </p>
             </div>
@@ -223,7 +257,7 @@ export function InquiriesScreen() {
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => setAttempt((n) => n + 1)}
           >
             <RefreshCwIcon aria-hidden="true" />
@@ -232,7 +266,7 @@ export function InquiriesScreen() {
         </div>
       ) : (
         <DataTable
-          data={state.status === "ready" ? state.inquiries : []}
+          data={inquiries}
           columns={columns}
           csvColumns={csvColumns}
           isLoading={state.status === "loading"}

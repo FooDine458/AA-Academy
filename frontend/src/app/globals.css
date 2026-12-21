@@ -41,6 +41,18 @@
   --color-footer: var(--footer);
   --color-nav-pill: var(--nav-pill);
 
+  /* Admin portal: warm off-white canvas, deep green-black sidebar, flat white cards */
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-border: var(--admin-border);
+  --color-admin-ink: var(--admin-ink);
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-soft: var(--admin-soft);
+  --color-admin-sidebar: var(--admin-sidebar);
+  --color-admin-sidebar-active: var(--admin-sidebar-active);
+  --color-admin-brand: var(--admin-brand);
+  --color-admin-warn-bg: var(--admin-warn-bg);
+  --color-admin-warn-text: var(--admin-warn-text);
+
   /* Course categories (short codes only) */
   --color-cat-ai: var(--cat-ai);
   --color-cat-ai-soft: var(--cat-ai-soft);
@@ -139,6 +151,18 @@
   --charcoal-from: #3b3f3b;
   --footer: #18211b;
   --nav-pill: #f1f5f1;
+
+  /* Admin portal palette sampled from the A&A-AMS design screens */
+  --admin-bg: #f4f3f0;
+  --admin-border: #ece9e3;
+  --admin-ink: #272624;
+  --admin-muted: #6f6c66;
+  --admin-soft: #f7f5f1;
+  --admin-sidebar: #19211c;
+  --admin-sidebar-active: #303833;
+  --admin-brand: #d13b38;
+  --admin-warn-bg: #fbf1e0;
+  --admin-warn-text: #8a5a17;
 
   --cat-ai: #5140b2;
   --cat-ai-soft: #edebfc;

@@ -10,7 +10,15 @@ import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getAdminTrainers, type AdminTrainer } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 
+import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+} from "../components/AdminPage";
 import { TrainerAvatar } from "./TrainerAvatar";
 
 type LoadState =
@@ -42,44 +50,60 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
     };
   }, [attempt]);
 
+  const trainers = useMemo(() => (state.status === "ready" ? state.trainers : []), [state]);
+  const stats = useMemo(
+    () => ({
+      total: trainers.length,
+      categories: new Set(trainers.map((trainer) => trainer.category)).size,
+      withPhoto: trainers.filter((trainer) => Boolean(trainer.photoUrl)).length,
+    }),
+    [trainers],
+  );
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.display({
-          id: "photo",
-          header: tTrainers("columns.photo"),
-          enableSorting: false,
-          enableGlobalFilter: false,
-          cell: ({ row }) => <TrainerAvatar trainer={row.original} className="size-10" />,
+        columnHelper.accessor("name", {
+          header: tTrainers("columns.name"),
+          cell: ({ row }) => (
+            <div className="flex min-w-48 items-center gap-3">
+              <TrainerAvatar trainer={row.original} className="size-10 rounded-full" />
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
+                <p className="mt-0.5 font-mono text-[11px] whitespace-nowrap text-admin-muted">
+                  {row.original.id}
+                </p>
+              </div>
+            </div>
+          ),
         }),
-        columnHelper.accessor("id", {
-          header: tTrainers("columns.id"),
+        columnHelper.accessor("category", {
+          header: tTrainers("columns.category"),
           cell: (info) => (
-            <span className="font-mono text-sm font-semibold whitespace-nowrap">
+            <span className="inline-flex rounded-full bg-[#efede8] px-2.5 py-0.5 text-[11px] font-bold text-[#5f5c56]">
               {info.getValue()}
             </span>
           ),
         }),
-        columnHelper.accessor("name", {
-          header: tTrainers("columns.name"),
-          cell: (info) => <span className="font-semibold">{info.getValue()}</span>,
+        columnHelper.accessor("role", {
+          header: tTrainers("columns.role"),
+          cell: (info) => (
+            <span className="text-[12px] leading-snug text-admin-ink">{info.getValue()}</span>
+          ),
         }),
-        columnHelper.accessor("category", { header: tTrainers("columns.category") }),
-        columnHelper.accessor("role", { header: tTrainers("columns.role") }),
         columnHelper.display({
           id: "actions",
           header: tTrainers("columns.actions"),
           enableSorting: false,
           enableGlobalFilter: false,
           cell: ({ row }) => (
-            <Button asChild variant="secondary" size="xs">
-              <NextLink
-                href={`/admin/trainers/${encodeURIComponent(row.original.id)}`}
-                aria-label={tTrainers("openLabel", { name: row.original.name })}
-              >
-                {tTrainers("open")}
-              </NextLink>
-            </Button>
+            <NextLink
+              href={`/admin/trainers/${encodeURIComponent(row.original.id)}`}
+              aria-label={tTrainers("openLabel", { name: row.original.name })}
+              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
+            >
+              {tTrainers("open")}
+            </NextLink>
           ),
         }),
       ]),
@@ -97,24 +121,19 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
   );
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-brand-deep">{t("brand")}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-            {t("nav.trainers")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            {t("sections.trainers")}
-          </p>
-        </div>
-        <Button asChild>
-          <NextLink href="/admin/trainers/new">
-            <PlusIcon aria-hidden="true" />
-            {tTrainers("add")}
-          </NextLink>
-        </Button>
-      </div>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader
+        title={t("nav.trainers")}
+        subtitle={t("sections.trainers")}
+        actions={
+          <Button asChild className={ADMIN_BTN_PRIMARY}>
+            <NextLink href="/admin/trainers/new">
+              <PlusIcon aria-hidden="true" />
+              {tTrainers("add")}
+            </NextLink>
+          </Button>
+        }
+      />
 
       {deleted && (
         <p
@@ -126,13 +145,31 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
         </p>
       )}
 
+      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+        <AdminStatCard
+          label={tTrainers("stats.total")}
+          value={state.status === "loading" ? "—" : stats.total}
+          hint={tTrainers("stats.totalHint")}
+        />
+        <AdminStatCard
+          label={tTrainers("stats.categories")}
+          value={state.status === "loading" ? "—" : stats.categories}
+          hint={tTrainers("stats.categoriesHint")}
+        />
+        <AdminStatCard
+          label={tTrainers("stats.withPhoto")}
+          value={state.status === "loading" ? "—" : stats.withPhoto}
+          hint={tTrainers("stats.withPhotoHint")}
+        />
+      </div>
+
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h2 className="text-lg font-bold">{tTrainers("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tTrainers("loadErrorText")}
               </p>
             </div>
@@ -140,7 +177,7 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => {
               setState({ status: "loading" });
               setAttempt((n) => n + 1);
@@ -152,7 +189,7 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
         </div>
       ) : (
         <DataTable
-          data={state.status === "ready" ? state.trainers : []}
+          data={trainers}
           columns={columns}
           csvColumns={csvColumns}
           isLoading={state.status === "loading"}

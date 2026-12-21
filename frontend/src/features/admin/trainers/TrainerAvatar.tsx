@@ -36,7 +36,7 @@ export function TrainerAvatar({
       role="img"
       aria-label={t("noPhoto")}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-xl bg-secondary text-sm font-bold text-muted-foreground",
+        "flex shrink-0 items-center justify-center rounded-full bg-[#efede8] text-sm font-bold text-[#5f5c56]",
         className,
       )}
     >

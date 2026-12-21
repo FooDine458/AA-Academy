@@ -2,6 +2,26 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:30 | Admin portal design pass | done (frontend restyle)
+
+- Branch: fix/admin-portal-design (from feat/T0.8-typed-client)
+- Done: restyled the whole admin portal to match the 9 supplied design screens. Added admin design tokens in `globals.css` (warm `#f4f3f0` canvas, deep green-black `#19211c` sidebar, `#272624` ink, amber "Sample data" pill, subtle border) plus shared `AdminPage` primitives (`AdminPageHeader`, `AdminUserChip`, `AdminStatCard`, `FilterPill`, button/panel class constants). Rewrote `AdminShell` as a 240px text-wordmark sidebar ("ANN & ASSOCIATES / ACADEMY ADMIN") with plain text nav, active dark row, bottom "View public site" and "Log out", no global top header on desktop, mobile sheet menu. Restyled `DataTable` (flat white card, uppercase letter-spaced headers, subtle row dividers, rounded-xl search/export, pagination) and every screen: Dashboard (4 stat cards, latest registrations table, closing soon progress list, quick actions), Registrations, Courses & batches, Students, Trainers, Events, Inquiries, Reports, Users, plus detail/editor pages, dialogs, form controls and status pills. Added English admin strings for sample-data badge, role chip labels, stat hints and quick actions.
+- Not done: out-of-scope design screens (Payments, Certificates, Settings) were not added; Users reuses Settings' visual language. No backend changes.
+- Next step: T5.13 quality pass and T5.16 runbook draft.
+- Files touched: frontend/src/app/globals.css, frontend/src/components/admin/DataTable.tsx, frontend/src/components/ui/status-badge.tsx, frontend/src/features/admin/**/*Screen.tsx, *Detail.tsx, *Editor.tsx, components/AdminShell.tsx, components/AdminPage.tsx (new), components/AdminPlaceholder.tsx, courses/CourseParts.tsx, users/*Dialog.tsx, reports/ReportCharts.tsx, frontend/src/features/auth/components/FormParts.tsx (optional `inputClassName` for admin fields), frontend/src/messages/en.json, PLAN.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (152), Playwright admin flow ✓ (3 tests); headless screenshots of 15 admin routes at 1280 and 375 px show zero horizontal page overflow and no console errors (one dev-only 500 on first dashboard load resolved on retry). `e2e/zz-shots.spec.ts` was temporary and removed.
+- Blockers / questions: none.
+
+## 2026-12-21 09:15 | T5.12 E2E tests | done (frontend on mocks; backend pending)
+
+- Branch: feat/T0.8-typed-client
+- Done: configured Playwright (`frontend/playwright.config.ts`) with a mock-enabled `next dev` webServer, chromium, one worker; added 6 E2E specs (guest catalog → enroll → confirmation, student register → verify → enroll with prefill, link guest enrollments, Coordinator draft + Admin publish, Coordinator blocked from Users and Publish, Admin registration search + CSV export) and `pnpm test:e2e`. Vitest excludes `e2e/**`.
+- Not done: rerun against the real backend once T0.4/T5.2–T5.8 APIs land.
+- Next step: rerun E2E against the backend when it is available.
+- Files touched: frontend/playwright.config.ts, frontend/e2e/{helpers.ts,guest-enrollment.spec.ts,student-flow.spec.ts,admin-flow.spec.ts}, frontend/vitest.config.ts, frontend/package.json, frontend/pnpm-lock.yaml, PLAN.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (152), E2E ✓ (6).
+- Blockers / questions: none.
+
 ## 2026-12-21 09:50 | T0.8 Mocks and typed client | done (frontend; waits on backend/openapi.json to generate schema)
 
 - Branch: feat/T0.8-typed-client (from feat/T1.3-base-components)

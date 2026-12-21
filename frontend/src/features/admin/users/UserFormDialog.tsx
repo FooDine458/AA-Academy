@@ -20,6 +20,7 @@ import {
   Field,
   PasswordField,
 } from "@/features/auth/components/FormParts";
+import { controlClass } from "@/features/admin/courses/CourseParts";
 import { ApiError, createStaffUser, type AdminUser } from "@/lib/api/client";
 
 import { createStaffSchema, type CreateStaffInput } from "./schema";
@@ -120,6 +121,7 @@ function StaffAccountForm({
           autoComplete="name"
           placeholder={tUsers("form.namePlaceholder")}
           error={fieldError("name")}
+          inputClassName={controlClass}
           {...register("name")}
         />
         <Field
@@ -131,10 +133,11 @@ function StaffAccountForm({
           autoComplete="off"
           placeholder={tUsers("form.emailPlaceholder")}
           error={fieldError("email")}
+          inputClassName={controlClass}
           {...register("email")}
         />
         <div>
-          <label htmlFor="staff-role" className="mb-2 block text-sm font-semibold">
+          <label htmlFor="staff-role" className="mb-1.5 block text-[12px] font-bold text-admin-ink">
             {tUsers("form.role")}
             <span aria-hidden="true" className="text-destructive">
               {" "}
@@ -146,13 +149,13 @@ function StaffAccountForm({
             aria-required="true"
             aria-invalid={roleError ? true : undefined}
             aria-describedby={roleError ? "staff-role-hint staff-role-error" : "staff-role-hint"}
-            className="h-[50px] w-full rounded-xl border border-border bg-[#faf9f7] px-4 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 aria-invalid:border-destructive"
+            className={controlClass}
             {...register("role")}
           >
             <option value="coordinator">{t("roles.coordinator")}</option>
             <option value="admin">{t("roles.admin")}</option>
           </select>
-          <p id="staff-role-hint" className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          <p id="staff-role-hint" className="mt-1.5 text-xs leading-relaxed text-admin-muted">
             {tUsers("form.roleHint")}
           </p>
           {roleError && (
@@ -168,6 +171,7 @@ function StaffAccountForm({
           autoComplete="new-password"
           placeholder={tUsers("form.passwordPlaceholder")}
           error={fieldError("password")}
+          inputClassName={controlClass}
           {...register("password")}
         />
       </div>

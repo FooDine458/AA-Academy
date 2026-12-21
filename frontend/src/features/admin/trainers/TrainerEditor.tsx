@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { AdminPageHeader } from "@/features/admin/components/AdminPage";
 import { ControlField, controlClass } from "@/features/admin/courses/CourseParts";
 import { applyFieldErrors, errorStatus, Field } from "@/features/auth/components/FormParts";
 import {
@@ -139,17 +140,17 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
       <div>
         <NextLink
           href="/admin/trainers"
-          className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-admin-muted outline-none hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
           {tEditor("back")}
         </NextLink>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight md:text-4xl">
-          {trainer ? trainer.name : tEditor("newTitle")}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          {trainer ? tEditor("editLead") : tEditor("newLead")}
-        </p>
+        <div className="mt-3">
+          <AdminPageHeader
+            title={trainer ? trainer.name : tEditor("newTitle")}
+            subtitle={trainer ? tEditor("editLead") : tEditor("newLead")}
+          />
+        </div>
       </div>
 
       {notice && trainer && (
@@ -157,7 +158,7 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
           ref={noticeRef}
           tabIndex={-1}
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tEditor(`saved.${notice}`, { id: trainer.id })}
@@ -167,11 +168,11 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
       {state?.status === "loading" ? (
         <div role="status" aria-label={tEditor("loading")} className="flex flex-col gap-4">
           {[0, 1].map((n) => (
-            <div key={n} className="h-48 animate-pulse rounded-2xl bg-secondary" />
+            <div key={n} className="h-48 animate-pulse rounded-2xl bg-[#ebe8e3]" />
           ))}
         </div>
       ) : state?.status === "notFound" || state?.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
@@ -180,7 +181,7 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
                   ? tEditor("notFoundTitle")
                   : tTrainers("loadErrorTitle")}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {state.status === "notFound"
                   ? tTrainers("form.errors.notFound")
                   : tTrainers("loadErrorText")}
@@ -285,16 +286,16 @@ function TrainerForm({
 
       <FormSection title={tForm("sections.profile")}>
         <div className="md:col-span-2">
-          <p className="eyebrow text-brand-deep">{tEditor("idLabel")}</p>
+          <p className="text-[10px] font-bold tracking-[0.09em] text-admin-muted uppercase">{tEditor("idLabel")}</p>
           <p className="mt-1 font-mono text-xl font-extrabold">
             {trainer?.id ?? (
-              <span className="font-sans text-base font-semibold text-muted-foreground">
+              <span className="font-sans text-base font-semibold text-admin-muted">
                 {tEditor("idPending")}
               </span>
             )}
           </p>
         </div>
-        <Field
+        <Field inputClassName={controlClass}
           id="trainer-name"
           label={tForm("name")}
           required
@@ -325,7 +326,7 @@ function TrainerForm({
             </select>
           )}
         </ControlField>
-        <Field
+        <Field inputClassName={controlClass}
           id="trainer-headline"
           label={tForm("headline")}
           required
@@ -333,7 +334,7 @@ function TrainerForm({
           error={fieldError("headline")}
           {...register("headline")}
         />
-        <Field
+        <Field inputClassName={controlClass}
           id="trainer-role"
           label={tForm("role")}
           required
@@ -422,9 +423,9 @@ function TrainerForm({
 
 function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+    <fieldset className="min-w-0 rounded-2xl border border-admin-border bg-white p-5 md:p-6">
       <legend className="sr-only">{title}</legend>
-      <p aria-hidden="true" className="mb-5 text-lg font-bold">
+      <p aria-hidden="true" className="mb-5 text-[17px] font-extrabold tracking-tight text-admin-ink">
         {title}
       </p>
       <div className="grid gap-5 md:grid-cols-2">{children}</div>
@@ -524,7 +525,7 @@ function PhotoField({
         <div className="flex flex-wrap gap-2">
           <label
             htmlFor="trainer-photo"
-            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold shadow-xs hover:bg-secondary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring"
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-admin-border bg-white px-5 text-sm font-semibold hover:bg-[#ebe8e3] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-admin-ink/20"
           >
             <ImageUpIcon aria-hidden="true" className="size-4" />
             {photoUrl ? tForm("photoReplace") : tForm("photoChoose")}
@@ -554,7 +555,7 @@ function PhotoField({
             </Button>
           )}
         </div>
-        <p id="trainer-photo-hint" className="text-xs leading-relaxed text-muted-foreground">
+        <p id="trainer-photo-hint" className="text-xs leading-relaxed text-admin-muted">
           {tForm("photoHint")}
         </p>
         <p aria-live="polite" className="text-sm font-semibold empty:hidden">

@@ -1152,8 +1152,9 @@
     "logout": "Log out",
     "loading": "Checking your access…",
     "roles": {
-      "coordinator": "Coordinator",
-      "admin": "Admin"
+      "coordinator": "Training Coordinator",
+      "admin": "Administrator",
+      "student": "Student"
     },
     "signedOut": {
       "title": "Sign in to continue",
@@ -1174,7 +1175,7 @@
     "nav": {
       "dashboard": "Dashboard",
       "registrations": "Registrations",
-      "courses": "Courses",
+      "courses": "Courses & batches",
       "students": "Students",
       "trainers": "Trainers",
       "events": "Events",
@@ -1184,13 +1185,13 @@
     },
     "sections": {
       "dashboard": "Today’s numbers, latest registrations and courses closing soon.",
-      "registrations": "Find and update enrollments, and export them to CSV.",
+      "registrations": "Every course and webinar registration, guest or account.",
       "courses": "Create and edit courses and webinars. Coordinators save drafts; Admins publish.",
-      "students": "Search student records and see their enrollment history.",
-      "trainers": "Add and edit trainer profiles and photos.",
+      "students": "Student records, profiles and registration history.",
+      "trainers": "Trainer profiles and specializations.",
       "events": "Manage events.",
       "inquiries": "Read and close messages from the contact form.",
-      "reports": "Registration and student reports.",
+      "reports": "Registrations, seats and fill rates across courses.",
       "users": "Create staff accounts and assign roles."
     },
     "comingSoon": "Coming soon",
@@ -1217,7 +1218,15 @@
         "title": "Latest registrations",
         "lead": "The five most recent enrollments.",
         "viewAll": "All registrations",
-        "empty": "No registrations yet."
+        "empty": "No registrations yet.",
+        "columns": {
+          "reference": "Reference",
+          "student": "Student",
+          "course": "Course",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "review": "Review"
       },
       "closing": {
         "title": "Closing soon",
@@ -1226,8 +1235,27 @@
         "empty": "No courses are closing soon.",
         "closes": "Closes {date}",
         "starts": "Starts {date}",
-        "seats": "{confirmed} / {capacity} confirmed seats"
-      }
+        "seats": "{confirmed} of {capacity} seats confirmed"
+      },
+      "stats": {
+        "thisMonth": "Registrations this month",
+        "thisMonthHint": "Today: {today}",
+        "confirmed": "Confirmed this month",
+        "confirmedHint": "Seats confirmed this month",
+        "pending": "Pending confirmation",
+        "pendingHint": "Waiting for a staff check",
+        "newStudents": "New students",
+        "newStudentsHint": "First registration this month"
+      },
+      "quickActions": {
+        "title": "Quick actions",
+        "addCourse": "Add a course",
+        "addTrainer": "Add a trainer",
+        "addEvent": "Add an event",
+        "report": "Registration report"
+      },
+      "title": "Dashboard",
+      "subtitle": "Today’s numbers, latest registrations and courses closing soon."
     },
     "users": {
       "add": "Add staff account",
@@ -1291,6 +1319,14 @@
           "genericTitle": "Could not delete the account",
           "genericText": "Check your connection and try again."
         }
+      },
+      "stats": {
+        "total": "Staff accounts",
+        "totalHint": "Admins and Coordinators",
+        "admins": "Admins",
+        "adminsHint": "Can manage staff and publish",
+        "coordinators": "Coordinators",
+        "coordinatorsHint": "Manage every other admin section"
       }
     },
     "table": {
@@ -1308,7 +1344,7 @@
       "caption": "Data table"
     },
     "courses": {
-      "add": "New course",
+      "add": "Add course",
       "caption": "Courses and webinars",
       "searchPlaceholder": "Search code, title or category…",
       "empty": "No courses yet. Create the first one.",
@@ -1323,7 +1359,10 @@
         "mode": "Delivery",
         "starts": "Starts",
         "status": "Status",
-        "actions": "Actions"
+        "actions": "Actions",
+        "course": "Course",
+        "level": "Level",
+        "fee": "Fee"
       },
       "open": "Open",
       "openLabel": "Open {code}",
@@ -1486,12 +1525,17 @@
             "action": "Delete course"
           }
         }
-      }
+      },
+      "filters": {
+        "all": "All courses",
+        "legend": "Filter courses"
+      },
+      "edit": "Edit"
     },
     "trainers": {
-      "add": "New trainer",
+      "add": "Add trainer",
       "caption": "Trainers",
-      "searchPlaceholder": "Search name, ID or category…",
+      "searchPlaceholder": "Search trainer or TRN-…",
       "empty": "No trainers yet. Add the first one.",
       "loadErrorTitle": "Trainers could not load",
       "loadErrorText": "Check your connection and try again.",
@@ -1585,6 +1629,14 @@
         "deleting": "Deleting…",
         "close": "Close",
         "inUse": "{name} still teaches {codes}. Assign another trainer to those courses first."
+      },
+      "stats": {
+        "total": "Trainers",
+        "totalHint": "TRN- IDs are permanent",
+        "categories": "Categories covered",
+        "categoriesHint": "Across the academy",
+        "withPhoto": "With profile photo",
+        "withPhotoHint": "Shown on the public site"
       }
     },
     "registrations": {
@@ -1628,7 +1680,8 @@
         "allStatuses": "All statuses",
         "from": "Enrolled from",
         "to": "Enrolled to",
-        "clear": "Clear filters"
+        "clear": "Clear filters",
+        "all": "All"
       },
       "detail": {
         "back": "All registrations",
@@ -1664,11 +1717,21 @@
           "forbidden": "You do not have permission to change registrations.",
           "generic": "The status could not be changed. Try again."
         }
+      },
+      "stats": {
+        "total": "All registrations",
+        "totalHint": "Matching the current filters",
+        "pending": "Awaiting confirmation",
+        "pendingHint": "Needs a staff check",
+        "confirmed": "Confirmed seats",
+        "confirmedHint": "Ready to attend",
+        "cancelled": "Cancelled",
+        "cancelledHint": "Seat released"
       }
     },
     "students": {
       "caption": "Students",
-      "searchPlaceholder": "Search STU- ID, name or email…",
+      "searchPlaceholder": "Search name, email or STU-…",
       "empty": "No students yet. A student record is created at their first enrollment.",
       "loadErrorTitle": "Students could not load",
       "loadErrorText": "Check your connection and try again.",
@@ -1702,10 +1765,20 @@
         "historyTitle": "Enrollment history ({count})",
         "historyCaption": "Enrollments of {name}",
         "historyEmpty": "This student has no enrollments."
+      },
+      "stats": {
+        "total": "Student records",
+        "totalHint": "Each has a permanent STU- ID",
+        "withEnrollments": "With registrations",
+        "withEnrollmentsHint": "At least one enrollment",
+        "enrollments": "Total enrollments",
+        "enrollmentsHint": "Across all courses",
+        "organizations": "Organizations",
+        "organizationsHint": "Named on a student record"
       }
     },
     "events": {
-      "add": "New event",
+      "add": "Add event",
       "caption": "Events",
       "searchPlaceholder": "Search title, venue or link…",
       "empty": "No events yet. Add the first one.",
@@ -1800,6 +1873,14 @@
         "cancel": "Cancel",
         "deleting": "Deleting…",
         "close": "Close"
+      },
+      "stats": {
+        "total": "All events",
+        "totalHint": "Across every category",
+        "upcoming": "Upcoming",
+        "upcomingHint": "End date is in the future",
+        "past": "Past",
+        "pastHint": "End date has passed"
       }
     },
     "inquiries": {
@@ -1849,7 +1930,8 @@
         "allStatuses": "All statuses",
         "topic": "Topic",
         "allTopics": "All topics",
-        "clear": "Clear filters"
+        "clear": "Clear filters",
+        "all": "All"
       },
       "detail": {
         "back": "All inquiries",
@@ -1876,6 +1958,14 @@
           "forbidden": "You do not have permission to update inquiries.",
           "generic": "The status could not be changed. Try again."
         }
+      },
+      "stats": {
+        "total": "All inquiries",
+        "totalHint": "Messages from the contact form",
+        "open": "Open",
+        "openHint": "Waiting for a reply",
+        "closed": "Closed",
+        "closedHint": "Handled"
       }
     },
     "reports": {
@@ -1965,7 +2055,8 @@
           "periodCancelled": "Cancelled in period"
         }
       }
-    }
+    },
+    "sampleData": "Sample data"
   },
   "Search": {
     "metaTitle": "Search",

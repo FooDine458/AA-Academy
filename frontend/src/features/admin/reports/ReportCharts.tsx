@@ -39,7 +39,7 @@ export function PeriodChart({
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-xl border border-dashed border-admin-border px-4 py-8 text-center text-sm text-admin-muted">
         {t("empty")}
       </p>
     );
@@ -62,7 +62,7 @@ export function PeriodChart({
 
   return (
     <figure className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-admin-muted">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="size-2.5 rounded-xs bg-brand" />
           {t("legendRegistrations")}
@@ -189,7 +189,7 @@ export function CategoryChart({
 
   if (total === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-xl border border-dashed border-admin-border px-4 py-8 text-center text-sm text-admin-muted">
         {t("empty")}
       </p>
     );
@@ -218,13 +218,13 @@ export function CategoryChart({
               >
                 {row.category}
               </span>
-              <div className="h-3 overflow-hidden rounded-full bg-secondary">
+              <div className="h-3 overflow-hidden rounded-full bg-[#ebe8e3]">
                 <div
                   className={cn("h-full rounded-full transition-all", style.cover)}
                   style={{ width: `${width}%` }}
                 />
               </div>
-              <span className="min-w-16 text-right text-xs font-semibold tabular-nums text-foreground">
+              <span className="min-w-16 text-right text-xs font-semibold tabular-nums text-admin-ink">
                 {row.registrations} ({pct}%)
               </span>
             </div>
@@ -243,7 +243,7 @@ export function FillRateBar({ fillRate }: { fillRate: number }) {
     fillRate >= 100 ? "bg-brand" : fillRate >= 75 ? "bg-amber-500" : "bg-status-open";
   return (
     <div className="flex items-center gap-2.5">
-      <div className="h-2 w-20 overflow-hidden rounded-full bg-secondary">
+      <div className="h-2 w-20 overflow-hidden rounded-full bg-[#ebe8e3]">
         <div className={cn("h-full rounded-full", tone)} style={{ width: `${width}%` }} />
       </div>
       <span className="font-semibold tabular-nums whitespace-nowrap">{fillRate}%</span>

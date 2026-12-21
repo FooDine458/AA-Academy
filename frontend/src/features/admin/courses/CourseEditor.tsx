@@ -43,6 +43,7 @@ import {
 import { useSession } from "@/lib/auth/session";
 
 import { COURSE_CATEGORIES, COURSE_LEVELS, PRELIMINARY_PARTS } from "./code";
+import { AdminPageHeader } from "@/features/admin/components/AdminPage";
 import { ControlField, StatusBadge, controlClass } from "./CourseParts";
 import {
   canArchiveCourse,
@@ -204,20 +205,18 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
       <div>
         <NextLink
           href="/admin/courses"
-          className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1.5 rounded-md text-[12px] font-bold text-admin-muted outline-none hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
           {tEditor("back")}
         </NextLink>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-            {course ? course.title : tEditor("newTitle")}
-          </h1>
-          {course && <StatusBadge status={course.status} />}
+        <div className="mt-3">
+          <AdminPageHeader
+            title={course ? course.title : tEditor("newTitle")}
+            subtitle={course ? tEditor("editLead") : tEditor("newLead")}
+            actions={course ? <StatusBadge status={course.status} /> : undefined}
+          />
         </div>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          {course ? tEditor("editLead") : tEditor("newLead")}
-        </p>
       </div>
 
       {notice && course && (
@@ -225,7 +224,7 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
           ref={noticeRef}
           tabIndex={-1}
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tEditor(`saved.${notice}`, { code: course.code })}
@@ -235,11 +234,11 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
       {state?.status === "loading" ? (
         <div role="status" aria-label={tEditor("loading")} className="flex flex-col gap-4">
           {[0, 1, 2].map((n) => (
-            <div key={n} className="h-40 animate-pulse rounded-2xl bg-secondary" />
+            <div key={n} className="h-40 animate-pulse rounded-2xl bg-[#ebe8e3]" />
           ))}
         </div>
       ) : state?.status === "notFound" || state?.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
@@ -248,7 +247,7 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
                   ? tEditor("notFoundTitle")
                   : tCourses("loadErrorTitle")}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {state.status === "notFound"
                   ? tCourses("form.errors.notFound")
                   : tCourses("loadErrorText")}
@@ -368,7 +367,7 @@ function CourseForm({
       className="flex min-w-0 flex-col gap-6"
     >
       {reason && (
-        <p className="flex items-start gap-2 rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold">
+        <p className="flex items-start gap-2 rounded-xl border border-admin-border bg-[#ebe8e3] px-4 py-3 text-sm font-semibold">
           <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tEditor(`readOnly.${reason}`)}
         </p>
@@ -379,7 +378,7 @@ function CourseForm({
 
       <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-6">
         <FormSection title={tForm("sections.details")}>
-          <Field
+          <Field inputClassName={controlClass}
             id="course-title"
             label={tForm("title")}
             required
@@ -495,7 +494,7 @@ function CourseForm({
               </select>
             )}
           </ControlField>
-          <Field
+          <Field inputClassName={controlClass}
             id="course-venue"
             label={tForm("venue")}
             required
@@ -520,7 +519,7 @@ function CourseForm({
               </select>
             )}
           </ControlField>
-          <Field
+          <Field inputClassName={controlClass}
             id="course-durationLabel"
             label={tForm("durationLabel")}
             required
@@ -531,7 +530,7 @@ function CourseForm({
         </FormSection>
 
         <FormSection title={tForm("sections.schedule")} note={tForm("dateHint")}>
-          <Field
+          <Field inputClassName={controlClass}
             id="course-startsAt"
             label={tForm("startsAt")}
             required
@@ -539,7 +538,7 @@ function CourseForm({
             error={fieldError("startsAt")}
             {...register("startsAt")}
           />
-          <Field
+          <Field inputClassName={controlClass}
             id="course-endsAt"
             label={tForm("endsAt")}
             required
@@ -547,7 +546,7 @@ function CourseForm({
             error={fieldError("endsAt")}
             {...register("endsAt")}
           />
-          <Field
+          <Field inputClassName={controlClass}
             id="course-deadline"
             label={tForm("deadline")}
             required
@@ -555,7 +554,7 @@ function CourseForm({
             error={fieldError("deadline")}
             {...register("deadline")}
           />
-          <Field
+          <Field inputClassName={controlClass}
             id="course-capacity"
             label={tForm("capacity")}
             required
@@ -674,11 +673,11 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+    <fieldset className="min-w-0 rounded-2xl border border-admin-border bg-white p-5 md:p-6">
       <legend className="sr-only">{title}</legend>
       <div aria-hidden="true" className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-lg font-bold">{title}</p>
-        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+        <p className="text-[17px] font-extrabold tracking-tight text-admin-ink">{title}</p>
+        {note && <p className="text-xs text-admin-muted">{note}</p>}
       </div>
       <div className="grid gap-5 md:grid-cols-2">{children}</div>
     </fieldset>
@@ -747,15 +746,15 @@ function CodePreview({
   return (
     <div
       aria-live="polite"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-t-2 border-brand bg-card p-5 shadow-xs md:p-6"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-admin-border bg-white p-5 md:p-6"
     >
       <div>
-        <p className="eyebrow text-brand-deep">{tCode("label")}</p>
+        <p className="text-[10px] font-bold tracking-[0.09em] text-admin-muted uppercase">{tCode("label")}</p>
         <p className="mt-1 font-mono text-2xl font-extrabold tracking-tight md:text-3xl">
           {code ?? (code === null ? "—" : tCode("loading"))}
         </p>
       </div>
-      <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{hint}</p>
+      <p className="max-w-xs text-xs leading-relaxed text-admin-muted">{hint}</p>
     </div>
   );
 }
@@ -789,13 +788,13 @@ function StatusPanel({
   ].filter((item) => item.allowed);
 
   return (
-    <aside className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs xl:sticky xl:top-24">
+    <aside className="flex flex-col gap-4 rounded-2xl border border-admin-border bg-white p-5 xl:sticky xl:top-8">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">{tActions("title")}</h2>
         <StatusBadge status={course.status} />
       </div>
       {buttons.length === 0 ? (
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <p className="text-sm leading-relaxed text-admin-muted">
           {tActions("coordinatorHint")}
         </p>
       ) : (
@@ -819,7 +818,7 @@ function StatusPanel({
             </Button>
           ))}
           {formDirty && (
-            <p className="text-xs leading-relaxed text-muted-foreground">{tActions("saveFirst")}</p>
+            <p className="text-xs leading-relaxed text-admin-muted">{tActions("saveFirst")}</p>
           )}
         </div>
       )}

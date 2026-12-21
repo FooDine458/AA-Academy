@@ -16,6 +16,12 @@ import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
 import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+} from "@/features/admin/components/AdminPage";
+import {
   getAdminReports,
   type AdminReport,
   type AdminReportCourseRow,
@@ -30,7 +36,7 @@ type LoadState =
   | { key: string; status: "ready"; report: AdminReport };
 
 const columnHelper = adminTable.createAppColumnHelper<AdminReportCourseRow>();
-const smallControl = cn(controlClass, "h-10 rounded-full bg-card px-3 text-sm");
+const smallControl = cn(controlClass, "h-10 rounded-xl bg-white px-3 text-[13px]");
 
 // T5.10: basic admin reports (GET /api/admin/reports).
 export function ReportsScreen() {
@@ -81,11 +87,11 @@ export function ReportsScreen() {
             <div className="min-w-0">
               <NextLink
                 href={`/admin/registrations?course=${encodeURIComponent(row.original.courseCode)}`}
-                className="font-mono text-sm font-semibold whitespace-nowrap underline underline-offset-2 hover:text-brand-deep"
+                className="font-mono text-[12px] font-bold whitespace-nowrap text-admin-ink hover:text-admin-brand"
               >
                 {row.original.courseCode}
               </NextLink>
-              <p className="text-sm text-muted-foreground">{row.original.courseTitle}</p>
+              <p className="mt-0.5 text-[12px] text-admin-muted">{row.original.courseTitle}</p>
             </div>
           ),
         }),
@@ -134,7 +140,7 @@ export function ReportsScreen() {
           cell: ({ row }) => (
             <div className="text-sm tabular-nums whitespace-nowrap">
               <span className="font-semibold">{row.original.periodTotal}</span>
-              <span className="ml-1.5 text-xs text-muted-foreground">
+              <span className="ml-1.5 text-[11px] text-admin-muted">
                 ({row.original.periodConfirmed}/{row.original.periodPending}/
                 {row.original.periodCancelled})
               </span>
@@ -207,20 +213,12 @@ export function ReportsScreen() {
   const report = state.status === "ready" ? state.report : null;
 
   return (
-    <section className="flex flex-col gap-6">
-      <div>
-        <p className="eyebrow text-brand-deep">{t("brand")}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-          {t("nav.reports")}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          {t("sections.reports")}
-        </p>
-      </div>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader title={t("nav.reports")} subtitle={t("sections.reports")} />
 
-      <fieldset className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
+      <fieldset className="flex flex-wrap items-center gap-2">
         <legend className="sr-only">{tRep("filters.legend")}</legend>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
           {tRep("filters.from")}
           <input
             type="date"
@@ -230,7 +228,7 @@ export function ReportsScreen() {
             onChange={(e) => setQuery({ from: e.target.value })}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
           {tRep("filters.to")}
           <input
             type="date"
@@ -240,7 +238,7 @@ export function ReportsScreen() {
             onChange={(e) => setQuery({ to: e.target.value })}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
           {tRep("filters.category")}
           <select
             className={smallControl}
@@ -255,7 +253,7 @@ export function ReportsScreen() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
           {tRep("filters.groupBy")}
           <select
             className={smallControl}
@@ -275,6 +273,7 @@ export function ReportsScreen() {
           size="sm"
           disabled={!hasFilters}
           onClick={() => setQuery({ from: "", to: "", category: "", groupBy: "" })}
+          className={cn("h-10 rounded-xl", ADMIN_BTN_OUTLINE)}
         >
           <XIcon aria-hidden="true" />
           {tRep("filters.clear")}
@@ -282,12 +281,12 @@ export function ReportsScreen() {
       </fieldset>
 
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h2 className="text-lg font-bold">{tRep("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tRep("loadErrorText")}
               </p>
             </div>
@@ -295,7 +294,7 @@ export function ReportsScreen() {
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => setAttempt((n) => n + 1)}
           >
             <RefreshCwIcon aria-hidden="true" />
@@ -303,22 +302,22 @@ export function ReportsScreen() {
           </Button>
         </div>
       ) : state.status === "loading" || !report ? (
-        <div role="status" aria-label={tRep("loading")} className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div role="status" aria-label={tRep("loading")} className="flex flex-col gap-5">
+          <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-2xl bg-secondary" />
+              <div key={i} className="h-28 animate-pulse rounded-2xl bg-[#ebe8e3]" />
             ))}
           </div>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="h-72 animate-pulse rounded-2xl bg-secondary" />
-            <div className="h-72 animate-pulse rounded-2xl bg-secondary" />
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="h-72 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+            <div className="h-72 animate-pulse rounded-2xl bg-[#ebe8e3]" />
           </div>
-          <div className="h-64 animate-pulse rounded-2xl bg-secondary" />
+          <div className="h-64 animate-pulse rounded-2xl bg-[#ebe8e3]" />
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard
+          <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+            <AdminStatCard
               label={tRep("summary.total")}
               value={String(report.summary.totalRegistrations)}
               hint={tRep("summary.breakdown", {
@@ -327,17 +326,18 @@ export function ReportsScreen() {
                 cancelled: report.summary.cancelledRegistrations,
               })}
             />
-            <SummaryCard
+            <AdminStatCard
               label={tRep("summary.confirmed")}
               value={String(report.summary.confirmedRegistrations)}
               hint={tRep("summary.confirmedHint")}
+              tone="success"
             />
-            <SummaryCard
+            <AdminStatCard
               label={tRep("summary.newStudents")}
               value={String(report.summary.newStudents)}
               hint={tRep("summary.newStudentsHint")}
             />
-            <SummaryCard
+            <AdminStatCard
               label={tRep("summary.fillRate")}
               value={
                 report.summary.averageFillRate === null
@@ -348,12 +348,14 @@ export function ReportsScreen() {
             />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
-            <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+          <div className="grid gap-5 min-[1200px]:grid-cols-2">
+            <div className={cn(ADMIN_PANEL, "flex flex-col gap-5 p-5 md:p-6")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-bold">{tRep("period.title")}</h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{tRep("period.lead")}</p>
+                  <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
+                    {tRep("period.title")}
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-admin-muted">{tRep("period.lead")}</p>
                 </div>
                 <Button
                   type="button"
@@ -361,6 +363,7 @@ export function ReportsScreen() {
                   size="sm"
                   disabled={report.byPeriod.length === 0}
                   onClick={() => exportPeriodCsv(report)}
+                  className={ADMIN_BTN_OUTLINE}
                 >
                   <DownloadIcon aria-hidden="true" />
                   {t("table.export")}
@@ -368,11 +371,11 @@ export function ReportsScreen() {
               </div>
               <PeriodChart rows={report.byPeriod} groupBy={filters.groupBy} />
               {report.byPeriod.length > 0 && (
-                <div className="overflow-x-auto border-t border-border pt-4">
-                  <table className="w-full text-left text-sm">
+                <div className="overflow-x-auto border-t border-admin-border pt-4">
+                  <table className="w-full text-left text-[13px]">
                     <caption className="sr-only">{tRep("period.tableCaption")}</caption>
-                    <thead className="text-xs text-muted-foreground uppercase">
-                      <tr className="border-b border-border">
+                    <thead className="text-[10px] tracking-[0.09em] text-[#8d8a84] uppercase">
+                      <tr className="border-b border-admin-border">
                         <th scope="col" className="py-2 pr-3 font-bold">
                           {tRep("period.columns.period")}
                         </th>
@@ -395,7 +398,10 @@ export function ReportsScreen() {
                     </thead>
                     <tbody>
                       {report.byPeriod.map((row) => (
-                        <tr key={row.period} className="border-b border-border last:border-0">
+                        <tr
+                          key={row.period}
+                          className="border-b border-[#f3f1ec] last:border-0"
+                        >
                           <td className="py-2 pr-3 font-medium whitespace-nowrap">
                             {formatPeriodLabel(row.period, filters.groupBy)}
                           </td>
@@ -416,11 +422,13 @@ export function ReportsScreen() {
               )}
             </div>
 
-            <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+            <div className={cn(ADMIN_PANEL, "flex flex-col gap-5 p-5 md:p-6")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-bold">{tRep("category.title")}</h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{tRep("category.lead")}</p>
+                  <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
+                    {tRep("category.title")}
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-admin-muted">{tRep("category.lead")}</p>
                 </div>
                 <Button
                   type="button"
@@ -428,6 +436,7 @@ export function ReportsScreen() {
                   size="sm"
                   disabled={report.summary.totalRegistrations === 0}
                   onClick={() => exportCategoryCsv(report)}
+                  className={ADMIN_BTN_OUTLINE}
                 >
                   <DownloadIcon aria-hidden="true" />
                   {t("table.export")}
@@ -438,11 +447,11 @@ export function ReportsScreen() {
                 total={report.summary.totalRegistrations}
               />
               {report.summary.totalRegistrations > 0 && (
-                <div className="overflow-x-auto border-t border-border pt-4">
-                  <table className="w-full text-left text-sm">
+                <div className="overflow-x-auto border-t border-admin-border pt-4">
+                  <table className="w-full text-left text-[13px]">
                     <caption className="sr-only">{tRep("category.tableCaption")}</caption>
-                    <thead className="text-xs text-muted-foreground uppercase">
-                      <tr className="border-b border-border">
+                    <thead className="text-[10px] tracking-[0.09em] text-[#8d8a84] uppercase">
+                      <tr className="border-b border-admin-border">
                         <th scope="col" className="py-2 pr-3 font-bold">
                           {tRep("category.columns.category")}
                         </th>
@@ -469,7 +478,10 @@ export function ReportsScreen() {
                           (row.registrations / report.summary.totalRegistrations) * 100,
                         );
                         return (
-                          <tr key={row.category} className="border-b border-border last:border-0">
+                          <tr
+                            key={row.category}
+                            className="border-b border-[#f3f1ec] last:border-0"
+                          >
                             <td className="py-2 pr-3 font-semibold">{row.category}</td>
                             <td className="py-2 pr-3 text-right font-semibold tabular-nums">
                               {row.registrations}
@@ -490,8 +502,10 @@ export function ReportsScreen() {
 
           <div className="flex flex-col gap-4">
             <div>
-              <h2 className="text-xl font-bold">{tRep("courses.title")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{tRep("courses.lead")}</p>
+              <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
+                {tRep("courses.title")}
+              </h2>
+              <p className="mt-0.5 text-[12px] text-admin-muted">{tRep("courses.lead")}</p>
             </div>
             <DataTable
               data={report.byCourse}
@@ -509,15 +523,5 @@ export function ReportsScreen() {
         </>
       )}
     </section>
-  );
-}
-
-function SummaryCard({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-      <p className="text-xs font-bold tracking-[0.06em] text-muted-foreground uppercase">{label}</p>
-      <p className="mt-2 text-3xl font-extrabold tracking-tight tabular-nums">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-    </div>
   );
 }

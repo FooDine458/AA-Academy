@@ -12,6 +12,14 @@ import { errorStatus } from "@/features/auth/components/FormParts";
 import { getAdminEvents, type AdminEvent } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
+import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+} from "../components/AdminPage";
+
 type LoadState =
   { status: "loading" } | { status: "error" } | { status: "ready"; events: AdminEvent[] };
 
@@ -58,6 +66,12 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
     };
   }, [attempt]);
 
+  const events = useMemo(() => (state.status === "ready" ? state.events : []), [state]);
+  const stats = useMemo(() => {
+    const past = events.filter(isPast).length;
+    return { total: events.length, upcoming: events.length - past, past };
+  }, [events]);
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
@@ -67,18 +81,23 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
           header: tEvents("columns.title"),
           cell: ({ row }) => (
             <div className="min-w-48">
-              <p className="font-semibold">{row.original.title}</p>
-              <p className="font-mono text-xs text-muted-foreground">{row.original.slug}</p>
+              <p className="text-[13px] font-bold text-admin-ink">{row.original.title}</p>
+              <p className="mt-0.5 font-mono text-[11px] text-admin-muted">{row.original.slug}</p>
             </div>
           ),
         }),
-        columnHelper.accessor("category", { header: tEvents("columns.category") }),
+        columnHelper.accessor("category", {
+          header: tEvents("columns.category"),
+          cell: (info) => (
+            <span className="inline-flex rounded-full bg-[#efede8] px-2.5 py-0.5 text-[11px] font-bold text-[#5f5c56]">
+              {info.getValue()}
+            </span>
+          ),
+        }),
         columnHelper.accessor("type", { header: tEvents("columns.type") }),
         columnHelper.accessor("startsAt", {
           header: tEvents("columns.starts"),
-          cell: (info) => (
-            <span className="whitespace-nowrap">{formatStarts(info.getValue())}</span>
-          ),
+          cell: (info) => <span className="whitespace-nowrap">{formatStarts(info.getValue())}</span>,
         }),
         columnHelper.accessor((event) => (isPast(event) ? "past" : "upcoming"), {
           id: "when",
@@ -86,9 +105,9 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
           cell: (info) => (
             <span
               className={cn(
-                "inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap",
+                "inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap",
                 info.getValue() === "past"
-                  ? "bg-secondary text-muted-foreground"
+                  ? "bg-[#efede8] text-[#5f5c56]"
                   : "bg-status-open-soft text-status-open",
               )}
             >
@@ -102,14 +121,13 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
           enableSorting: false,
           enableGlobalFilter: false,
           cell: ({ row }) => (
-            <Button asChild variant="secondary" size="xs">
-              <NextLink
-                href={`/admin/events/${encodeURIComponent(row.original.id)}`}
-                aria-label={tEvents("openLabel", { title: row.original.title })}
-              >
-                {tEvents("open")}
-              </NextLink>
-            </Button>
+            <NextLink
+              href={`/admin/events/${encodeURIComponent(row.original.id)}`}
+              aria-label={tEvents("openLabel", { title: row.original.title })}
+              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
+            >
+              {tEvents("open")}
+            </NextLink>
           ),
         }),
       ]),
@@ -131,24 +149,19 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
   );
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-brand-deep">{t("brand")}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-            {t("nav.events")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            {t("sections.events")}
-          </p>
-        </div>
-        <Button asChild>
-          <NextLink href="/admin/events/new">
-            <PlusIcon aria-hidden="true" />
-            {tEvents("add")}
-          </NextLink>
-        </Button>
-      </div>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader
+        title={t("nav.events")}
+        subtitle={t("sections.events")}
+        actions={
+          <Button asChild className={ADMIN_BTN_PRIMARY}>
+            <NextLink href="/admin/events/new">
+              <PlusIcon aria-hidden="true" />
+              {tEvents("add")}
+            </NextLink>
+          </Button>
+        }
+      />
 
       {deleted && (
         <p
@@ -160,13 +173,33 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
         </p>
       )}
 
+      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+        <AdminStatCard
+          label={tEvents("stats.total")}
+          value={state.status === "loading" ? "—" : stats.total}
+          hint={tEvents("stats.totalHint")}
+        />
+        <AdminStatCard
+          label={tEvents("stats.upcoming")}
+          value={state.status === "loading" ? "—" : stats.upcoming}
+          hint={tEvents("stats.upcomingHint")}
+          tone="success"
+        />
+        <AdminStatCard
+          label={tEvents("stats.past")}
+          value={state.status === "loading" ? "—" : stats.past}
+          hint={tEvents("stats.pastHint")}
+          tone="muted"
+        />
+      </div>
+
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h2 className="text-lg font-bold">{tEvents("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tEvents("loadErrorText")}
               </p>
             </div>
@@ -174,7 +207,7 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => {
               setState({ status: "loading" });
               setAttempt((n) => n + 1);
@@ -186,7 +219,7 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
         </div>
       ) : (
         <DataTable
-          data={state.status === "ready" ? state.events : []}
+          data={events}
           columns={columns}
           csvColumns={csvColumns}
           isLoading={state.status === "loading"}

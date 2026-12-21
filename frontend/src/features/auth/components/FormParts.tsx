@@ -17,6 +17,8 @@ type FieldProps = ComponentProps<"input"> & {
   error?: string;
   labelEnd?: ReactNode;
   endAdornment?: ReactNode;
+  /** Optional override so admin forms can use the admin input style. */
+  inputClassName?: string;
 };
 
 // Label, input and error wired together for screen readers (InquiryForm pattern).
@@ -27,6 +29,7 @@ export function Field({
   labelEnd,
   required,
   className,
+  inputClassName,
   endAdornment,
   ...input
 }: FieldProps) {
@@ -50,7 +53,7 @@ export function Field({
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={cn(inputClass, endAdornment && "pr-12")}
+          className={cn(inputClassName ?? inputClass, endAdornment && "pr-12")}
           {...input}
         />
         {endAdornment}

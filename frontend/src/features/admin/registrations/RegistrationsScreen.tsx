@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge as BaseStatusBadge } from "@/components/ui/status-badge";
 import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
+import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
 import {
   getAdminCourses,
   getAdminRegistrations,
@@ -20,6 +21,13 @@ import {
 } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
+import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+  FilterPill,
+} from "../components/AdminPage";
 import { parseRegistrationFilters, REGISTRATION_STATUSES, type RegistrationFilters } from "./rules";
 
 // `key` is the filters + attempt a result belongs to; any other key means still loading.
@@ -50,7 +58,22 @@ export function setQuery(updates: Record<string, string>) {
 }
 
 const columnHelper = adminTable.createAppColumnHelper<AdminRegistration>();
-const smallControl = cn(controlClass, "h-10 rounded-full bg-card px-3 text-sm");
+const smallControl = cn(controlClass, "h-9 w-auto rounded-full bg-white px-3 text-[12px]");
+const dateControl = cn(smallControl, "w-[9.5rem]");
+
+const enrolledFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: "Asia/Phnom_Penh",
+});
+
+const formatEnrolled = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : enrolledFormatter.format(date);
+};
 
 // T5.6: registrations list for Admins and Coordinators (GET /api/admin/registrations).
 export function RegistrationsScreen() {
@@ -94,6 +117,20 @@ export function RegistrationsScreen() {
       ? [{ code: filters.course, title: "" }, ...courseOptions]
       : courseOptions;
   const hasFilters = Object.values(filters).some(Boolean);
+  const registrations = useMemo(
+    () =>
+      loaded?.key === requestKey && loaded.status === "ready" ? loaded.registrations : [],
+    [loaded, requestKey],
+  );
+  const counts = useMemo(
+    () => ({
+      total: registrations.length,
+      pending: registrations.filter((r) => r.status === "pending").length,
+      confirmed: registrations.filter((r) => r.status === "confirmed").length,
+      cancelled: registrations.filter((r) => r.status === "cancelled").length,
+    }),
+    [registrations],
+  );
 
   const columns = useMemo(
     () =>
@@ -101,41 +138,50 @@ export function RegistrationsScreen() {
         columnHelper.accessor("reference", {
           header: tReg("columns.reference"),
           cell: (info) => (
-            <span className="font-mono text-sm font-semibold whitespace-nowrap">
-              {info.getValue()}
-            </span>
+            <div className="min-w-0">
+              <NextLink
+                href={`/admin/registrations/${encodeURIComponent(info.getValue())}`}
+                className="font-mono text-[12px] font-bold whitespace-nowrap text-admin-ink hover:text-admin-brand"
+              >
+                {info.getValue()}
+              </NextLink>
+              <p className="mt-0.5 text-[11px] whitespace-nowrap text-admin-muted">
+                {formatEnrolled(info.row.original.enrolledAt)}
+              </p>
+            </div>
           ),
         }),
-        // Name and email in one column so the table search finds either.
-        columnHelper.accessor((r) => `${r.name} ${r.email}`, {
+        // Name, student ID and email in one column so the table search finds any of them.
+        columnHelper.accessor((r) => `${r.name} ${r.email} ${r.studentId}`, {
           id: "student",
           header: tReg("columns.student"),
           cell: ({ row }) => (
             <div className="min-w-0">
-              <p className="font-semibold">{row.original.name}</p>
-              <p className="text-sm whitespace-nowrap text-muted-foreground">
-                {row.original.email}
+              <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
+              <p className="mt-0.5 font-mono text-[11px] whitespace-nowrap text-admin-muted">
+                {row.original.studentId}
               </p>
             </div>
           ),
         }),
         columnHelper.accessor("courseCode", {
           header: tReg("columns.course"),
-          cell: ({ row }) => (
-            <div className="min-w-0">
-              <p className="font-mono text-sm font-semibold whitespace-nowrap">
-                {row.original.courseCode}
-              </p>
-              <p className="text-sm text-muted-foreground">{row.original.courseTitle}</p>
-            </div>
-          ),
-        }),
-        columnHelper.accessor("enrolledAt", {
-          header: tReg("columns.enrolledAt"),
-          enableGlobalFilter: false,
-          cell: (info) => (
-            <span className="whitespace-nowrap">{formatCourseDate(info.getValue())}</span>
-          ),
+          cell: ({ row }) => {
+            const style = CATEGORY_STYLE[row.original.category];
+            return (
+              <div className="min-w-0">
+                <NextLink
+                  href={`/admin/registrations?course=${encodeURIComponent(row.original.courseCode)}`}
+                  className={cn("font-mono text-[12px] font-bold whitespace-nowrap hover:underline", style.text)}
+                >
+                  {row.original.courseCode}
+                </NextLink>
+                <p className="mt-0.5 max-w-56 truncate text-[12px] text-admin-muted">
+                  {row.original.courseTitle}
+                </p>
+              </div>
+            );
+          },
         }),
         columnHelper.accessor("status", {
           header: tReg("columns.status"),
@@ -148,14 +194,13 @@ export function RegistrationsScreen() {
           enableSorting: false,
           enableGlobalFilter: false,
           cell: ({ row }) => (
-            <Button asChild variant="secondary" size="xs">
-              <NextLink
-                href={`/admin/registrations/${encodeURIComponent(row.original.reference)}`}
-                aria-label={tReg("openLabel", { reference: row.original.reference })}
-              >
-                {tReg("open")}
-              </NextLink>
-            </Button>
+            <NextLink
+              href={`/admin/registrations/${encodeURIComponent(row.original.reference)}`}
+              aria-label={tReg("openLabel", { reference: row.original.reference })}
+              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
+            >
+              {tReg("open")}
+            </NextLink>
           ),
         }),
       ]),
@@ -180,88 +225,110 @@ export function RegistrationsScreen() {
   );
 
   return (
-    <section className="flex flex-col gap-6">
-      <div>
-        <p className="eyebrow text-brand-deep">{t("brand")}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-          {t("nav.registrations")}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          {t("sections.registrations")}
-        </p>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader title={t("nav.registrations")} subtitle={t("sections.registrations")} />
+
+      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+        <AdminStatCard
+          label={tReg("stats.total")}
+          value={state.status === "loading" ? "—" : counts.total}
+          hint={tReg("stats.totalHint")}
+        />
+        <AdminStatCard
+          label={tReg("stats.pending")}
+          value={state.status === "loading" ? "—" : counts.pending}
+          hint={tReg("stats.pendingHint")}
+          tone="warn"
+        />
+        <AdminStatCard
+          label={tReg("stats.confirmed")}
+          value={state.status === "loading" ? "—" : counts.confirmed}
+          hint={tReg("stats.confirmedHint")}
+          tone="success"
+        />
+        <AdminStatCard
+          label={tReg("stats.cancelled")}
+          value={state.status === "loading" ? "—" : counts.cancelled}
+          hint={tReg("stats.cancelledHint")}
+          tone="muted"
+        />
       </div>
 
-      <fieldset className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end">
+      <fieldset className="flex flex-wrap items-center gap-2">
         <legend className="sr-only">{tReg("filters.legend")}</legend>
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold">
+        <FilterPill active={!filters.status} onClick={() => setQuery({ status: "" })}>
+          {tReg("filters.all")}
+        </FilterPill>
+        {REGISTRATION_STATUSES.map((s) => (
+          <FilterPill
+            key={s}
+            active={filters.status === s}
+            onClick={() => setQuery({ status: filters.status === s ? "" : s })}
+          >
+            {tReg(`status.${s}`)}
+          </FilterPill>
+        ))}
+        <label className="sr-only" htmlFor="registrations-course-filter">
           {tReg("filters.course")}
-          <select
-            className={smallControl}
-            value={filters.course}
-            onChange={(e) => setQuery({ course: e.target.value })}
-          >
-            <option value="">{tReg("filters.allCourses")}</option>
-            {options.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.title ? `${c.code} · ${c.title}` : c.code}
-              </option>
-            ))}
-          </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {tReg("filters.status")}
-          <select
-            className={smallControl}
-            value={filters.status}
-            onChange={(e) => setQuery({ status: e.target.value })}
-          >
-            <option value="">{tReg("filters.allStatuses")}</option>
-            {REGISTRATION_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {tReg(`status.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {tReg("filters.from")}
-          <input
-            type="date"
-            className={smallControl}
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(e) => setQuery({ from: e.target.value })}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {tReg("filters.to")}
-          <input
-            type="date"
-            className={smallControl}
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={(e) => setQuery({ to: e.target.value })}
-          />
-        </label>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!hasFilters}
-          onClick={() => setQuery({ course: "", status: "", from: "", to: "" })}
+        <select
+          id="registrations-course-filter"
+          className={cn(smallControl, "max-w-56")}
+          value={filters.course}
+          onChange={(e) => setQuery({ course: e.target.value })}
         >
-          <XIcon aria-hidden="true" />
-          {tReg("filters.clear")}
-        </Button>
+          <option value="">{tReg("filters.allCourses")}</option>
+          {options.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.title ? `${c.code} · ${c.title}` : c.code}
+            </option>
+          ))}
+        </select>
+        <label className="sr-only" htmlFor="registrations-from-filter">
+          {tReg("filters.from")}
+        </label>
+        <input
+          id="registrations-from-filter"
+          type="date"
+          aria-label={tReg("filters.from")}
+          className={dateControl}
+          value={filters.from}
+          max={filters.to || undefined}
+          onChange={(e) => setQuery({ from: e.target.value })}
+        />
+        <label className="sr-only" htmlFor="registrations-to-filter">
+          {tReg("filters.to")}
+        </label>
+        <input
+          id="registrations-to-filter"
+          type="date"
+          aria-label={tReg("filters.to")}
+          className={dateControl}
+          value={filters.to}
+          min={filters.from || undefined}
+          onChange={(e) => setQuery({ to: e.target.value })}
+        />
+        {hasFilters ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn("h-9 rounded-full", ADMIN_BTN_OUTLINE)}
+            onClick={() => setQuery({ course: "", status: "", from: "", to: "", q: "" })}
+          >
+            <XIcon aria-hidden="true" />
+            {tReg("filters.clear")}
+          </Button>
+        ) : null}
       </fieldset>
 
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h2 className="text-lg font-bold">{tReg("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tReg("loadErrorText")}
               </p>
             </div>
@@ -269,7 +336,7 @@ export function RegistrationsScreen() {
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => setAttempt((n) => n + 1)}
           >
             <RefreshCwIcon aria-hidden="true" />
@@ -278,7 +345,7 @@ export function RegistrationsScreen() {
         </div>
       ) : (
         <DataTable
-          data={state.status === "ready" ? state.registrations : []}
+          data={registrations}
           columns={columns}
           csvColumns={csvColumns}
           isLoading={state.status === "loading"}

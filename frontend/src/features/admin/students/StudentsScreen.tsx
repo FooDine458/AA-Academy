@@ -9,16 +9,26 @@ import { useEffect, useMemo, useState } from "react";
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
+import { ADMIN_BTN_OUTLINE, ADMIN_PANEL, AdminPageHeader, AdminStatCard } from "@/features/admin/components/AdminPage";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getAdminStudents, type AdminStudent } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 
 type LoadState =
   | { attempt: number; status: "error" }
   | { attempt: number; status: "ready"; students: AdminStudent[] };
 
 const columnHelper = adminTable.createAppColumnHelper<AdminStudent>();
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 // T5.7: students list for Admins and Coordinators (GET /api/admin/students).
 export function StudentsScreen() {
@@ -45,44 +55,62 @@ export function StudentsScreen() {
     };
   }, [attempt]);
 
+  const students = useMemo(
+    () => (loaded?.attempt === attempt && loaded.status === "ready" ? loaded.students : []),
+    [loaded, attempt],
+  );
+  const stats = useMemo(
+    () => ({
+      total: students.length,
+      withEnrollments: students.filter((s) => s.enrollmentCount > 0).length,
+      enrollments: students.reduce((sum, s) => sum + s.enrollmentCount, 0),
+      organizations: new Set(students.map((s) => s.organization.trim()).filter(Boolean)).size,
+    }),
+    [students],
+  );
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("studentId", {
-          header: tStu("columns.studentId"),
-          cell: (info) => (
-            <span className="font-mono text-sm font-semibold whitespace-nowrap">
-              {info.getValue()}
-            </span>
-          ),
-        }),
-        // Name and email in one column so the table search finds either.
-        columnHelper.accessor((s) => `${s.name} ${s.email}`, {
+        // Name, student ID and email in one column so the table search finds any of them.
+        columnHelper.accessor((s) => `${s.name} ${s.email} ${s.studentId}`, {
           id: "student",
           header: tStu("columns.student"),
           cell: ({ row }) => (
-            <div className="min-w-0">
-              <p className="font-semibold">{row.original.name}</p>
-              <p className="text-sm whitespace-nowrap text-muted-foreground">
-                {row.original.email}
-              </p>
+            <div className="flex min-w-52 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f0eee9] text-[10px] font-bold text-[#6f6c66]"
+              >
+                {initials(row.original.name)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
+                <p className="mt-0.5 font-mono text-[11px] whitespace-nowrap text-admin-muted">
+                  {row.original.studentId}
+                </p>
+              </div>
             </div>
           ),
         }),
         columnHelper.accessor("organization", {
           header: tStu("columns.organization"),
           enableGlobalFilter: false,
-          cell: (info) => info.getValue() || <span className="text-muted-foreground">-</span>,
+          cell: (info) =>
+            info.getValue() || <span className="text-admin-muted">—</span>,
         }),
         columnHelper.accessor("enrollmentCount", {
           header: tStu("columns.enrollments"),
           enableGlobalFilter: false,
+          cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
         }),
         columnHelper.accessor("lastEnrolledAt", {
           header: tStu("columns.lastEnrolledAt"),
           enableGlobalFilter: false,
           cell: (info) => (
-            <span className="whitespace-nowrap">{formatCourseDate(info.getValue())}</span>
+            <span className="whitespace-nowrap text-admin-muted">
+              {formatCourseDate(info.getValue())}
+            </span>
           ),
         }),
         columnHelper.display({
@@ -91,14 +119,13 @@ export function StudentsScreen() {
           enableSorting: false,
           enableGlobalFilter: false,
           cell: ({ row }) => (
-            <Button asChild variant="secondary" size="xs">
-              <NextLink
-                href={`/admin/students/${encodeURIComponent(row.original.studentId)}`}
-                aria-label={tStu("openLabel", { name: row.original.name })}
-              >
-                {tStu("open")}
-              </NextLink>
-            </Button>
+            <NextLink
+              href={`/admin/students/${encodeURIComponent(row.original.studentId)}`}
+              aria-label={tStu("openLabel", { name: row.original.name })}
+              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
+            >
+              {tStu("open")}
+            </NextLink>
           ),
         }),
       ]),
@@ -121,24 +148,39 @@ export function StudentsScreen() {
   );
 
   return (
-    <section className="flex flex-col gap-6">
-      <div>
-        <p className="eyebrow text-brand-deep">{t("brand")}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-          {t("nav.students")}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          {t("sections.students")}
-        </p>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader title={t("nav.students")} subtitle={t("sections.students")} />
+
+      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+        <AdminStatCard
+          label={tStu("stats.total")}
+          value={state.status === "loading" ? "—" : stats.total}
+          hint={tStu("stats.totalHint")}
+        />
+        <AdminStatCard
+          label={tStu("stats.withEnrollments")}
+          value={state.status === "loading" ? "—" : stats.withEnrollments}
+          hint={tStu("stats.withEnrollmentsHint")}
+        />
+        <AdminStatCard
+          label={tStu("stats.enrollments")}
+          value={state.status === "loading" ? "—" : stats.enrollments}
+          hint={tStu("stats.enrollmentsHint")}
+        />
+        <AdminStatCard
+          label={tStu("stats.organizations")}
+          value={state.status === "loading" ? "—" : stats.organizations}
+          hint={tStu("stats.organizationsHint")}
+        />
       </div>
 
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h2 className="text-lg font-bold">{tStu("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tStu("loadErrorText")}
               </p>
             </div>
@@ -146,7 +188,7 @@ export function StudentsScreen() {
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => setAttempt((n) => n + 1)}
           >
             <RefreshCwIcon aria-hidden="true" />
@@ -155,7 +197,7 @@ export function StudentsScreen() {
         </div>
       ) : (
         <DataTable
-          data={state.status === "ready" ? state.students : []}
+          data={students}
           columns={columns}
           csvColumns={csvColumns}
           isLoading={state.status === "loading"}

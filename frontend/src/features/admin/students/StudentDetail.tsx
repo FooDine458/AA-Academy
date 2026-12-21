@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/features/admin/components/AdminPage";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { Info, InfoCard } from "@/features/admin/registrations/RegistrationDetail";
 import { RegistrationStatusBadge } from "@/features/admin/registrations/RegistrationsScreen";
@@ -22,7 +23,7 @@ type LoadState =
     };
 
 const linkClass =
-  "rounded underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+  "rounded underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-admin-ink/25 focus-visible:outline-none";
 
 // T5.7: one student with their enrollment history (GET /api/admin/students/:studentId).
 export function StudentDetail({ studentId }: { studentId: string }) {
@@ -52,7 +53,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   const back = (
     <NextLink
       href="/admin/students"
-      className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-admin-muted hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/25 focus-visible:outline-none"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-4" />
       {tDetail("back")}
@@ -61,11 +62,11 @@ export function StudentDetail({ studentId }: { studentId: string }) {
 
   if (state.status === "loading") {
     return (
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5">
         {back}
         <div role="status" aria-label={tDetail("loading")} className="flex flex-col gap-4">
-          <div className="h-10 w-64 animate-pulse rounded-xl bg-secondary" />
-          <div className="h-48 animate-pulse rounded-2xl bg-secondary" />
+          <div className="h-10 w-64 animate-pulse rounded-xl bg-admin-soft" />
+          <div className="h-48 animate-pulse rounded-2xl bg-[#ebe8e3]" />
         </div>
       </section>
     );
@@ -74,16 +75,16 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   if (state.status !== "ready") {
     const notFound = state.status === "notFound";
     return (
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5">
         {back}
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h1 className="text-lg font-bold">
                 {notFound ? tDetail("notFoundTitle") : tDetail("loadErrorTitle")}
               </h1>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {notFound ? tDetail("notFoundText", { studentId }) : tStu("loadErrorText")}
               </p>
             </div>
@@ -107,13 +108,9 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   const { student: s, enrollments } = state;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-5">
       {back}
-      <div>
-        <p className="eyebrow text-brand-deep">{tDetail("eyebrow")}</p>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">{s.name}</h1>
-        <p className="mt-2 font-mono text-sm font-semibold text-muted-foreground">{s.studentId}</p>
-      </div>
+      <AdminPageHeader title={s.name} subtitle={s.studentId} />
 
       <InfoCard title={tDetail("profileTitle")}>
         <Info label={tStu("csv.email")}>
@@ -131,28 +128,28 @@ export function StudentDetail({ studentId }: { studentId: string }) {
         <Info label={tStu("csv.createdAt")}>{formatCourseDate(s.createdAt)}</Info>
       </InfoCard>
 
-      <div className="rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+      <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
         <h2 className="text-lg font-bold">
           {tDetail("historyTitle", { count: enrollments.length })}
         </h2>
         {enrollments.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{tDetail("historyEmpty")}</p>
+          <p className="mt-3 text-sm text-admin-muted">{tDetail("historyEmpty")}</p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">{tDetail("historyCaption", { name: s.name })}</caption>
-              <thead className="text-muted-foreground">
-                <tr className="border-b border-border">
-                  <th scope="col" className="py-2 pr-4 font-semibold">
+              <thead className="text-[10px] tracking-[0.09em] text-[#8d8a84] uppercase">
+                <tr className="border-b border-admin-border">
+                  <th scope="col" className="py-2.5 pr-4 font-bold">
                     {tReg("columns.reference")}
                   </th>
-                  <th scope="col" className="py-2 pr-4 font-semibold">
+                  <th scope="col" className="py-2.5 pr-4 font-bold">
                     {tReg("columns.course")}
                   </th>
-                  <th scope="col" className="py-2 pr-4 font-semibold">
+                  <th scope="col" className="py-2.5 pr-4 font-bold">
                     {tReg("columns.enrolledAt")}
                   </th>
-                  <th scope="col" className="py-2 pr-4 font-semibold">
+                  <th scope="col" className="py-2.5 pr-4 font-bold">
                     {tReg("detail.startsAt")}
                   </th>
                   <th scope="col" className="py-2 font-semibold">
@@ -162,7 +159,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
               </thead>
               <tbody>
                 {enrollments.map((e) => (
-                  <tr key={e.reference} className="border-b border-border last:border-0">
+                  <tr key={e.reference} className="border-b border-[#f3f1ec] last:border-0">
                     <td className="py-3 pr-4 whitespace-nowrap">
                       <NextLink
                         href={`/admin/registrations/${encodeURIComponent(e.reference)}`}
@@ -173,7 +170,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
                     </td>
                     <td className="py-3 pr-4">
                       <p className="font-mono font-semibold whitespace-nowrap">{e.courseCode}</p>
-                      <p className="text-muted-foreground">{e.courseTitle}</p>
+                      <p className="text-admin-muted">{e.courseTitle}</p>
                     </td>
                     <td className="py-3 pr-4 whitespace-nowrap">
                       {formatCourseDate(e.enrolledAt)}

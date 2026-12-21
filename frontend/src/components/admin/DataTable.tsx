@@ -14,7 +14,6 @@ import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 import { buildCsv, downloadCsv, type CsvValue } from "./csv";
 import { adminTable, type AdminColumnDef } from "./table";
@@ -143,9 +142,9 @@ export function DataTable<TData extends RowData>({
     : [...pageSizeOptions, pagination.pageSize].sort((a, b) => a - b);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="rounded-2xl border border-admin-border bg-white">
+      <div className="flex flex-col gap-3 px-4 pt-4 pb-2 md:flex-row md:items-center md:justify-between md:px-6 md:pt-5">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
           {toolbar}
           <div className="relative">
             <label htmlFor={searchId} className="sr-only">
@@ -153,7 +152,7 @@ export function DataTable<TData extends RowData>({
             </label>
             <SearchIcon
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-admin-muted"
             />
             <input
               id={searchId}
@@ -161,7 +160,7 @@ export function DataTable<TData extends RowData>({
               value={search}
               onChange={(event) => handleSearch(event.target.value)}
               placeholder={searchPlaceholder ?? t("search")}
-              className="h-10 w-full rounded-full border border-border bg-card pr-4 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring md:w-72"
+              className="h-11 w-full rounded-xl border border-admin-border bg-white pr-4 pl-10 text-[13px] text-admin-ink outline-none placeholder:text-admin-muted focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 md:w-72"
             />
           </div>
         </div>
@@ -171,16 +170,17 @@ export function DataTable<TData extends RowData>({
           size="sm"
           onClick={handleExport}
           disabled={matchingCount === 0 || isLoading}
+          className="h-11 rounded-xl border-admin-border bg-white px-4 text-[13px] font-semibold text-admin-ink shadow-none hover:border-[#d6d1c9] hover:bg-admin-soft focus-visible:ring-admin-ink/20"
         >
           <DownloadIcon aria-hidden="true" />
           {t("export")}
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
           <caption className="sr-only">{caption ?? t("caption")}</caption>
-          <thead className="bg-secondary/70 text-xs text-muted-foreground uppercase">
+          <thead className="border-b border-admin-border text-[10px] font-bold tracking-[0.09em] text-[#8d8a84] uppercase">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -193,26 +193,26 @@ export function DataTable<TData extends RowData>({
                       key={header.id}
                       scope="col"
                       aria-sort={ariaSort}
-                      className="px-4 py-3 font-bold tracking-[0.06em] whitespace-nowrap first:rounded-tl-2xl last:rounded-tr-2xl"
+                      className="px-4 py-3 font-bold tracking-[0.09em] whitespace-nowrap first:pl-6 last:pr-6"
                     >
                       {header.isPlaceholder ? null : canSort ? (
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md outline-none hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/20"
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           {sorted === "asc" ? (
-                            <ArrowUpIcon aria-hidden="true" className="size-3.5 text-brand-deep" />
+                            <ArrowUpIcon aria-hidden="true" className="size-3.5 text-admin-ink" />
                           ) : sorted === "desc" ? (
                             <ArrowDownIcon
                               aria-hidden="true"
-                              className="size-3.5 text-brand-deep"
+                              className="size-3.5 text-admin-ink"
                             />
                           ) : (
                             <ChevronsUpDownIcon
                               aria-hidden="true"
-                              className="size-3.5 opacity-50"
+                              className="size-3.5 opacity-40"
                             />
                           )}
                         </button>
@@ -228,19 +228,19 @@ export function DataTable<TData extends RowData>({
           <tbody>
             {isLoading ? (
               Array.from({ length: 4 }).map((_, index) => (
-                <tr key={index} className="border-t border-border">
+                <tr key={index} className="border-b border-[#f3f1ec] last:border-0">
                   {Array.from({ length: columnCount }).map((__, cellIndex) => (
-                    <td key={cellIndex} className="px-4 py-4">
-                      <span className="block h-4 w-full max-w-40 animate-pulse rounded bg-secondary" />
+                    <td key={cellIndex} className="px-4 py-4 first:pl-6 last:pr-6">
+                      <span className="block h-4 w-full max-w-40 animate-pulse rounded bg-[#f0eee9]" />
                     </td>
                   ))}
                 </tr>
               ))
             ) : rows.length === 0 ? (
-              <tr className="border-t border-border">
+              <tr>
                 <td
                   colSpan={columnCount}
-                  className="px-4 py-12 text-center text-sm text-muted-foreground"
+                  className="px-6 py-12 text-center text-sm text-admin-muted"
                 >
                   {data.length === 0 ? (emptyMessage ?? t("empty")) : t("noResults")}
                 </td>
@@ -249,10 +249,10 @@ export function DataTable<TData extends RowData>({
               rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="border-t border-border transition-colors hover:bg-secondary/40"
+                  className="border-b border-[#f3f1ec] transition-colors last:border-0 hover:bg-[#faf9f7]"
                 >
                   {row.getAllCells().map((cell) => (
-                    <td key={cell.id} className="px-4 py-3 align-middle">
+                    <td key={cell.id} className="px-4 py-3.5 align-middle first:pl-6 last:pr-6">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}
@@ -269,7 +269,7 @@ export function DataTable<TData extends RowData>({
       ) : null}
 
       {matchingCount > 0 && !isLoading ? (
-        <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 px-4 pt-3 pb-4 text-[12px] text-admin-muted sm:flex-row sm:items-center sm:justify-between md:px-6 md:pb-5">
           <p>{t("range", { from, to, total: matchingCount })}</p>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
@@ -277,7 +277,7 @@ export function DataTable<TData extends RowData>({
               <select
                 value={pagination.pageSize}
                 onChange={(event) => handlePageSize(Number(event.target.value))}
-                className="h-9 rounded-lg border border-border bg-card px-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                className="h-9 rounded-lg border border-admin-border bg-white px-2 text-[12px] text-admin-ink outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
               >
                 {sizes.map((size) => (
                   <option key={size} value={size}>
@@ -294,10 +294,11 @@ export function DataTable<TData extends RowData>({
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
                 aria-label={t("previous")}
+                className="rounded-lg border-admin-border bg-white text-admin-ink shadow-none hover:bg-admin-soft"
               >
                 <ChevronLeftIcon aria-hidden="true" />
               </Button>
-              <span className={cn("px-2 text-xs font-semibold tabular-nums")}>
+              <span className="px-2 text-xs font-semibold tabular-nums">
                 {t("page", { page: pageIndex, pages: pageCount })}
               </span>
               <Button
@@ -307,6 +308,7 @@ export function DataTable<TData extends RowData>({
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
                 aria-label={t("next")}
+                className="rounded-lg border-admin-border bg-white text-admin-ink shadow-none hover:bg-admin-soft"
               >
                 <ChevronRightIcon aria-hidden="true" />
               </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangleIcon, CheckCircle2Icon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
@@ -8,13 +8,23 @@ import { useEffect, useMemo, useState } from "react";
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/ui/button";
+import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
-import { getAdminCourses, type AdminCourse } from "@/lib/api/client";
+import { getAdminCourses, type AdminCourse, type AdminCourseStatus } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 
+import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  FilterPill,
+} from "../components/AdminPage";
 import { StatusBadge, formatCourseDate } from "./CourseParts";
 
 type LoadState =
   { status: "loading" } | { status: "error" } | { status: "ready"; courses: AdminCourse[] };
+type CourseFilter = "all" | AdminCourseStatus;
 
 const columnHelper = adminTable.createAppColumnHelper<AdminCourse>();
 
@@ -25,6 +35,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
   const tCourses = useTranslations("Admin.courses");
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [filter, setFilter] = useState<CourseFilter>("all");
 
   useEffect(() => {
     let active = true;
@@ -42,36 +53,70 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
     };
   }, [attempt]);
 
+  const courses = useMemo(() => (state.status === "ready" ? state.courses : []), [state]);
+  const visible = useMemo(
+    () => (filter === "all" ? courses : courses.filter((course) => course.status === filter)),
+    [courses, filter],
+  );
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("code", {
-          header: tCourses("columns.code"),
-          cell: (info) => (
-            <span className="font-mono text-sm font-semibold whitespace-nowrap">
-              {info.getValue()}
-            </span>
-          ),
+        columnHelper.accessor((c) => `${c.code} ${c.title} ${c.category}`, {
+          id: "course",
+          header: tCourses("columns.course"),
+          cell: ({ row }) => {
+            const style = CATEGORY_STYLE[row.original.category];
+            return (
+              <div className="flex min-w-56 items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className={cn("mt-1.5 size-2 shrink-0 rounded-xs", style.cover)}
+                />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-bold text-admin-ink">{row.original.title}</p>
+                  <p className="mt-0.5 text-[11px] text-admin-muted">
+                    <span className="font-mono font-semibold">{row.original.code}</span> ·{" "}
+                    {row.original.category}
+                  </p>
+                </div>
+              </div>
+            );
+          },
         }),
-        columnHelper.accessor("title", {
-          header: tCourses("columns.title"),
-          cell: (info) => <span className="font-semibold">{info.getValue()}</span>,
+        columnHelper.accessor((c) => tCourses(`levels.${c.level}`), {
+          id: "level",
+          header: tCourses("columns.level"),
+          enableGlobalFilter: false,
+          cell: (info) => <span className="whitespace-nowrap">{info.getValue()}</span>,
         }),
-        columnHelper.accessor("category", { header: tCourses("columns.category") }),
         columnHelper.accessor((course) => tCourses(`modes.${course.mode}`), {
           id: "mode",
           header: tCourses("columns.mode"),
+          enableGlobalFilter: false,
+          cell: (info) => <span className="whitespace-nowrap">{info.getValue()}</span>,
+        }),
+        columnHelper.accessor("fee", {
+          header: tCourses("columns.fee"),
+          enableGlobalFilter: false,
+          cell: (info) => (
+            <span className="font-semibold tabular-nums whitespace-nowrap">
+              ${info.getValue()}
+            </span>
+          ),
         }),
         columnHelper.accessor("startsAt", {
           header: tCourses("columns.starts"),
+          enableGlobalFilter: false,
           cell: (info) => (
-            <span className="whitespace-nowrap text-muted-foreground">
+            <span className="whitespace-nowrap text-admin-muted">
               {formatCourseDate(info.getValue())}
             </span>
           ),
         }),
         columnHelper.accessor("status", {
           header: tCourses("columns.status"),
+          enableGlobalFilter: false,
           cell: (info) => <StatusBadge status={info.getValue()} />,
         }),
         columnHelper.display({
@@ -80,14 +125,13 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
           enableSorting: false,
           enableGlobalFilter: false,
           cell: ({ row }) => (
-            <Button asChild variant="secondary" size="xs">
-              <NextLink
-                href={`/admin/courses/${encodeURIComponent(row.original.id)}`}
-                aria-label={tCourses("openLabel", { code: row.original.code })}
-              >
-                {tCourses("open")}
-              </NextLink>
-            </Button>
+            <NextLink
+              href={`/admin/courses/${encodeURIComponent(row.original.id)}`}
+              aria-label={tCourses("openLabel", { code: row.original.code })}
+              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
+            >
+              {tCourses("edit")}
+            </NextLink>
           ),
         }),
       ]),
@@ -99,32 +143,33 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
       { header: tCourses("columns.code"), value: (c) => c.code },
       { header: tCourses("columns.title"), value: (c) => c.title },
       { header: tCourses("columns.category"), value: (c) => c.category },
+      { header: tCourses("columns.level"), value: (c) => tCourses(`levels.${c.level}`) },
       { header: tCourses("columns.mode"), value: (c) => tCourses(`modes.${c.mode}`) },
+      { header: tCourses("columns.fee"), value: (c) => c.fee },
       { header: tCourses("columns.starts"), value: (c) => formatCourseDate(c.startsAt) },
       { header: tCourses("columns.status"), value: (c) => tCourses(`status.${c.status}`) },
     ],
     [tCourses],
   );
 
+  const filters: { key: CourseFilter; label: string }[] = [
+    { key: "all", label: tCourses("filters.all") },
+    { key: "published", label: tCourses("status.published") },
+    { key: "draft", label: tCourses("status.draft") },
+    { key: "archived", label: tCourses("status.archived") },
+  ];
+
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-brand-deep">{t("brand")}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-            {t("nav.courses")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            {t("sections.courses")}
-          </p>
-        </div>
-        <Button asChild>
-          <NextLink href="/admin/courses/new">
-            <PlusIcon aria-hidden="true" />
-            {tCourses("add")}
-          </NextLink>
-        </Button>
-      </div>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader
+        title={t("nav.courses")}
+        subtitle={t("sections.courses")}
+        actions={
+          <Button asChild className={ADMIN_BTN_PRIMARY}>
+            <NextLink href="/admin/courses/new">{tCourses("add")}</NextLink>
+          </Button>
+        }
+      />
 
       {deletedCode && (
         <p
@@ -137,7 +182,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
       )}
 
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
@@ -147,7 +192,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
             </span>
             <div>
               <h2 className="text-lg font-bold">{tCourses("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tCourses("loadErrorText")}
               </p>
             </div>
@@ -155,7 +200,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => {
               setState({ status: "loading" });
               setAttempt((n) => n + 1);
@@ -167,7 +212,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
         </div>
       ) : (
         <DataTable
-          data={state.status === "ready" ? state.courses : []}
+          data={visible}
           columns={columns}
           csvColumns={csvColumns}
           isLoading={state.status === "loading"}
@@ -176,6 +221,23 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
           emptyMessage={tCourses("empty")}
           exportFilename="courses.csv"
           getRowId={(course) => course.id}
+          toolbar={
+            <div
+              role="group"
+              aria-label={tCourses("filters.legend")}
+              className="flex flex-wrap items-center gap-2"
+            >
+              {filters.map((item) => (
+                <FilterPill
+                  key={item.key}
+                  active={filter === item.key}
+                  onClick={() => setFilter(item.key)}
+                >
+                  {item.label}
+                </FilterPill>
+              ))}
+            </div>
+          }
         />
       )}
     </section>

@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { AdminPageHeader } from "@/features/admin/components/AdminPage";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import {
@@ -95,7 +96,7 @@ export function RegistrationDetail({ reference }: { reference: string }) {
   const back = (
     <NextLink
       href="/admin/registrations"
-      className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-admin-muted hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/25 focus-visible:outline-none"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-4" />
       {tDetail("back")}
@@ -104,11 +105,11 @@ export function RegistrationDetail({ reference }: { reference: string }) {
 
   if (state.status === "loading") {
     return (
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5">
         {back}
         <div role="status" aria-label={tDetail("loading")} className="flex flex-col gap-4">
-          <div className="h-10 w-64 animate-pulse rounded-xl bg-secondary" />
-          <div className="h-48 animate-pulse rounded-2xl bg-secondary" />
+          <div className="h-10 w-64 animate-pulse rounded-xl bg-admin-soft" />
+          <div className="h-48 animate-pulse rounded-2xl bg-[#ebe8e3]" />
         </div>
       </section>
     );
@@ -116,16 +117,16 @@ export function RegistrationDetail({ reference }: { reference: string }) {
 
   if (state.status !== "ready") {
     return (
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5">
         {back}
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h1 className="text-lg font-bold">
                 {state.status === "notFound" ? tDetail("notFoundTitle") : tReg("loadErrorTitle")}
               </h1>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {state.status === "notFound"
                   ? tDetail("notFoundText", { reference })
                   : tReg("loadErrorText")}
@@ -140,27 +141,20 @@ export function RegistrationDetail({ reference }: { reference: string }) {
   const r = state.registration;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-5">
       {back}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-brand-deep">{tDetail("eyebrow")}</p>
-          <h1 className="mt-2 font-mono text-2xl font-extrabold tracking-tight md:text-3xl">
-            {r.reference}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {tDetail("enrolledOn", { date: dateTime.format(new Date(r.enrolledAt)) })}
-          </p>
-        </div>
-        <RegistrationStatusBadge status={r.status} />
-      </div>
+      <AdminPageHeader
+        title={r.reference}
+        subtitle={tDetail("enrolledOn", { date: dateTime.format(new Date(r.enrolledAt)) })}
+        actions={<RegistrationStatusBadge status={r.status} />}
+      />
 
       {changed && (
         <p
           ref={noticeRef}
           tabIndex={-1}
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tDetail(`changed.${changed}`)}
@@ -169,7 +163,7 @@ export function RegistrationDetail({ reference }: { reference: string }) {
 
       {failure && !cancelOpen && <FailureAlert failure={failure} />}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <InfoCard title={tDetail("studentTitle")}>
           <Info label={tReg("csv.studentId")} mono>
             {r.studentId}
@@ -198,9 +192,9 @@ export function RegistrationDetail({ reference }: { reference: string }) {
         </InfoCard>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+      <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
         <h2 className="text-lg font-bold">{tDetail("statusTitle")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{tDetail("statusLead")}</p>
+        <p className="mt-1 text-sm text-admin-muted">{tDetail("statusLead")}</p>
         <div className="mt-4 flex flex-wrap gap-3">
           {canSetRegistrationStatus(r.status, "confirmed") && (
             <Button type="button" disabled={saving} onClick={() => void change("confirmed")}>
@@ -283,7 +277,7 @@ function FailureAlert({ failure }: { failure: Failure }) {
 
 export function InfoCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+    <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
       <h2 className="text-lg font-bold">{title}</h2>
       <dl className="mt-4 grid gap-3">{children}</dl>
     </div>
@@ -293,7 +287,7 @@ export function InfoCard({ title, children }: { title: string; children: ReactNo
 export function Info({ label, mono, children }: { label: string; mono?: boolean; children: ReactNode }) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-sm text-admin-muted">{label}</dt>
       <dd className={mono ? "font-mono text-sm font-semibold" : "text-sm font-medium"}>
         {children}
       </dd>

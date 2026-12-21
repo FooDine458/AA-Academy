@@ -18,7 +18,15 @@ import { Button } from "@/components/ui/button";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getStaffUsers, type AdminUser } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 
+import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+} from "../components/AdminPage";
 import { DeleteUserDialog } from "./DeleteUserDialog";
 import { UserFormDialog } from "./UserFormDialog";
 
@@ -41,15 +49,24 @@ function formatDate(iso: string) {
   return Number.isNaN(date.getTime()) ? iso : dateFormatter.format(date);
 }
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 function RoleBadge({ role }: { role: AdminUser["role"] }) {
   const t = useTranslations("Admin.roles");
   return (
     <span
-      className={
+      className={cn(
+        "inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold",
         role === "admin"
-          ? "inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-bold text-brand-deep"
-          : "inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-foreground"
-      }
+          ? "bg-[#fbe7e5] text-admin-brand"
+          : "bg-[#efede8] text-[#5f5c56]",
+      )}
     >
       {t(role)}
     </span>
@@ -117,24 +134,47 @@ export function UsersScreen() {
     setDeletingUser(null);
   }
 
+  const users = useMemo(() => (state.status === "ready" ? state.users : []), [state]);
+  const stats = useMemo(
+    () => ({
+      total: users.length,
+      admins: users.filter((user) => user.role === "admin").length,
+      coordinators: users.filter((user) => user.role === "coordinator").length,
+    }),
+    [users],
+  );
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("name", {
+        columnHelper.accessor((user) => `${user.name} ${user.email}`, {
+          id: "name",
           header: tUsers("columns.name"),
-          cell: (info) => <span className="font-semibold">{info.getValue()}</span>,
-        }),
-        columnHelper.accessor("email", {
-          header: tUsers("columns.email"),
+          cell: ({ row }) => (
+            <div className="flex min-w-44 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fbe7e5] text-[10px] font-bold text-admin-brand"
+              >
+                {initials(row.original.name)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
+                <p className="mt-0.5 text-[12px] text-admin-muted">{row.original.email}</p>
+              </div>
+            </div>
+          ),
         }),
         columnHelper.accessor("role", {
           header: tUsers("columns.role"),
+          enableGlobalFilter: false,
           cell: (info) => <RoleBadge role={info.getValue()} />,
         }),
         columnHelper.accessor("createdAt", {
           header: tUsers("columns.created"),
+          enableGlobalFilter: false,
           cell: (info) => (
-            <span className="whitespace-nowrap text-muted-foreground">
+            <span className="whitespace-nowrap text-admin-muted">
               {formatDate(info.getValue())}
             </span>
           ),
@@ -148,7 +188,7 @@ export function UsersScreen() {
             const user = row.original;
             if (user.id === currentUserId) {
               return (
-                <span className="text-xs font-semibold whitespace-nowrap text-muted-foreground">
+                <span className="text-[12px] font-semibold whitespace-nowrap text-admin-muted">
                   {tUsers("delete.self")}
                 </span>
               );
@@ -156,9 +196,10 @@ export function UsersScreen() {
             return (
               <Button
                 type="button"
-                variant="destructive"
+                variant="outline"
                 size="xs"
                 aria-label={tUsers("delete.label", { name: user.name })}
+                className="rounded-lg border-destructive/30 text-destructive shadow-none hover:bg-destructive/5"
                 onClick={(event) => {
                   deleteTriggerRef.current = event.currentTarget;
                   setStatusMessage(null);
@@ -186,30 +227,26 @@ export function UsersScreen() {
   );
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-brand-deep">{t("brand")}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-            {t("nav.users")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            {t("sections.users")}
-          </p>
-        </div>
-        <Button
-          ref={addButtonRef}
-          type="button"
-          onClick={() => {
-            setStatusMessage(null);
-            setDialogOpen(true);
-          }}
-          disabled={state.status !== "ready"}
-        >
-          <PlusIcon aria-hidden="true" />
-          {tUsers("add")}
-        </Button>
-      </div>
+    <section className="flex flex-col gap-5">
+      <AdminPageHeader
+        title={t("nav.users")}
+        subtitle={t("sections.users")}
+        actions={
+          <Button
+            ref={addButtonRef}
+            type="button"
+            onClick={() => {
+              setStatusMessage(null);
+              setDialogOpen(true);
+            }}
+            disabled={state.status !== "ready"}
+            className={ADMIN_BTN_PRIMARY}
+          >
+            <PlusIcon aria-hidden="true" />
+            {tUsers("add")}
+          </Button>
+        }
+      />
 
       {statusMessage && (
         <p
@@ -223,21 +260,41 @@ export function UsersScreen() {
         </p>
       )}
 
+      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+        <AdminStatCard
+          label={tUsers("stats.total")}
+          value={state.status === "loading" ? "—" : stats.total}
+          hint={tUsers("stats.totalHint")}
+        />
+        <AdminStatCard
+          label={tUsers("stats.admins")}
+          value={state.status === "loading" ? "—" : stats.admins}
+          hint={tUsers("stats.adminsHint")}
+        />
+        <AdminStatCard
+          label={tUsers("stats.coordinators")}
+          value={state.status === "loading" ? "—" : stats.coordinators}
+          hint={tUsers("stats.coordinatorsHint")}
+        />
+      </div>
+
       {state.status === "forbidden" ? (
         <div className="mx-auto w-full max-w-xl">
-          <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-xs">
-            <ShieldAlertIcon aria-hidden="true" className="mx-auto size-8 text-brand-deep" />
-            <h2 className="mt-4 text-2xl font-extrabold">{t("pageDenied.title")}</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <div className={cn(ADMIN_PANEL, "p-8 text-center")}>
+            <ShieldAlertIcon aria-hidden="true" className="mx-auto size-8 text-admin-brand" />
+            <h2 className="mt-4 text-2xl font-extrabold text-admin-ink">
+              {t("pageDenied.title")}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-admin-muted">
               {t("pageDenied.text")}
             </p>
-            <Button asChild className="mt-6">
+            <Button asChild className={cn("mt-6", ADMIN_BTN_PRIMARY)}>
               <NextLink href="/admin">{t("pageDenied.back")}</NextLink>
             </Button>
           </div>
         </div>
       ) : state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
@@ -247,19 +304,24 @@ export function UsersScreen() {
             </span>
             <div>
               <h2 className="text-lg font-bold">{tUsers("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tUsers("loadErrorText")}
               </p>
             </div>
           </div>
-          <Button type="button" variant="outline" className="mt-5" onClick={retry}>
+          <Button
+            type="button"
+            variant="outline"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
+            onClick={retry}
+          >
             <RefreshCwIcon aria-hidden="true" />
             {tUsers("retry")}
           </Button>
         </div>
       ) : (
         <DataTable
-          data={state.status === "ready" ? state.users : []}
+          data={users}
           columns={columns}
           csvColumns={csvColumns}
           isLoading={state.status === "loading"}

@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/features/admin/components/AdminPage";
 import { Info, InfoCard } from "@/features/admin/registrations/RegistrationDetail";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import {
@@ -89,7 +90,7 @@ export function InquiryDetail({ id }: { id: string }) {
   const back = (
     <NextLink
       href="/admin/inquiries"
-      className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-admin-muted hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/25 focus-visible:outline-none"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-4" />
       {tDetail("back")}
@@ -98,11 +99,11 @@ export function InquiryDetail({ id }: { id: string }) {
 
   if (state.status === "loading") {
     return (
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5">
         {back}
         <div role="status" aria-label={tDetail("loading")} className="flex flex-col gap-4">
-          <div className="h-10 w-64 animate-pulse rounded-xl bg-secondary" />
-          <div className="h-48 animate-pulse rounded-2xl bg-secondary" />
+          <div className="h-10 w-64 animate-pulse rounded-xl bg-admin-soft" />
+          <div className="h-48 animate-pulse rounded-2xl bg-[#ebe8e3]" />
         </div>
       </section>
     );
@@ -111,16 +112,16 @@ export function InquiryDetail({ id }: { id: string }) {
   if (state.status !== "ready") {
     const notFound = state.status === "notFound";
     return (
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5">
         {back}
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h1 className="text-lg font-bold">
                 {notFound ? tDetail("notFoundTitle") : tInq("loadErrorTitle")}
               </h1>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {notFound ? tDetail("notFoundText", { id }) : tInq("loadErrorText")}
               </p>
             </div>
@@ -146,25 +147,20 @@ export function InquiryDetail({ id }: { id: string }) {
   const replyHref = `mailto:${inq.email}?subject=${encodeURIComponent(`Re: ${topicLabel} (${inq.id})`)}`;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-5">
       {back}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-brand-deep">{tDetail("eyebrow")}</p>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">{inq.name}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {tDetail("receivedOn", { date: dateTime.format(new Date(inq.createdAt)) })}
-          </p>
-        </div>
-        <InquiryStatusBadge status={inq.status} />
-      </div>
+      <AdminPageHeader
+        title={inq.name}
+        subtitle={tDetail("receivedOn", { date: dateTime.format(new Date(inq.createdAt)) })}
+        actions={<InquiryStatusBadge status={inq.status} />}
+      />
 
       {changed && (
         <p
           ref={noticeRef}
           tabIndex={-1}
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tDetail(`changed.${changed}`)}
@@ -180,7 +176,7 @@ export function InquiryDetail({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <InfoCard title={tDetail("senderTitle")}>
           <Info label={tInq("csv.id")} mono>
             {inq.id}
@@ -206,17 +202,17 @@ export function InquiryDetail({ id }: { id: string }) {
           )}
         </InfoCard>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+        <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
           <h2 className="text-lg font-bold">{tDetail("messageTitle")}</h2>
-          <p className="mt-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+          <p className="mt-4 text-sm leading-relaxed whitespace-pre-wrap text-admin-ink">
             {inq.message}
           </p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+      <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
         <h2 className="text-lg font-bold">{tDetail("statusTitle")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{tDetail("statusLead")}</p>
+        <p className="mt-1 text-sm text-admin-muted">{tDetail("statusLead")}</p>
         <div className="mt-4 flex flex-wrap gap-3">
           {inq.status === "open" ? (
             <Button type="button" disabled={saving} onClick={() => void change("closed")}>

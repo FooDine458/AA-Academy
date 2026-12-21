@@ -30,7 +30,7 @@ export function StatusBadge({ status }: { status: AdminCourseStatus }) {
 }
 
 export const controlClass =
-  "h-[50px] w-full rounded-xl border border-border bg-[#faf9f7] px-4 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive";
+  "h-11 w-full rounded-xl border border-[#e2ded7] bg-white px-3.5 text-sm text-admin-ink outline-none focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 disabled:cursor-not-allowed disabled:bg-admin-soft disabled:opacity-70 aria-invalid:border-destructive";
 
 /** Label, control, hint and error wired together, like `Field` but for selects and textareas. */
 export function ControlField({
@@ -54,7 +54,7 @@ export function ControlField({
     [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-2 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-1.5 block text-[12px] font-bold text-admin-ink">
         {label}
         {required && (
           <span aria-hidden="true" className="text-destructive">
@@ -65,7 +65,7 @@ export function ControlField({
       </label>
       {children(describedBy)}
       {hint && (
-        <p id={`${id}-hint`} className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+        <p id={`${id}-hint`} className="mt-1.5 text-[12px] leading-relaxed text-admin-muted">
           {hint}
         </p>
       )}

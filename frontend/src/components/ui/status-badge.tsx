@@ -5,11 +5,11 @@ import { cn } from "@/lib/utils";
 export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const TONE: Record<StatusTone, string> = {
-  neutral: "bg-secondary text-muted-foreground",
+  neutral: "bg-[#efede8] text-[#5f5c56]",
   success: "bg-status-open-soft text-status-open",
-  warning: "bg-amber-100 text-amber-900",
+  warning: "bg-admin-warn-bg text-admin-warn-text",
   danger: "bg-destructive/10 text-destructive",
-  info: "bg-brand/10 text-brand-deep",
+  info: "bg-[#e9e6fb] text-[#4b3bb5]",
 };
 
 export function StatusBadge({

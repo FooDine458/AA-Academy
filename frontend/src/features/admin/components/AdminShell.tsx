@@ -1,7 +1,6 @@
 "use client";
 
-import { ExternalLinkIcon, LogOutIcon, MenuIcon, ShieldAlertIcon, XIcon } from "lucide-react";
-import Image from "next/image";
+import { ExternalLinkIcon, MenuIcon, ShieldAlertIcon, XIcon } from "lucide-react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -16,7 +15,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useSession } from "@/lib/auth/session";
-import { siteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
 import {
@@ -26,19 +24,35 @@ import {
   visibleNavItems,
   type StaffRole,
 } from "../nav";
+import { ADMIN_BTN_PRIMARY } from "./AdminPage";
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join("");
+function Wordmark({ compact = false }: { compact?: boolean }) {
+  return (
+    <span className="flex flex-col">
+      <span
+        className={cn(
+          "font-extrabold tracking-[0.05em] text-[#df4f4a] uppercase",
+          compact ? "text-[11px]" : "text-[13px]",
+        )}
+      >
+        Ann &amp; Associates
+      </span>
+      <span
+        className={cn(
+          "font-semibold tracking-[0.24em] text-white/90 uppercase",
+          compact ? "mt-1 text-[8px]" : "mt-1.5 text-[10px]",
+        )}
+      >
+        Academy Admin
+      </span>
+    </span>
+  );
 }
 
 function CenteredCard({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-xs">
+    <div className="flex min-h-svh items-center justify-center bg-admin-bg px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-admin-border bg-white p-8 text-center">
         {children}
       </div>
     </div>
@@ -55,49 +69,35 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const t = useTranslations("Admin");
-  const { user, logout } = useSession();
+  const { logout } = useSession();
   const items = visibleNavItems(role);
   const activeItem = activeNavItem(pathname);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-start justify-between gap-3 px-5 pt-6 pb-5">
-        <div>
-          <NextLink
-            href="/admin"
-            onClick={onNavigate}
-            aria-label={`${siteConfig.brand.wordmark} ${siteConfig.brand.sub}`}
-            className="inline-flex items-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-white/50"
-          >
-            <Image
-              src="/academylogo.png"
-              alt=""
-              width={7087}
-              height={1302}
-              priority
-              sizes="174px"
-              className="h-8 w-auto"
-            />
-          </NextLink>
-          <span className="mt-3 flex w-fit rounded-full bg-brand px-2.5 py-0.5 text-[0.65rem] font-bold tracking-[0.14em] text-white uppercase">
-            {t("brand")}
-          </span>
-        </div>
-        {onNavigate ? (
-          <button
-            type="button"
-            onClick={onNavigate}
-            aria-label={t("closeMenu")}
-            className="flex size-9 cursor-pointer items-center justify-center rounded-full text-white/70 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/50"
-          >
-            <XIcon aria-hidden="true" className="size-5" />
-          </button>
-        ) : null}
-      </div>
+    <div className="relative flex h-full flex-col px-4 pt-7 pb-5">
+      {onNavigate ? (
+        <button
+          type="button"
+          onClick={onNavigate}
+          aria-label={t("closeMenu")}
+          className="absolute top-5 right-3 flex size-8 cursor-pointer items-center justify-center rounded-lg text-white/70 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
+        >
+          <XIcon aria-hidden="true" className="size-4" />
+        </button>
+      ) : null}
 
-      <nav aria-label={t("navLabel")} className="flex-1 overflow-y-auto px-3 pb-4">
+      <NextLink
+        href="/admin"
+        onClick={onNavigate}
+        aria-label={`${t("brand")} dashboard`}
+        className="w-fit px-3 outline-none focus-visible:ring-3 focus-visible:ring-white/40"
+      >
+        <Wordmark />
+      </NextLink>
+
+      <nav aria-label={t("navLabel")} className="mt-8 flex-1 overflow-y-auto">
         <ul className="flex flex-col gap-1">
-          {items.map(({ key, href, Icon }) => {
+          {items.map(({ key, href }) => {
             const active = activeItem?.key === key;
             return (
               <li key={key}>
@@ -106,13 +106,12 @@ function SidebarContent({
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/50",
+                    "block rounded-lg px-3.5 py-2.5 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/40",
                     active
-                      ? "bg-white text-charcoal shadow-xs"
-                      : "text-white/70 hover:bg-white/8 hover:text-white",
+                      ? "bg-admin-sidebar-active text-white"
+                      : "text-white/60 hover:bg-white/5 hover:text-white",
                   )}
                 >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
                   {t(`nav.${key}`)}
                 </NextLink>
               </li>
@@ -121,50 +120,31 @@ function SidebarContent({
         </ul>
       </nav>
 
-      <div className="border-t border-white/10 p-4">
-        {user ? (
-          <div className="flex items-center gap-3 px-2 pb-3">
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white"
-            >
-              {initials(user.name)}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">{user.name}</p>
-              <p className="truncate text-xs text-white/60">
-                {t(`roles.${role}`)} · {user.email}
-              </p>
-            </div>
-          </div>
-        ) : null}
-        <div className="flex flex-col gap-1">
-          <NextLink
-            href="/en"
-            className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-white/70 outline-none hover:bg-white/8 hover:text-white focus-visible:ring-3 focus-visible:ring-white/50"
-          >
-            <ExternalLinkIcon aria-hidden="true" className="size-4" />
-            {t("viewSite")}
-          </NextLink>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-white/70 outline-none hover:bg-white/8 hover:text-white focus-visible:ring-3 focus-visible:ring-white/50"
-          >
-            <LogOutIcon aria-hidden="true" className="size-4" />
-            {t("logout")}
-          </button>
-        </div>
+      <div className="mt-6 flex flex-col gap-1 border-t border-white/10 pt-4">
+        <NextLink
+          href="/en"
+          className="flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold text-white/85 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
+        >
+          {t("viewSite")}
+          <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+        </NextLink>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="flex w-full cursor-pointer items-center rounded-lg px-3.5 py-2 text-left text-[13px] font-semibold text-white/85 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
+        >
+          {t("logout")}
+        </button>
       </div>
     </div>
   );
 }
 
-// T5.1: admin portal frame (English only). Shows the sidebar by role, stops students and
-// Coordinators from opening admin-only pages, and handles loading and signed-out states.
+// T5.1: admin portal frame (English only). Deep green-black sidebar, warm canvas, role-based
+// navigation, and guards for students and admin-only routes.
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("Admin");
-  const { status, user, logout } = useSession();
+  const { status, user } = useSession();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -173,7 +153,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="flex min-h-svh items-center justify-center text-sm text-muted-foreground"
+        className="flex min-h-svh items-center justify-center bg-admin-bg text-sm text-admin-muted"
       >
         {t("loading")}
       </div>
@@ -183,9 +163,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (status === "signed-out" || !user) {
     return (
       <CenteredCard>
-        <h1 className="text-2xl font-extrabold">{t("signedOut.title")}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t("signedOut.text")}</p>
-        <Button asChild className="mt-6">
+        <h1 className="text-2xl font-extrabold text-admin-ink">{t("signedOut.title")}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-admin-muted">{t("signedOut.text")}</p>
+        <Button asChild className={cn("mt-6", ADMIN_BTN_PRIMARY)}>
           <NextLink href="/en/login?next=%2Fadmin">{t("signedOut.action")}</NextLink>
         </Button>
       </CenteredCard>
@@ -195,14 +175,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (!isStaffRole(user.role)) {
     return (
       <CenteredCard>
-        <ShieldAlertIcon aria-hidden="true" className="mx-auto size-8 text-brand-deep" />
-        <h1 className="mt-4 text-2xl font-extrabold">{t("denied.title")}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t("denied.text")}</p>
+        <ShieldAlertIcon aria-hidden="true" className="mx-auto size-8 text-admin-brand" />
+        <h1 className="mt-4 text-2xl font-extrabold text-admin-ink">{t("denied.title")}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-admin-muted">{t("denied.text")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button asChild>
+          <Button asChild className={ADMIN_BTN_PRIMARY}>
             <NextLink href="/en/account">{t("denied.account")}</NextLink>
           </Button>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="rounded-xl">
             <NextLink href="/en">{t("denied.home")}</NextLink>
           </Button>
         </div>
@@ -211,35 +191,38 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   const role = user.role;
-  const activeItem = activeNavItem(pathname);
-  const sectionLabel = activeItem ? t(`nav.${activeItem.key}`) : t("brand");
   const pathAllowed = canAccessAdminPath(role, pathname);
 
   return (
-    <div className="min-h-svh bg-[#f6f7f4]">
+    <div className="min-h-svh bg-admin-bg">
       <a
         href="#main-content"
-        className="sr-only rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50"
+        className="sr-only rounded-full bg-admin-ink px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50"
       >
         {t("skipToContent")}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-charcoal lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-admin-sidebar lg:flex">
         <SidebarContent role={role} pathname={pathname} />
       </aside>
 
-      <div className="flex min-h-svh flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-white/95 px-4 backdrop-blur md:px-6">
+      <div className="flex min-h-svh flex-col lg:pl-60">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-admin-border bg-admin-bg/95 px-4 backdrop-blur lg:hidden">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("openMenu")}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-xl"
+                aria-label={t("openMenu")}
+              >
                 <MenuIcon className="size-5" />
               </Button>
             </SheetTrigger>
             <SheetContent
               side="left"
               showCloseButton={false}
-              className="w-72 gap-0 border-0 bg-charcoal p-0 text-white sm:max-w-xs"
+              className="w-64 gap-0 border-0 bg-admin-sidebar p-0 text-white sm:max-w-xs"
             >
               <SheetTitle className="sr-only">{t("menuTitle")}</SheetTitle>
               <SheetDescription className="sr-only">{t("navLabel")}</SheetDescription>
@@ -250,55 +233,31 @@ export function AdminShell({ children }: { children: ReactNode }) {
               />
             </SheetContent>
           </Sheet>
-
-          <span className="eyebrow hidden text-muted-foreground sm:inline">{t("brand")}</span>
-          <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">
-            /
+          <span className="flex items-center rounded-lg bg-admin-sidebar px-3 py-2">
+            <Wordmark compact />
           </span>
-          <span className="truncate text-sm font-bold">{sectionLabel}</span>
-
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden items-center gap-2 md:flex">
-              <span
-                aria-hidden="true"
-                className="flex size-8 items-center justify-center rounded-full bg-brand-deep text-[0.65rem] font-bold text-white"
-              >
-                {initials(user.name)}
-              </span>
-              <span className="flex flex-col leading-tight">
-                <span className="max-w-36 truncate text-xs font-bold">{user.name}</span>
-                <span className="text-[0.65rem] text-muted-foreground">{t(`roles.${role}`)}</span>
-              </span>
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => void logout()}
-              aria-label={t("logout")}
-              className="px-2.5"
-            >
-              <LogOutIcon aria-hidden="true" />
-              <span className="hidden sm:inline">{t("logout")}</span>
-            </Button>
-          </div>
         </header>
 
-        <main id="main-content" className="flex-1 p-4 md:p-6 lg:p-8">
+        <main
+          id="main-content"
+          className="flex-1 px-4 py-5 md:px-8 md:py-7 lg:px-8 lg:py-7"
+        >
           {pathAllowed ? (
-            <div className="mx-auto w-full max-w-6xl">{children}</div>
+            <div className="mx-auto w-full max-w-[1200px]">{children}</div>
           ) : (
-            <div className="mx-auto w-full max-w-xl">
-              <CenteredCard>
-                <ShieldAlertIcon aria-hidden="true" className="mx-auto size-8 text-brand-deep" />
-                <h1 className="mt-4 text-2xl font-extrabold">{t("pageDenied.title")}</h1>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            <div className="mx-auto w-full max-w-xl pt-8">
+              <div className="rounded-2xl border border-admin-border bg-white p-8 text-center">
+                <ShieldAlertIcon aria-hidden="true" className="mx-auto size-8 text-admin-brand" />
+                <h1 className="mt-4 text-2xl font-extrabold text-admin-ink">
+                  {t("pageDenied.title")}
+                </h1>
+                <p className="mt-3 text-sm leading-relaxed text-admin-muted">
                   {t("pageDenied.text")}
                 </p>
-                <Button asChild className="mt-6">
+                <Button asChild className={cn("mt-6", ADMIN_BTN_PRIMARY)}>
                   <NextLink href="/admin">{t("pageDenied.back")}</NextLink>
                 </Button>
-              </CenteredCard>
+              </div>
             </div>
           )}
         </main>

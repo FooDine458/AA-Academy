@@ -1,13 +1,12 @@
 "use client";
 
-import { AlertTriangleIcon, ArrowRightIcon, RefreshCwIcon } from "lucide-react";
+import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
-import { FillRateBar } from "@/features/admin/reports/ReportCharts";
 import { RegistrationStatusBadge } from "@/features/admin/registrations/RegistrationsScreen";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
@@ -18,13 +17,23 @@ import {
 } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
+import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+} from "../components/AdminPage";
+
 type LoadState =
   | { key: string; status: "error" }
   | { key: string; status: "ready"; dashboard: AdminDashboard };
 
 const enrolledFormatter = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
   timeZone: "Asia/Phnom_Penh",
 });
 
@@ -33,9 +42,19 @@ const formatEnrolled = (iso: string) => {
   return Number.isNaN(date.getTime()) ? iso : enrolledFormatter.format(date);
 };
 
+const formatShortDate = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        timeZone: "Asia/Phnom_Penh",
+      }).format(date);
+};
+
 // T5.11: admin dashboard (GET /api/admin/dashboard). Admins and Coordinators.
 export function DashboardScreen() {
-  const t = useTranslations("Admin");
   const tDash = useTranslations("Admin.dashboard");
   const [loaded, setLoaded] = useState<LoadState | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -60,23 +79,15 @@ export function DashboardScreen() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div>
-        <p className="eyebrow text-brand-deep">{t("brand")}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
-          {t("nav.dashboard")}
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-          {t("sections.dashboard")}
-        </p>
-      </div>
+      <AdminPageHeader title={tDash("title")} subtitle={tDash("subtitle")} />
 
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-card p-6 shadow-xs md:p-8">
+        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
               <h2 className="text-lg font-bold">{tDash("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
                 {tDash("loadErrorText")}
               </p>
             </div>
@@ -84,7 +95,7 @@ export function DashboardScreen() {
           <Button
             type="button"
             variant="outline"
-            className="mt-5"
+            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
             onClick={() => setAttempt((n) => n + 1)}
           >
             <RefreshCwIcon aria-hidden="true" />
@@ -92,169 +103,25 @@ export function DashboardScreen() {
           </Button>
         </div>
       ) : state.status === "loading" ? (
-        <div role="status" aria-label={tDash("loading")} className="flex flex-col gap-6">
-          <div className="grid gap-4 lg:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="h-48 animate-pulse rounded-2xl bg-secondary" />
+        <div role="status" aria-label={tDash("loading")} className="flex flex-col gap-5">
+          <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-28 animate-pulse rounded-2xl bg-[#ebe8e3]" />
             ))}
           </div>
-          <div className="grid gap-6 xl:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="h-80 animate-pulse rounded-2xl bg-secondary" />
-            ))}
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+            <div className="h-96 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+            <div className="h-96 animate-pulse rounded-2xl bg-[#ebe8e3]" />
           </div>
         </div>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <CountCard
-              title={tDash("today.title")}
-              lead={tDash("today.lead")}
-              counts={state.dashboard.today}
-              labels={{
-                registrations: tDash("registrations"),
-                confirmed: tDash("confirmed"),
-                pending: tDash("pending"),
-                cancelled: tDash("cancelled"),
-                newStudents: tDash("newStudents"),
-              }}
-            />
-            <CountCard
-              title={tDash("thisMonth.title")}
-              lead={tDash("thisMonth.lead")}
-              counts={state.dashboard.thisMonth}
-              labels={{
-                registrations: tDash("registrations"),
-                confirmed: tDash("confirmed"),
-                pending: tDash("pending"),
-                cancelled: tDash("cancelled"),
-                newStudents: tDash("newStudents"),
-              }}
-            />
-          </div>
-
-          <div className="grid gap-6 xl:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-lg font-bold">{tDash("latest.title")}</h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{tDash("latest.lead")}</p>
-                </div>
-                <Button asChild variant="outline" size="sm" className="shrink-0">
-                  <NextLink href="/admin/registrations">
-                    {tDash("latest.viewAll")}
-                    <ArrowRightIcon aria-hidden="true" />
-                  </NextLink>
-                </Button>
-              </div>
-
-              {state.dashboard.latestRegistrations.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                  {tDash("latest.empty")}
-                </p>
-              ) : (
-                <ul className="flex flex-1 flex-col divide-y divide-border">
-                  {state.dashboard.latestRegistrations.map((r) => (
-                    <li
-                      key={r.reference}
-                      className="flex flex-1 flex-col justify-center gap-1 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <NextLink
-                            href={`/admin/registrations/${encodeURIComponent(r.reference)}`}
-                            className="font-mono text-xs font-semibold underline underline-offset-2 hover:text-brand-deep"
-                          >
-                            {r.reference}
-                          </NextLink>
-                          <RegistrationStatusBadge status={r.status} />
-                        </div>
-                        <span className="text-xs whitespace-nowrap text-muted-foreground">
-                          {formatEnrolled(r.enrolledAt)}
-                        </span>
-                      </div>
-                      <p className="text-sm font-semibold">{r.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        <span className="font-mono font-semibold">{r.courseCode}</span>{" "}
-                        {r.courseTitle}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-lg font-bold">{tDash("closing.title")}</h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">{tDash("closing.lead")}</p>
-                </div>
-                <Button asChild variant="outline" size="sm" className="shrink-0">
-                  <NextLink href="/admin/courses">
-                    {tDash("closing.viewAll")}
-                    <ArrowRightIcon aria-hidden="true" />
-                  </NextLink>
-                </Button>
-              </div>
-
-              {state.dashboard.closingSoon.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                  {tDash("closing.empty")}
-                </p>
-              ) : (
-                <ul className="flex flex-1 flex-col divide-y divide-border">
-                  {state.dashboard.closingSoon.map((c) => {
-                    const style = CATEGORY_STYLE[c.category];
-                    return (
-                      <li
-                        key={c.id}
-                        className="flex flex-1 flex-col justify-center gap-2.5 py-3.5 first:pt-0 last:pb-0"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={cn(
-                                  "inline-flex rounded-full px-2 py-0.5 text-[0.65rem] font-bold",
-                                  style.soft,
-                                  style.text,
-                                )}
-                              >
-                                {c.category}
-                              </span>
-                              <NextLink
-                                href={`/admin/courses/${encodeURIComponent(c.id)}`}
-                                className="font-mono text-xs font-semibold underline underline-offset-2 hover:text-brand-deep"
-                              >
-                                {c.code}
-                              </NextLink>
-                            </div>
-                            <p className="mt-1 text-sm font-semibold">{c.title}</p>
-                          </div>
-                          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-muted-foreground">
-                            {tDash("closing.closes", { date: formatCourseDate(c.deadline) })}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                          <div className="flex items-center gap-2.5">
-                            <FillRateBar fillRate={c.fillRate} />
-                            <span className="text-xs tabular-nums text-muted-foreground">
-                              {tDash("closing.seats", {
-                                confirmed: c.confirmedSeats,
-                                capacity: c.capacity,
-                              })}
-                            </span>
-                          </div>
-                          <span className="text-xs text-muted-foreground">
-                            {tDash("closing.starts", { date: formatCourseDate(c.startsAt) })}
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+          <Stats counts={state.dashboard.thisMonth} today={state.dashboard.today} />
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+            <LatestRegistrations dashboard={state.dashboard} />
+            <div className="flex flex-col gap-5">
+              <ClosingSoon dashboard={state.dashboard} />
+              <QuickActions />
             </div>
           </div>
         </>
@@ -263,59 +130,227 @@ export function DashboardScreen() {
   );
 }
 
-function CountCard({
-  title,
-  lead,
-  counts,
-  labels,
-}: {
-  title: string;
-  lead: string;
-  counts: AdminDashboardCounts;
-  labels: {
-    registrations: string;
-    confirmed: string;
-    pending: string;
-    cancelled: string;
-    newStudents: string;
-  };
-}) {
+function Stats({ counts, today }: { counts: AdminDashboardCounts; today: AdminDashboardCounts }) {
+  const tDash = useTranslations("Admin.dashboard");
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
-      <div>
-        <h2 className="text-lg font-bold">{title}</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{lead}</p>
+    <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+      <AdminStatCard
+        label={tDash("stats.thisMonth")}
+        value={counts.registrations}
+        hint={tDash("stats.thisMonthHint", { today: today.registrations })}
+      />
+      <AdminStatCard
+        label={tDash("stats.pending")}
+        value={counts.pending}
+        hint={tDash("stats.pendingHint")}
+        tone="warn"
+      />
+      <AdminStatCard
+        label={tDash("stats.confirmed")}
+        value={counts.confirmed}
+        hint={tDash("stats.confirmedHint")}
+        tone="success"
+      />
+      <AdminStatCard
+        label={tDash("stats.newStudents")}
+        value={counts.newStudents}
+        hint={tDash("stats.newStudentsHint")}
+      />
+    </div>
+  );
+}
+
+function LatestRegistrations({ dashboard }: { dashboard: AdminDashboard }) {
+  const tDash = useTranslations("Admin.dashboard");
+  const tReg = useTranslations("Admin.registrations");
+  return (
+    <div className={cn(ADMIN_PANEL, "min-w-0 p-5 md:p-6")}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
+          {tDash("latest.title")}
+        </h2>
+        <NextLink
+          href="/admin/registrations"
+          className="text-[12px] font-bold text-admin-brand hover:underline"
+        >
+          {tDash("latest.viewAll")}
+        </NextLink>
       </div>
-      <p className="mt-4 text-4xl font-extrabold tracking-tight tabular-nums">
-        {counts.registrations}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">{labels.registrations}</p>
-      <dl className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl bg-secondary/60 px-3 py-2.5">
-          <dt className="text-xs font-semibold text-muted-foreground">{labels.confirmed}</dt>
-          <dd className="mt-0.5 text-xl font-bold tabular-nums text-status-open">
-            {counts.confirmed}
-          </dd>
+      <p className="mt-1 text-[12px] text-admin-muted">{tDash("latest.lead")}</p>
+
+      {dashboard.latestRegistrations.length === 0 ? (
+        <p className="mt-6 rounded-xl border border-dashed border-admin-border px-4 py-10 text-center text-sm text-admin-muted">
+          {tDash("latest.empty")}
+        </p>
+      ) : (
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[540px] border-collapse text-left">
+            <caption className="sr-only">{tDash("latest.title")}</caption>
+            <thead className="border-b border-admin-border text-[10px] font-bold tracking-[0.09em] text-[#8d8a84] uppercase">
+              <tr>
+                <th scope="col" className="pb-2.5 pr-4 font-bold">
+                  {tDash("latest.columns.reference")}
+                </th>
+                <th scope="col" className="pb-2.5 pr-4 font-bold">
+                  {tDash("latest.columns.student")}
+                </th>
+                <th scope="col" className="pb-2.5 pr-4 font-bold">
+                  {tDash("latest.columns.course")}
+                </th>
+                <th scope="col" className="pb-2.5 pr-4 font-bold">
+                  {tDash("latest.columns.status")}
+                </th>
+                <th scope="col" className="pb-2.5 text-right font-bold">
+                  {tDash("latest.columns.actions")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {dashboard.latestRegistrations.map((r) => {
+                const style = CATEGORY_STYLE[r.category];
+                return (
+                  <tr
+                    key={r.reference}
+                    className="border-b border-[#f3f1ec] last:border-0 hover:bg-[#faf9f7]"
+                  >
+                    <td className="py-3.5 pr-4 align-top whitespace-nowrap">
+                      <NextLink
+                        href={`/admin/registrations/${encodeURIComponent(r.reference)}`}
+                        className="font-mono text-[12px] font-bold text-admin-ink hover:text-admin-brand"
+                      >
+                        {r.reference}
+                      </NextLink>
+                      <p className="mt-0.5 text-[11px] text-admin-muted">
+                        {formatEnrolled(r.enrolledAt)}
+                      </p>
+                    </td>
+                    <td className="py-3.5 pr-4 align-top">
+                      <p className="text-[13px] font-bold text-admin-ink">{r.name}</p>
+                      <p className="mt-0.5 font-mono text-[11px] text-admin-muted">
+                        {r.studentId}
+                      </p>
+                    </td>
+                    <td className="py-3.5 pr-4 align-top">
+                      <p className={cn("font-mono text-[12px] font-bold", style.text)}>
+                        {r.courseCode}
+                      </p>
+                      <p className="mt-0.5 max-w-48 truncate text-[12px] text-admin-muted">
+                        {r.courseTitle}
+                      </p>
+                    </td>
+                    <td className="py-3.5 pr-4 align-top">
+                      <RegistrationStatusBadge status={r.status} />
+                    </td>
+                    <td className="py-3.5 text-right align-top">
+                      <NextLink
+                        href={`/admin/registrations/${encodeURIComponent(r.reference)}`}
+                        className="text-[12px] font-bold text-admin-brand hover:underline"
+                        aria-label={`${tDash("latest.review")} ${r.reference}`}
+                      >
+                        {tDash("latest.review")}
+                      </NextLink>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-        <div className="rounded-xl bg-secondary/60 px-3 py-2.5">
-          <dt className="text-xs font-semibold text-muted-foreground">{labels.pending}</dt>
-          <dd className="mt-0.5 text-xl font-bold tabular-nums text-amber-700">
-            {counts.pending}
-          </dd>
-        </div>
-        <div className="rounded-xl bg-secondary/60 px-3 py-2.5">
-          <dt className="text-xs font-semibold text-muted-foreground">{labels.cancelled}</dt>
-          <dd className="mt-0.5 text-xl font-bold tabular-nums text-muted-foreground">
-            {counts.cancelled}
-          </dd>
-        </div>
-        <div className="rounded-xl bg-secondary/60 px-3 py-2.5">
-          <dt className="text-xs font-semibold text-muted-foreground">{labels.newStudents}</dt>
-          <dd className="mt-0.5 text-xl font-bold tabular-nums text-brand-deep">
-            {counts.newStudents}
-          </dd>
-        </div>
-      </dl>
+      )}
+      <p className="sr-only">{tReg("caption")}</p>
+    </div>
+  );
+}
+
+function ClosingSoon({ dashboard }: { dashboard: AdminDashboard }) {
+  const tDash = useTranslations("Admin.dashboard");
+  return (
+    <div className={cn(ADMIN_PANEL, "min-w-0 p-5")}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
+          {tDash("closing.title")}
+        </h2>
+        <NextLink
+          href="/admin/courses"
+          className="text-[12px] font-bold text-admin-brand hover:underline"
+        >
+          {tDash("closing.viewAll")}
+        </NextLink>
+      </div>
+
+      {dashboard.closingSoon.length === 0 ? (
+        <p className="mt-5 rounded-xl border border-dashed border-admin-border px-3 py-8 text-center text-[12px] text-admin-muted">
+          {tDash("closing.empty")}
+        </p>
+      ) : (
+        <ul className="mt-4 flex flex-col gap-4">
+          {dashboard.closingSoon.map((c) => {
+            const style = CATEGORY_STYLE[c.category];
+            const width = Math.min(100, Math.max(0, c.fillRate));
+            return (
+              <li key={c.id} className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <NextLink
+                    href={`/admin/courses/${encodeURIComponent(c.id)}`}
+                    className={cn("font-mono text-[12px] font-bold hover:underline", style.text)}
+                  >
+                    {c.code}
+                  </NextLink>
+                  <span className="text-[11px] whitespace-nowrap text-admin-muted">
+                    {formatShortDate(c.startsAt)}
+                  </span>
+                </div>
+                <p className="text-[13px] leading-snug font-bold text-admin-ink">{c.title}</p>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#efede8]">
+                  <div
+                    className={cn("h-full rounded-full", style.cover)}
+                    style={{ width: `${width}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-admin-muted">
+                  <span>
+                    {tDash("closing.seats", {
+                      confirmed: c.confirmedSeats,
+                      capacity: c.capacity,
+                    })}
+                  </span>
+                  <span className="whitespace-nowrap">
+                    {tDash("closing.closes", { date: formatCourseDate(c.deadline) })}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function QuickActions() {
+  const tDash = useTranslations("Admin.dashboard");
+  const actions = [
+    { href: "/admin/courses/new", label: tDash("quickActions.addCourse") },
+    { href: "/admin/trainers/new", label: tDash("quickActions.addTrainer") },
+    { href: "/admin/events/new", label: tDash("quickActions.addEvent") },
+    { href: "/admin/reports", label: tDash("quickActions.report") },
+  ];
+  return (
+    <div className={cn(ADMIN_PANEL, "p-5")}>
+      <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
+        {tDash("quickActions.title")}
+      </h2>
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
+        {actions.map((action) => (
+          <NextLink
+            key={action.href}
+            href={action.href}
+            className="flex min-h-16 items-center rounded-xl bg-admin-soft px-3.5 py-3 text-[12px] leading-snug font-semibold text-admin-ink transition-colors hover:bg-[#eeebe6] focus-visible:ring-3 focus-visible:ring-admin-ink/20 focus-visible:outline-none"
+          >
+            {action.label}
+          </NextLink>
+        ))}
+      </div>
     </div>
   );
 }
