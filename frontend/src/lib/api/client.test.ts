@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { isProtectedPath, loginUrl } from "@/lib/auth/routes";
 
-import { ApiError, apiFetch } from "./client";
+import { ApiError, apiFetch, getFeaturedCourses } from "./client";
 
 const json = (status: number, body: unknown = null) =>
   new Response(JSON.stringify(body), { status });
@@ -49,6 +49,25 @@ describe("apiFetch session refresh", () => {
     const calls = mockFetch({ "/api/auth/login": [401] });
     await expect(apiFetch("/auth/login")).rejects.toBeInstanceOf(ApiError);
     expect(calls).toEqual(["/api/auth/login"]);
+  });
+});
+
+describe("typed client", () => {
+  it("loads the featured course from GET /api/courses?featured=true", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        calls.push(url);
+        return json(200, { courses: [{ code: "AI2602-101", title: "Double Your Productivity With AI" }] });
+      }),
+    );
+    const { courses } = await getFeaturedCourses();
+    expect(calls).toEqual(["/api/courses?featured=true"]);
+    expect(courses[0]).toEqual({
+      code: "AI2602-101",
+      title: "Double Your Productivity With AI",
+    });
   });
 });
 

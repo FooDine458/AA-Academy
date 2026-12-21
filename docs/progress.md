@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:50 | T0.8 Mocks and typed client | done (frontend; waits on backend/openapi.json to generate schema)
+
+- Branch: feat/T0.8-typed-client (from feat/T1.3-base-components)
+- Done: added `openapi-typescript` devDependency (approved by user; reason: generate `src/lib/api/schema.d.ts` from `backend/openapi.json`) and `pnpm api:types` script in `frontend/package.json`. MSW handlers cover the mocked endpoints (auth, account, enrollment, admin screens, public Home content). Thin typed `apiFetch` client wraps `/api` calls with cookies, one shared refresh on 401, and protected-path redirect; Home's featured course (`GET /api/courses?featured=true`) renders typed data from the MSW mock. Added a client test covering `getFeaturedCourses()` hitting `/api/courses?featured=true` and returning typed courses.
+- Not done: `src/lib/api/schema.d.ts` is not generated yet because `backend/openapi.json` only arrives with T0.4; running `pnpm api:types` will fail until then. The client keeps its hand-written types until the spec exists. Verified `pnpm exec openapi-typescript` works against a temporary OpenAPI 3.1 file (generated `paths` output correctly).
+- Next step: backend scaffolds NestJS and writes `backend/openapi.json`; run `cd frontend && pnpm api:types` and switch client types to `schema.d.ts` where useful.
+- Files touched: frontend/package.json, frontend/pnpm-lock.yaml, frontend/src/lib/api/client.test.ts, PLAN.md.
+- Checks: lint ✓, typecheck ✓, tests ✓ (152).
+- Blockers / questions: none; dependency approved.
+- Requests for backend: publish `backend/openapi.json` from Swagger (`GET /api/docs-json` or script) so `pnpm api:types` can run.
+
 ## 2026-12-21 09:40 | T1.3 Base components | done (frontend, not pushed)
 
 - Branch: feat/T1.3-base-components (from feat/T0.9-ci)
