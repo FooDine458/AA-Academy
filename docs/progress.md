@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:10 | T0.7 Dev proxy | done (frontend, not pushed)
+
+- Branch: feat/T0.7-dev-proxy (from feat/T2.4b-home-live-sections)
+- Done: `frontend/next.config.ts` rewrites `/api/:path*` to `${API_PROXY_TARGET}/api/:path*` (default `http://localhost:3001`, trailing slash trimmed), so browser calls stay same-origin and auth cookies work in development. MSW still intercepts mocked endpoints in the browser before the proxy; unmocked calls reach the backend.
+- Not done: Caddy production route for `/api/*` (T5.14).
+- Next step: backend runs on port 3001 and frontend calls `/api/health` through the proxy.
+- Files touched: frontend/next.config.ts, PLAN.md.
+- Checks: lint not run (config only); `curl http://localhost:3000/api/health` against a temporary server on port 3001 returned `200 {"ok":true,"path":"/api/health"}` through the running Next dev server.
+- Blockers / questions: none.
+
 ## 2026-12-21 09:05 | T2.4b Home live sections | done (frontend, mocks, not pushed)
 
 - Branch: feat/T2.4b-home-live-sections (from feat/T5.11-admin-dashboard)
