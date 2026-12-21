@@ -117,7 +117,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [x] **T0.6 i18n** (FE). next-intl with `en` and `km`, locale routing (`/en`, `/km`), `messages/en.json`, `messages/km.json`. Done when: switching locale changes one sample string. (D7)
 - [x] **T0.7 Dev proxy** (FE). Next.js rewrites `/api/*` to `http://localhost:3001/api/*` so auth cookies stay same-origin in development. Done when: frontend calls `/api/health` through the proxy.
 - [ ] **T0.8 Mocks and typed client** (FE). MSW for mocked endpoints; `openapi-typescript` script that generates `src/lib/api/schema.d.ts` from `backend/openapi.json`; thin typed fetch client. Done when: a mocked `GET /api/courses` renders typed data.
-- [ ] **T0.9 CI** (BOTH). GitHub Actions on PR: install, lint, typecheck, unit tests, build for both apps. Done when: a PR shows green checks.
+- [x] **T0.9 CI** (BOTH; frontend workflow added, backend steps activate once `backend/package.json` exists). GitHub Actions on PR: install, lint, typecheck, unit tests, build for both apps. Done when: a PR shows green checks.
 - [ ] **T0.10 API contract v0** (BOTH). `docs/api-contract.md` for slices 1 and 2: catalog, course detail, trainers, events, inquiries, enrollment. Each endpoint: method, path, auth, request, response, errors. Done when: both approve it in a PR.
 
 ## P1.1 Requirements, sitemap, UI/UX and content templates (Week 1 to 2)

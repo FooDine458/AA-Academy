@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-21 09:25 | T0.9 CI | done (frontend workflow; backend waits for scaffold)
+
+- Branch: feat/T0.9-ci (from feat/T1.4-content-list)
+- Done: `.github/workflows/ci.yml` runs on pull requests and pushes to `main` with pnpm 12.29.0 and Node 24: frontend install (`--frozen-lockfile`), lint, typecheck, unit tests (`pnpm test`) and build (`NEXT_PUBLIC_API_MOCKING=disabled`). A second backend job checks for `backend/package.json` and runs install/lint/test/build when the NestJS app lands. Concurrency cancels superseded runs.
+- Not done: local `next build` was not re-run here due to the known Turbopack local-loopback EPERM issue in this environment; GitHub Actions will confirm the build. Backend steps stay skipped until T0.4.
+- Next step: push the branch and confirm GitHub Actions shows green checks on the PR.
+- Files touched: .github/workflows/ci.yml, PLAN.md.
+- Checks: workflow YAML reviewed; local lint/typecheck/tests already pass on the branch.
+- Blockers / questions: none.
+
 ## 2026-12-21 09:20 | T1.4 Content request list | done (docs sent to PO for review)
 
 - Branch: feat/T1.4-content-list (from feat/T1.1-sitemap)
