@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLinkIcon, LogOutIcon, MenuIcon, ShieldAlertIcon, XIcon } from "lucide-react";
+import Image from "next/image";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -65,14 +66,18 @@ function SidebarContent({
           <NextLink
             href="/admin"
             onClick={onNavigate}
-            className="inline-flex flex-col leading-none text-white outline-none focus-visible:ring-3 focus-visible:ring-white/50"
+            aria-label={`${siteConfig.brand.wordmark} ${siteConfig.brand.sub}`}
+            className="inline-flex items-center rounded-md outline-none focus-visible:ring-3 focus-visible:ring-white/50"
           >
-            <span className="text-lg font-extrabold tracking-[-0.02em]">
-              {siteConfig.brand.wordmark}
-            </span>
-            <span className="mt-0.5 text-[0.55rem] font-bold tracking-[0.2em]">
-              {siteConfig.brand.sub}
-            </span>
+            <Image
+              src="/academylogo.png"
+              alt=""
+              width={7087}
+              height={1302}
+              priority
+              sizes="174px"
+              className="h-8 w-auto"
+            />
           </NextLink>
           <span className="mt-3 flex w-fit rounded-full bg-brand px-2.5 py-0.5 text-[0.65rem] font-bold tracking-[0.14em] text-white uppercase">
             {t("brand")}
