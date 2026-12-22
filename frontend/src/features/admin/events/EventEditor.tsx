@@ -1,7 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangleIcon, ArrowLeftIcon, CheckCircle2Icon, Trash2Icon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  ArrowLeftIcon,
+  CheckCircle2Icon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -87,8 +93,10 @@ function FailureAlert({ failure }: { failure: Failure }) {
 export function EventEditor({ id, saved }: { id?: string; saved?: string }) {
   const tEvents = useTranslations("Admin.events");
   const tEditor = useTranslations("Admin.events.editor");
+  const tNav = useTranslations("Admin.nav");
   const router = useRouter();
   const [state, setState] = useState<LoadState | null>(id ? { status: "loading" } : null);
+  const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<"created" | "updated" | null>(
     saved === "created" ? "created" : null,
   );
@@ -109,7 +117,7 @@ export function EventEditor({ id, saved }: { id?: string; saved?: string }) {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   const event = state?.status === "ready" ? state.event : undefined;
 
@@ -125,8 +133,8 @@ export function EventEditor({ id, saved }: { id?: string; saved?: string }) {
         </NextLink>
         <div className="mt-3">
           <AdminPageHeader
-            title={event ? event.title : tEditor("newTitle")}
-            subtitle={event ? tEditor("editLead") : tEditor("newLead")}
+            title={event?.title ?? (id ? tNav("events") : tEditor("newTitle"))}
+            subtitle={event ? tEditor("editLead") : id ? undefined : tEditor("newLead")}
           />
         </div>
       </div>
@@ -164,9 +172,23 @@ export function EventEditor({ id, saved }: { id?: string; saved?: string }) {
               </p>
             </div>
           </div>
-          <Button asChild variant="outline" className="mt-5">
-            <NextLink href="/admin/events">{tEditor("back")}</NextLink>
-          </Button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {state.status === "error" && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setState({ status: "loading" });
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                {tEvents("retry")}
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <NextLink href="/admin/events">{tEditor("back")}</NextLink>
+            </Button>
+          </div>
         </div>
       ) : (
         <EventForm

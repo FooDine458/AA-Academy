@@ -23,16 +23,17 @@ export class ApiError extends Error {
 }
 
 // Auth flow calls never trigger a refresh: their 401s are answers, not expired sessions.
-const NO_REFRESH = /^\/auth\/(?!me$)/;
+// Logout does refresh, or an expired access token would leave the user signed in.
+const NO_REFRESH = /^\/auth\/(?!(?:me|logout)$)/;
 let refreshing: Promise<boolean> | null = null;
 
-/** One refresh at a time: parallel 401s share it. */
+/** One refresh at a time: parallel 401s share it. Only a 401 means signed out; an outage throws. */
 function refreshSession() {
   refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
-    .then(
-      (r) => r.ok,
-      () => false,
-    )
+    .then((r) => {
+      if (!r.ok && r.status !== 401) throw new ApiError(r.status, null);
+      return r.ok;
+    })
     .finally(() => (refreshing = null));
   return refreshing;
 }
@@ -69,7 +70,15 @@ export function submitInquiry(input: InquiryInput & { locale: string }) {
 // Public content for the public site and Home sections (T2.4b draft). No auth.
 export type PublicEvent = Pick<
   AdminEvent,
-  "slug" | "title" | "category" | "type" | "startsAt" | "endsAt" | "venue" | "summary" | "description"
+  | "slug"
+  | "title"
+  | "category"
+  | "type"
+  | "startsAt"
+  | "endsAt"
+  | "venue"
+  | "summary"
+  | "description"
 >;
 export type PublicTrainer = Pick<
   AdminTrainer,
@@ -78,7 +87,8 @@ export type PublicTrainer = Pick<
 export type FeaturedCourse = { code: string; title: string };
 export const getPublicEvents = () => apiFetch<{ events: PublicEvent[] }>("/events");
 export const getPublicTrainers = () => apiFetch<{ trainers: PublicTrainer[] }>("/trainers");
-export const getFeaturedCourses = () => apiFetch<{ courses: FeaturedCourse[] }>("/courses?featured=true");
+export const getFeaturedCourses = () =>
+  apiFetch<{ courses: FeaturedCourse[] }>("/courses?featured=true");
 
 // Auth (T4.3). Proposed in docs/progress.md until T4.1 adds them to the contract.
 // Tokens arrive as httpOnly cookies; nothing here reads or stores them.

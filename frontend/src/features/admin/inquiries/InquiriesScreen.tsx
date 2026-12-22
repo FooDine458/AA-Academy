@@ -11,7 +11,7 @@ import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/admin/button";
 import { StatusBadge as BaseStatusBadge } from "@/components/ui/status-badge";
 import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
-import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
+import { setQuery } from "@/components/admin/query";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getAdminInquiries, type AdminInquiry } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -108,7 +108,9 @@ export function InquiriesScreen() {
               type="button"
               className="cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
             >
-              <span className="block font-semibold text-admin-ink">{row.original.name}</span>
+              <span className="block font-semibold text-admin-ink transition-colors group-hover/row:text-admin-brand">
+                {row.original.name}
+              </span>
               <span className="mt-0.5 block text-[12px] whitespace-nowrap text-admin-muted">
                 {row.original.email}
               </span>
@@ -168,21 +170,21 @@ export function InquiriesScreen() {
         actions={controls}
       />
 
-      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <AdminStatCard
           label={tInq("stats.total")}
-          value={state.status === "loading" ? "—" : stats.total}
+          value={state.status !== "ready" ? "—" : stats.total}
           hint={tInq("stats.totalHint")}
         />
         <AdminStatCard
           label={tInq("stats.open")}
-          value={state.status === "loading" ? "—" : stats.open}
+          value={state.status !== "ready" ? "—" : stats.open}
           hint={tInq("stats.openHint")}
           tone="success"
         />
         <AdminStatCard
           label={tInq("stats.closed")}
-          value={state.status === "loading" ? "—" : stats.closed}
+          value={state.status !== "ready" ? "—" : stats.closed}
           hint={tInq("stats.closedHint")}
           tone="muted"
         />
@@ -260,7 +262,7 @@ export function InquiriesScreen() {
                 size="sm"
                 disabled={!hasFilters}
                 onClick={() => setQuery({ status: "", topic: "" })}
-                className={cn("h-9 rounded-[10px]", ADMIN_BTN_OUTLINE)}
+                className={cn("h-9", ADMIN_BTN_OUTLINE)}
               >
                 <XIcon aria-hidden="true" />
                 {tInq("filters.clear")}
@@ -276,8 +278,6 @@ export function InquiriesScreen() {
           emptyMessage={hasFilters ? tInq("emptyFiltered") : tInq("empty")}
           exportFilename="inquiries.csv"
           getRowId={(i) => i.id}
-          initialSearch={searchParams.get("q") ?? ""}
-          onSearchChange={(q) => setQuery({ q })}
         />
       )}
     </section>

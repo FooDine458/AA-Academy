@@ -62,6 +62,7 @@ import type {
 import type { StoredAdminCourse } from "./admin-courses";
 import type { StoredAdminEvent } from "./admin-events";
 import type { StoredAdminTrainer } from "./admin-trainers";
+import { seedAdminRegistrations } from "./admin-registrations";
 import { publicStaffUser, type MockStaffAccount } from "./staff";
 
 // 400 with the first error per field, the shape the forms map onto fields.
@@ -215,6 +216,36 @@ const mockEnrollments: StudentEnrollment[] = [
 
 const unauthorized = () => HttpResponse.json({ code: "unauthorized" }, { status: 401 });
 
+/** /api/me/* is for students: 401 signed out, 403 for staff. */
+async function studentOnly(cookies: Partial<Record<string, string>>) {
+  if (!hasSession(cookies)) return unauthorized();
+  return (await mockUser(sessionEmail(cookies))).role === "student" ? null : forbidden();
+}
+
+/** Enrollments made through the form in this dev session (the fixed list above covers the seed). */
+async function newEnrollments(email: string): Promise<StudentEnrollment[]> {
+  const seeded = new Set(seedAdminRegistrations.map((r) => r.reference));
+  return (await readRegistrations()).flatMap((r) => {
+    const course = courses.find((c) => c.code === r.courseCode);
+    if (seeded.has(r.reference) || r.email !== email || !course) return [];
+    const { mode, startsAt, endsAt, venue, fee } = course;
+    const { reference, courseCode, courseTitle, category, status, enrolledAt } = r;
+    return {
+      reference,
+      courseCode,
+      courseTitle,
+      category,
+      status,
+      enrolledAt,
+      mode,
+      startsAt,
+      endsAt,
+      venue,
+      fee,
+    };
+  });
+}
+
 /*
  * Auth mocks (T4.3). Login: password "password123" works for any email, except
  * unverified@example.com (403 email_not_verified) and locked@example.com (429).
@@ -236,14 +267,16 @@ const authHandlers = [
     HttpResponse.json(null, { headers: sessionCookies("", { access: 0, refresh: 0 }) }),
   ),
   http.get("/api/me/profile", async ({ cookies }) => {
-    if (!hasSession(cookies)) return unauthorized();
+    const denied = await studentOnly(cookies);
+    if (denied) return denied;
     const email = sessionEmail(cookies);
     await delay(250);
     if (email === "profilefail@example.com") return ok(500);
     return HttpResponse.json({ profile: currentProfile(email) });
   }),
   http.patch("/api/me/profile", async ({ request, cookies }) => {
-    if (!hasSession(cookies)) return unauthorized();
+    const denied = await studentOnly(cookies);
+    if (denied) return denied;
     const body = (await request
       .clone()
       .json()
@@ -266,18 +299,22 @@ const authHandlers = [
     return HttpResponse.json({ profile: updated });
   }),
   http.get("/api/me/enrollments", async ({ cookies }) => {
-    if (!hasSession(cookies)) return unauthorized();
+    const denied = await studentOnly(cookies);
+    if (denied) return denied;
     await delay(300);
     const email = sessionEmail(cookies);
     if (email === "profilefail@example.com") return ok(500);
     if (email === "empty@example.com") return HttpResponse.json({ enrollments: [] });
-    return HttpResponse.json({ enrollments: mockEnrollments });
+    return HttpResponse.json({
+      enrollments: [...(await newEnrollments(email)), ...mockEnrollments],
+    });
   }),
   // T4.9: 6-digit email OTP (D6). Any email gets a code; "000000" is wrong, "111111" expired,
   // "999999" too many tries; "123456" links 2 guest enrollments (0 for empty@example.com).
   // rate@example.com gets 429 too_many_requests and linkfail@example.com a 500.
   http.post("/api/me/link-enrollments/request", async ({ cookies }) => {
-    if (!hasSession(cookies)) return unauthorized();
+    const denied = await studentOnly(cookies);
+    if (denied) return denied;
     await delay(600);
     const email = sessionEmail(cookies);
     if (email === "linkfail@example.com") return ok(500);
@@ -286,7 +323,8 @@ const authHandlers = [
     return HttpResponse.json({ sentTo: email, expiresInSeconds: 600 });
   }),
   http.post("/api/me/link-enrollments/confirm", async ({ request, cookies }) => {
-    if (!hasSession(cookies)) return unauthorized();
+    const denied = await studentOnly(cookies);
+    if (denied) return denied;
     const body = (await request
       .clone()
       .json()
@@ -764,6 +802,15 @@ async function readRegistrations(): Promise<AdminRegistration[]> {
   return ((await response.json()) as { registrations: AdminRegistration[] }).registrations;
 }
 
+async function writeRegistrations(registrations: AdminRegistration[]) {
+  const response = await fetch(REGISTRATION_STORE, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ registrations }),
+  });
+  if (!response.ok) throw new Error("mock registration store unavailable");
+}
+
 const adminRegistrationsHandlers = [
   http.get("/api/admin/registrations", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
@@ -801,12 +848,7 @@ const adminRegistrationsHandlers = [
     }
     registration.status = body.status;
     registration.updatedAt = new Date().toISOString();
-    const response = await fetch(REGISTRATION_STORE, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ registrations: all }),
-    });
-    if (!response.ok) throw new Error("mock registration store unavailable");
+    await writeRegistrations(all);
     return HttpResponse.json({ registration });
   }),
 ];
@@ -1117,10 +1159,9 @@ const publicContentHandlers = [
       .toSorted((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
     const featured = params.get("featured") === "true";
     const selected = featured
-      ? [
-          published.find((course) => course.code === "AI2602-101") ??
-            published[0],
-        ].filter((course) => course !== undefined)
+      ? [published.find((course) => course.code === "AI2602-101") ?? published[0]].filter(
+          (course) => course !== undefined,
+        )
       : published;
     return HttpResponse.json({
       courses: selected.map(({ code, title }) => ({ code, title })),
@@ -1163,7 +1204,7 @@ export const handlers = [
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.
-  http.post("/api/enrollments", async ({ request }) => {
+  http.post("/api/enrollments", async ({ request, cookies }) => {
     const body = (await request
       .clone()
       .json()
@@ -1171,6 +1212,10 @@ export const handlers = [
     const bad = await invalid(enrollmentSchema, request);
     if (bad) return bad;
     if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    if (hasSession(cookies)) {
+      const denied = await studentOnly(cookies);
+      if (denied) return denied;
+    }
     await delay(700);
     if (body.email.endsWith("@fail.example.com")) return ok(500);
     if (body.email === "duplicate@example.com")
@@ -1181,10 +1226,27 @@ export const handlers = [
     if (!course) return HttpResponse.json({ code: "course_not_found" }, { status: 404 });
     if (course.status === "closed")
       return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
-    return HttpResponse.json(
-      { reference: "ENR-2026-000015", studentId: "STU-2026-00003" },
-      { status: 201 },
-    );
+    const input = enrollmentSchema.parse(body);
+    const all = await readRegistrations();
+    const next = (ids: string[]) => Math.max(...ids.map((id) => Number(id.split("-")[2]))) + 1;
+    const now = new Date().toISOString();
+    const registration: AdminRegistration = {
+      ...input,
+      reference: `ENR-2026-${String(next(all.map((r) => r.reference))).padStart(6, "0")}`,
+      studentId: hasSession(cookies)
+        ? studentUser(input.email).id
+        : (all.find((r) => r.email === input.email)?.studentId ??
+          `STU-2026-${String(next(all.map((r) => r.studentId))).padStart(5, "0")}`),
+      status: "pending",
+      enrolledAt: now,
+      updatedAt: now,
+      courseTitle: course.title,
+      category: course.category,
+      startsAt: course.startsAt,
+    };
+    await writeRegistrations([registration, ...all]);
+    const { reference, studentId } = registration;
+    return HttpResponse.json({ reference, studentId }, { status: 201 });
   }),
   http.post("/api/inquiries", async ({ request }) => {
     const body = (await request

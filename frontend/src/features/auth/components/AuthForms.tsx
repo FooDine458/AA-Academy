@@ -111,6 +111,12 @@ function GenericError() {
   return <Alert title={t("genericTitle")}>{t("genericText")}</Alert>;
 }
 
+/** Register and "email me a link" forms: rate limited, or anything else. */
+function SendError({ status }: { status: number }) {
+  const t = useTranslations("Auth.errors");
+  return status === 429 ? <Alert>{t("tooManyAttempts")}</Alert> : <GenericError />;
+}
+
 export function LoginForm() {
   const t = useTranslations("Auth");
   const locale = useLocale();
@@ -209,7 +215,7 @@ export function LoginForm() {
 export function RegisterForm() {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<number | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -219,13 +225,13 @@ export function RegisterForm() {
   const fe = useFieldError(formState.errors);
 
   async function onSubmit({ name, email, password, linkGuestEnrollments }: RegisterInput) {
-    setFailed(false);
+    setFailure(null);
     try {
       // The API answers the same for new and existing emails (no account enumeration).
       await registerAccount({ name, email, password, linkGuestEnrollments, locale });
       setSentTo(email);
     } catch (e) {
-      if (!applyFieldErrors(e, setError)) setFailed(true);
+      if (!applyFieldErrors(e, setError)) setFailure(errorStatus(e));
     }
   }
 
@@ -246,7 +252,7 @@ export function RegisterForm() {
         noValidate
         className={`mt-6 ${FORM_BODY}`}
       >
-        {failed && <GenericError />}
+        {failure !== null && <SendError status={failure} />}
         <Field
           id="name"
           label={t("fields.name")}
@@ -317,7 +323,7 @@ function EmailLinkForm({
 }) {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<number | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState } = useForm<EmailInput>({
     resolver: zodResolver(emailSchema),
@@ -327,12 +333,12 @@ function EmailLinkForm({
   const fe = useFieldError(formState.errors);
 
   async function onSubmit({ email }: EmailInput) {
-    setFailed(false);
+    setFailure(null);
     try {
       await send(email, locale);
       setSentTo(email);
     } catch (e) {
-      if (!applyFieldErrors(e, setError)) setFailed(true);
+      if (!applyFieldErrors(e, setError)) setFailure(errorStatus(e));
     }
   }
 
@@ -351,7 +357,7 @@ function EmailLinkForm({
     <>
       <AuthHeading title={title} lead={lead} />
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className={FORM}>
-        {failed && <GenericError />}
+        {failure !== null && <SendError status={failure} />}
         <Field
           id="email"
           label={t("fields.email")}

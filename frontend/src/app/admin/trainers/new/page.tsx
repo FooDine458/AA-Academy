@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { FreshVisit } from "@/components/admin/FreshVisit";
 import { TrainerEditor } from "@/features/admin/trainers/TrainerEditor";
 
 // Client-side session guard: pages render in the browser, so skip instant-navigation validation.
@@ -12,5 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return <TrainerEditor />;
+  return (
+    <FreshVisit>
+      <TrainerEditor />
+    </FreshVisit>
+  );
 }

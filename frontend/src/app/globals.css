@@ -130,7 +130,7 @@
   --card-foreground: #252422;
   --popover: #ffffff;
   --popover-foreground: #252422;
-  --primary: #e93d36;
+  --primary: #d13a35; /* --brand is 4.05:1 under white text; this step is 4.81:1 (AA) */
   --primary-foreground: #ffffff;
   --secondary: #f5f4ef;
   --secondary-foreground: #252422;

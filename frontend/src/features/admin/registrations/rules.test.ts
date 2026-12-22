@@ -5,6 +5,7 @@ import {
   canSetRegistrationStatus,
   matchesRegistrationFilters,
   parseRegistrationFilters,
+  registrationStats,
 } from "./rules";
 
 const registration = {
@@ -48,5 +49,31 @@ describe("canSetRegistrationStatus", () => {
     expect(canSetRegistrationStatus("cancelled", "confirmed")).toBe(true);
     expect(canSetRegistrationStatus("confirmed", "confirmed")).toBe(false);
     expect(canSetRegistrationStatus("confirmed", "pending")).toBe(false);
+  });
+});
+
+describe("registrationStats", () => {
+  it("counts the last seven days, each status and the courses with confirmed seats", () => {
+    const row = (
+      status: "pending" | "confirmed" | "cancelled",
+      enrolledAt: string,
+      courseCode = "A",
+    ) => ({
+      status,
+      enrolledAt,
+      courseCode,
+    });
+    expect(
+      registrationStats(
+        [
+          row("pending", "2026-12-20T00:00:00Z"),
+          row("confirmed", "2026-12-16T00:00:00Z"),
+          row("confirmed", "2026-12-14T00:00:00Z"),
+          row("confirmed", "2026-12-01T00:00:00Z", "B"),
+          row("cancelled", "2026-12-01T00:00:00Z", "C"),
+        ],
+        Date.parse("2026-12-22T00:00:00Z"),
+      ),
+    ).toEqual({ newThisWeek: 2, pending: 1, confirmed: 3, cancelled: 1, seatCourses: 2 });
   });
 });

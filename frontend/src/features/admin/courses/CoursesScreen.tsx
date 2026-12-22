@@ -12,7 +12,7 @@ import { Button } from "@/components/admin/button";
 import { StatusBadge as BaseStatusBadge } from "@/components/ui/status-badge";
 import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
-import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
+import { setQuery } from "@/components/admin/query";
 import {
   getAdminCourses,
   getAdminReports,
@@ -61,6 +61,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
   const [seats, setSeats] = useState<Record<string, number> | null>(null);
   const searchParams = useSearchParams();
   const view = searchParams.get("view") === "batches" ? "batches" : "courses";
+  const searchText = (searchParams.get("q") ?? "").trim().toLowerCase();
   const status = searchParams.get("status") as AdminCourseStatus;
   const filter: CourseFilter = COURSE_STATUSES.includes(status) ? status : "all";
 
@@ -123,6 +124,10 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
             header: tCourses("columns.course"),
             cell: ({ row }) => {
               const style = CATEGORY_STYLE[row.original.category];
+              // A row stands for all batches of a course, so a code search links to its batch.
+              const found = searchText
+                ? row.original.batches.filter((b) => b.code.toLowerCase().includes(searchText))
+                : [];
               return (
                 <div className="flex min-w-48 items-start gap-2.5">
                   <span
@@ -132,6 +137,22 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
                   <div className="min-w-0">
                     <p className="text-[13px] font-bold text-admin-ink">{row.original.title}</p>
                     <p className="mt-0.5 text-[11px] text-admin-muted">{row.original.category}</p>
+                    {found.length > 0 ? (
+                      <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-1">
+                        {found.map((b) => (
+                          <NextLink
+                            key={b.id}
+                            href={`/admin/courses/${encodeURIComponent(b.id)}`}
+                            className={cn(
+                              "font-mono text-[11px] font-bold hover:underline",
+                              style.text,
+                            )}
+                          >
+                            {b.code}
+                          </NextLink>
+                        ))}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               );
@@ -191,7 +212,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
           ),
         }),
       ]),
-    [tCourses],
+    [searchText, tCourses],
   );
 
   // Same offerings seen as dated runs: when, who teaches, and how full.

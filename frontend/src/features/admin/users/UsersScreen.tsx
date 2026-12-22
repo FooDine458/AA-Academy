@@ -3,7 +3,6 @@
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
-  PlusIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
   Trash2Icon,
@@ -163,10 +162,10 @@ export function UsersScreen() {
             </div>
           ),
         }),
-        columnHelper.accessor("role", {
+        columnHelper.accessor((user) => t(`roles.${user.role}`), {
+          id: "role",
           header: tUsers("columns.role"),
-          enableGlobalFilter: false,
-          cell: (info) => <RoleBadge role={info.getValue()} />,
+          cell: ({ row }) => <RoleBadge role={row.original.role} />,
         }),
         columnHelper.accessor("createdAt", {
           header: tUsers("columns.created"),
@@ -197,7 +196,7 @@ export function UsersScreen() {
                 variant="outline"
                 size="xs"
                 aria-label={tUsers("delete.label", { name: user.name })}
-                className="rounded-lg border-destructive/30 text-destructive shadow-none hover:bg-destructive/5"
+                className="border-destructive/30 text-destructive shadow-none hover:bg-destructive/5"
                 onClick={(event) => {
                   deleteTriggerRef.current = event.currentTarget;
                   setStatusMessage(null);
@@ -211,7 +210,7 @@ export function UsersScreen() {
           },
         }),
       ]),
-    [currentUserId, tUsers],
+    [currentUserId, t, tUsers],
   );
 
   const csvColumns = useMemo<CsvColumn<AdminUser>[]>(
@@ -243,7 +242,6 @@ export function UsersScreen() {
               disabled={state.status !== "ready"}
               className={ADMIN_BTN_PRIMARY}
             >
-              <PlusIcon aria-hidden="true" />
               {tUsers("add")}
             </Button>
           </>
@@ -262,20 +260,20 @@ export function UsersScreen() {
         </p>
       )}
 
-      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <AdminStatCard
           label={tUsers("stats.total")}
-          value={state.status === "loading" ? "—" : stats.total}
+          value={state.status !== "ready" ? "—" : stats.total}
           hint={tUsers("stats.totalHint")}
         />
         <AdminStatCard
           label={tUsers("stats.admins")}
-          value={state.status === "loading" ? "—" : stats.admins}
+          value={state.status !== "ready" ? "—" : stats.admins}
           hint={tUsers("stats.adminsHint")}
         />
         <AdminStatCard
           label={tUsers("stats.coordinators")}
-          value={state.status === "loading" ? "—" : stats.coordinators}
+          value={state.status !== "ready" ? "—" : stats.coordinators}
           hint={tUsers("stats.coordinatorsHint")}
         />
       </div>

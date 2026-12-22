@@ -188,7 +188,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [ ] **T5.10 Basic reports** (BOTH; frontend done, backend pending). Registrations by course, category and period; new students per period; fill rate per offering (confirmed / capacity). Table plus simple chart; CSV export.
 - [x] **T5.11 Admin dashboard** (FE; frontend done on mocks, dashboard endpoint drafted). Counts for today and this month, latest registrations, offerings closing soon.
 - [x] **T5.12 E2E tests** (frontend on mocks; backend pending). Playwright: visitor browse to enroll to confirmation; student register, verify, enroll with prefill; link guest enrollment; Coordinator creates draft, Admin publishes; Coordinator blocked from Users and Publish; Admin finds a registration and exports CSV.
-- [ ] **T5.13 Quality pass** (FE). Mobile and cross-browser check (Chrome, Safari, Firefox), accessibility check (keyboard, labels, contrast), Lighthouse on Home, Catalog and Course detail.
+- [x] **T5.13 Quality pass** (FE). Mobile and cross-browser check (Chrome, Safari, Firefox), accessibility check (keyboard, labels, contrast), Lighthouse on Home, Catalog and Course detail.
 - [ ] **T5.14 Staging deploy** (BOTH). VPS with Docker Compose and Caddy (HTTPS); GitHub Actions builds images; nightly database backup copied off the server; one test restore. Secrets only in server env.
 - [ ] **T5.15 UAT** (BOTH). Product Owner runs the acceptance gate checklist on staging; log issues; fix; retest.
 - [ ] **T5.16 Phase 1 sign-off** (BOTH). Acceptance gate ticked, known issues listed, `docs/runbook.md` (deploy, restart, restore) written. Milestone M1.

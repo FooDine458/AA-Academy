@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangleIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
+import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
 import Form from "next/form";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
@@ -95,16 +95,12 @@ export function DashboardScreen() {
         subtitle={todayFormatter.format()}
         actions={
           <Form action="/admin/registrations" role="search" className="relative max-sm:w-full">
-            <SearchIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-admin-muted"
-            />
             <input
               type="search"
               name="q"
               aria-label={tDash("search")}
               placeholder={tDash("search")}
-              className="h-11 w-full rounded-md border border-admin-control bg-white pr-4 pl-10 text-sm text-admin-ink outline-none placeholder:text-admin-muted focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 sm:w-80"
+              className="h-11 w-full rounded-md border border-admin-control bg-white px-4 text-sm text-admin-ink outline-none placeholder:text-admin-muted focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 sm:w-80"
             />
           </Form>
         }
@@ -133,7 +129,7 @@ export function DashboardScreen() {
         </div>
       ) : state.status === "loading" ? (
         <div role="status" aria-label={tDash("loading")} className="flex flex-col gap-5">
-          <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-28 animate-pulse rounded-xl bg-[#ebe8e3]" />
             ))}
@@ -148,10 +144,7 @@ export function DashboardScreen() {
           <Stats counts={state.dashboard.thisMonth} today={state.dashboard.today} />
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <LatestRegistrations dashboard={state.dashboard} />
-            <div className="flex min-w-0 flex-col gap-5">
-              <ClosingSoon dashboard={state.dashboard} />
-              <QuickActions />
-            </div>
+            <ClosingSoon dashboard={state.dashboard} />
           </div>
         </>
       )}
@@ -162,7 +155,7 @@ export function DashboardScreen() {
 function Stats({ counts, today }: { counts: AdminDashboardCounts; today: AdminDashboardCounts }) {
   const tDash = useTranslations("Admin.dashboard");
   return (
-    <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <AdminStatCard
         label={tDash("stats.thisMonth")}
         value={counts.registrations}
@@ -369,32 +362,6 @@ function ClosingSoon({ dashboard }: { dashboard: AdminDashboard }) {
           })}
         </ul>
       )}
-    </div>
-  );
-}
-
-function QuickActions() {
-  const tDash = useTranslations("Admin.dashboard.quickActions");
-  const actions = [
-    { href: "/admin/courses/new", label: tDash("addCourse") },
-    { href: "/admin/trainers/new", label: tDash("addTrainer") },
-    { href: "/admin/events/new", label: tDash("addEvent") },
-    { href: "/admin/reports", label: tDash("report") },
-  ];
-  return (
-    <div className={cn(ADMIN_PANEL, "px-6 py-5")}>
-      <h2 className="text-lg font-bold">{tDash("title")}</h2>
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        {actions.map((action) => (
-          <NextLink
-            key={action.href}
-            href={action.href}
-            className="flex items-center rounded-md bg-admin-soft p-3.5 text-[13px] font-semibold outline-none hover:bg-admin-line focus-visible:ring-3 focus-visible:ring-admin-ink/20"
-          >
-            {action.label}
-          </NextLink>
-        ))}
-      </div>
     </div>
   );
 }

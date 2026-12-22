@@ -1,39 +1,24 @@
 "use client";
 
-import { AlertTriangleIcon, ArrowLeftIcon, CheckCircle2Icon } from "lucide-react";
+import { AlertTriangleIcon, ArrowLeftIcon, CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/admin/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { AdminPageHeader } from "@/features/admin/components/AdminPage";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
-import {
-  ApiError,
-  getAdminRegistration,
-  setAdminRegistrationStatus,
-  type AdminRegistration,
-} from "@/lib/api/client";
+import { getAdminRegistration, type AdminRegistration } from "@/lib/api/client";
 
+import { RegistrationActions } from "./RegistrationActions";
 import { RegistrationStatusBadge } from "./RegistrationsScreen";
-import { canSetRegistrationStatus } from "./rules";
 
 type LoadState =
   | { status: "loading" }
   | { status: "notFound" }
   | { status: "error" }
   | { status: "ready"; registration: AdminRegistration };
-type Failure = "invalidStatus" | "courseFull" | "forbidden" | "generic";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -41,22 +26,13 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Phnom_Penh",
 });
 
-function failureOf(e: unknown): Failure {
-  const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : undefined;
-  if (code === "invalid_status") return "invalidStatus";
-  if (code === "course_full") return "courseFull";
-  return errorStatus(e) === 403 ? "forbidden" : "generic";
-}
-
 // T5.6: one registration with confirm and cancel (PATCH /api/admin/registrations/:reference).
 export function RegistrationDetail({ reference }: { reference: string }) {
   const tReg = useTranslations("Admin.registrations");
   const tDetail = useTranslations("Admin.registrations.detail");
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [changed, setChanged] = useState<"confirmed" | "cancelled" | null>(null);
-  const [cancelOpen, setCancelOpen] = useState(false);
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -73,25 +49,7 @@ export function RegistrationDetail({ reference }: { reference: string }) {
     return () => {
       active = false;
     };
-  }, [reference]);
-
-  async function change(next: "confirmed" | "cancelled") {
-    setFailure(null);
-    setChanged(null);
-    setSaving(true);
-    try {
-      const { registration } = await setAdminRegistrationStatus(reference, next);
-      setState({ status: "ready", registration });
-      setChanged(next);
-      setCancelOpen(false);
-      // The button that was used is gone now, so move focus to the result.
-      if (next === "confirmed") requestAnimationFrame(() => noticeRef.current?.focus());
-    } catch (e) {
-      if (errorStatus(e) !== 401) setFailure(failureOf(e));
-    } finally {
-      setSaving(false);
-    }
-  }
+  }, [reference, attempt]);
 
   const back = (
     <NextLink
@@ -133,6 +91,20 @@ export function RegistrationDetail({ reference }: { reference: string }) {
               </p>
             </div>
           </div>
+          {state.status === "error" && (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-5"
+              onClick={() => {
+                setState({ status: "loading" });
+                setAttempt((n) => n + 1);
+              }}
+            >
+              <RefreshCwIcon aria-hidden="true" />
+              {tReg("retry")}
+            </Button>
+          )}
         </div>
       </section>
     );
@@ -160,8 +132,6 @@ export function RegistrationDetail({ reference }: { reference: string }) {
           {tDetail(`changed.${changed}`)}
         </p>
       )}
-
-      {failure && !cancelOpen && <FailureAlert failure={failure} />}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <InfoCard title={tDetail("studentTitle")}>
@@ -196,82 +166,17 @@ export function RegistrationDetail({ reference }: { reference: string }) {
         <h2 className="text-lg font-bold">{tDetail("statusTitle")}</h2>
         <p className="mt-1 text-sm text-admin-muted">{tDetail("statusLead")}</p>
         <div className="mt-4 flex flex-wrap gap-3">
-          {canSetRegistrationStatus(r.status, "confirmed") && (
-            <Button type="button" disabled={saving} onClick={() => void change("confirmed")}>
-              {saving ? tDetail("saving") : tDetail("confirm")}
-            </Button>
-          )}
-          {canSetRegistrationStatus(r.status, "cancelled") && (
-            <Dialog
-              open={cancelOpen}
-              onOpenChange={(open) => {
-                setCancelOpen(open);
-                setFailure(null);
-                if (open) setChanged(null);
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button type="button" variant="destructive" disabled={saving}>
-                  {tDetail("cancel")}
-                </Button>
-              </DialogTrigger>
-              <DialogContent
-                closeLabel={tDetail("cancelDialog.close")}
-                onCloseAutoFocus={(event) => {
-                  // After a cancel the trigger is gone; the notice takes focus instead.
-                  if (!noticeRef.current) return;
-                  event.preventDefault();
-                  noticeRef.current.focus();
-                }}
-              >
-                <DialogHeader>
-                  <DialogTitle>{tDetail("cancelDialog.title")}</DialogTitle>
-                  <DialogDescription>
-                    {tDetail("cancelDialog.description", {
-                      reference: r.reference,
-                      name: r.name,
-                      course: r.courseCode,
-                    })}
-                  </DialogDescription>
-                </DialogHeader>
-                {failure && <FailureAlert failure={failure} />}
-                <DialogFooter className="mt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    autoFocus
-                    disabled={saving}
-                    onClick={() => setCancelOpen(false)}
-                  >
-                    {tDetail("cancelDialog.keep")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={saving}
-                    onClick={() => void change("cancelled")}
-                  >
-                    {saving ? tDetail("saving") : tDetail("cancelDialog.confirm")}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          )}
+          <RegistrationActions
+            registration={r}
+            noticeRef={noticeRef}
+            onChanged={(registration) => {
+              setState({ status: "ready", registration });
+              setChanged(registration.status === "confirmed" ? "confirmed" : "cancelled");
+            }}
+          />
         </div>
       </div>
     </section>
-  );
-}
-
-function FailureAlert({ failure }: { failure: Failure }) {
-  const t = useTranslations("Admin.registrations.detail.errors");
-  return (
-    <p
-      role="alert"
-      className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm font-semibold text-destructive"
-    >
-      {t(failure)}
-    </p>
   );
 }
 
@@ -284,7 +189,15 @@ export function InfoCard({ title, children }: { title: string; children: ReactNo
   );
 }
 
-export function Info({ label, mono, children }: { label: string; mono?: boolean; children: ReactNode }) {
+export function Info({
+  label,
+  mono,
+  children,
+}: {
+  label: string;
+  mono?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
       <dt className="text-sm text-admin-muted">{label}</dt>

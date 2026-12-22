@@ -53,28 +53,30 @@ export function AccountMenu() {
 
   // Same width as the Login button while /auth/me answers, so the header does not jump.
   if (status === "loading") return <div aria-hidden className="hidden h-12 w-[7.5rem] md:block" />;
-  if (status === "signed-out") return <LoginButton className="hidden md:inline-flex" />;
+  if (status !== "signed-in") return <LoginButton className="hidden md:inline-flex" />;
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t("accountMenu", { name: user.name })}
-        className="hidden items-center gap-3 rounded-full border border-border p-1.5 pr-4 outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring md:flex"
-      >
+      <DropdownMenuTrigger className="hidden items-center gap-3 rounded-full border border-border p-1.5 pr-4 outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring md:flex">
         <Avatar name={user.name} />
         <span className="flex flex-col text-left leading-tight">
           <span className="max-w-40 truncate text-sm font-bold">{user.name}</span>
-          <span className="text-xs text-muted-foreground">{t("myAccount")}</span>
+          <span className="text-xs text-muted-foreground">
+            {t(user.role === "student" ? "myAccount" : "adminPortal")}
+          </span>
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52 rounded-xl p-1.5">
-        <DropdownMenuItem asChild>
-          <Link href="/account">{t("myAccount")}</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/account/enrollments">{t("myEnrollments")}</Link>
-        </DropdownMenuItem>
-        {user.role !== "student" && (
+        {user.role === "student" ? (
+          <>
+            <DropdownMenuItem asChild>
+              <Link href="/account">{t("myAccount")}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/account/enrollments">{t("myEnrollments")}</Link>
+            </DropdownMenuItem>
+          </>
+        ) : (
           <DropdownMenuItem asChild>
             <NextLink href="/admin">{t("adminPortal")}</NextLink>
           </DropdownMenuItem>
@@ -105,10 +107,17 @@ export function MobileAccount() {
     <>
       <SheetClose asChild>
         <Button asChild size="lg" variant="secondary">
-          <Link href="/account">
-            <Avatar name={user.name} small />
-            {t("myAccount")} · {user.name}
-          </Link>
+          {user.role === "student" ? (
+            <Link href="/account">
+              <Avatar name={user.name} small />
+              {t("myAccount")} · {user.name}
+            </Link>
+          ) : (
+            <NextLink href="/admin">
+              <Avatar name={user.name} small />
+              {t("adminPortal")} · {user.name}
+            </NextLink>
+          )}
         </Button>
       </SheetClose>
       <Button size="lg" variant="outline" onClick={() => void logout()}>

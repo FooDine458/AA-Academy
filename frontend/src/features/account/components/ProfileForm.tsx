@@ -32,7 +32,7 @@ const FIELD_ERROR_KEYS = [
 type FieldErrorKey = (typeof FIELD_ERROR_KEYS)[number];
 
 type LoadState =
-  { status: "loading" } | { status: "error" } | { status: "ready"; profile: StudentProfile };
+  { status: "loading" } | { status: "error" } | { status: "ready"; profile: StudentProfile | null };
 
 const initials = (name: string) =>
   name
@@ -58,7 +58,9 @@ export function ProfileForm() {
       },
       (e) => {
         // A 401 is already redirecting to login from apiFetch; keep the skeleton until then.
-        if (active && errorStatus(e) !== 401) setState({ status: "error" });
+        if (!active || errorStatus(e) === 401) return;
+        // 404: a new student with nothing saved yet, so start from a blank profile.
+        setState(errorStatus(e) === 404 ? { status: "ready", profile: null } : { status: "error" });
       },
     );
     return () => {
@@ -72,14 +74,22 @@ export function ProfileForm() {
   }
 
   if (session.status === "loading") return <AccountSkeleton variant="form" />;
-  if (session.status === "signed-out") return <SignedOutCard />;
+  if (session.status !== "signed-in") return <SignedOutCard />;
   if (state.status === "loading") return <AccountSkeleton variant="form" />;
   if (state.status === "error") {
     return <AccountError title={t("loadErrorTitle")} text={t("loadErrorText")} onRetry={retry} />;
   }
   return (
     <ProfileEditForm
-      profile={state.profile}
+      profile={{
+        studentId: "",
+        phone: "",
+        organization: "",
+        position: "",
+        ...state.profile,
+        name: state.profile?.name || session.user.name,
+        email: state.profile?.email || session.user.email,
+      }}
       onSaved={(profile) => setState({ status: "ready", profile })}
     />
   );
@@ -288,7 +298,9 @@ function ProfileEditForm({
                 <dt className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                   {t("studentId")}
                 </dt>
-                <dd className="mt-1 font-mono font-bold">{profile.studentId}</dd>
+                <dd className={cn("mt-1", profile.studentId && "font-mono font-bold")}>
+                  {profile.studentId || t("studentIdPending")}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">

@@ -7,16 +7,16 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsUpDownIcon,
-  DownloadIcon,
-  SearchIcon,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { Button } from "./button";
 import { buildCsv, downloadCsv, type CsvValue } from "./csv";
+import { setQuery } from "./query";
 import { adminTable, type AdminColumnDef } from "./table";
 
 export type CsvColumn<TData> = {
@@ -42,13 +42,9 @@ export type DataTableProps<TData extends RowData> = {
   pageSizeOptions?: number[];
   isLoading?: boolean;
   getRowId?: (row: TData, index: number) => string;
-  /** Starting search text, e.g. read from the URL query. */
-  initialSearch?: string;
-  /** Called on every search change, e.g. to keep the search in the URL. */
-  onSearchChange?: (value: string) => void;
   /** Places the search box and export button in the page header instead of above the table. */
   header?: (controls: ReactNode) => ReactNode;
-  /** Panel beside the table for the selected row (the first row until one is picked). */
+  /** Panel beside the table for the picked row; shows the first row until one is picked. */
   detail?: (row: TData) => ReactNode;
   /** Fixed panel beside the table. Ignored when `detail` is set. */
   aside?: ReactNode;
@@ -60,6 +56,9 @@ function headerText(header: unknown, fallback: string) {
   return typeof header === "string" ? header : fallback;
 }
 
+const positiveInt = (value: string | null) =>
+  value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : null;
+
 function cellToCsvValue(value: unknown): CsvValue {
   if (value === null || value === undefined) return "";
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
@@ -69,7 +68,8 @@ function cellToCsvValue(value: unknown): CsvValue {
 }
 
 // T5.1: reusable admin table. Sorting by column header, search across columns, page controls
-// and CSV export of every matching row (not just the current page).
+// and CSV export of every matching row (not just the current page). Search (`q`), `page` and
+// page `size` live in the URL, so use one table per page.
 export function DataTable<TData extends RowData>({
   data,
   columns,
@@ -84,8 +84,6 @@ export function DataTable<TData extends RowData>({
   pageSizeOptions = [10, 25, 50],
   isLoading = false,
   getRowId,
-  initialSearch = "",
-  onSearchChange,
   header,
   detail,
   aside,
@@ -93,7 +91,10 @@ export function DataTable<TData extends RowData>({
 }: DataTableProps<TData>) {
   const t = useTranslations("Admin.table");
   const searchId = useId();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const params = useSearchParams();
+  const query = params.toString();
+  const urlSearch = params.get("q") ?? "";
+  const [picked, setPicked] = useState<{ id: string; query: string } | null>(null);
   const detailRef = useRef<HTMLElement>(null);
 
   const table = adminTable.useAppTable<TData>({
@@ -101,22 +102,32 @@ export function DataTable<TData extends RowData>({
     columns,
     getRowId,
     globalFilterFn: "includesString",
-    initialState: {
-      globalFilter: initialSearch,
-      pagination: { pageIndex: 0, pageSize: initialPageSize },
-    },
+    initialState: { globalFilter: urlSearch },
   });
 
-  const rows = table.getRowModel().rows;
-  const selected = detail ? (rows.find((row) => row.id === selectedId) ?? rows[0]) : undefined;
-  const matchingRows = table.getPrePaginatedRowModel().rows;
-  const matchingCount = matchingRows.length;
-  const pagination = table.state.pagination;
+  // The box keeps its own text so typing never waits for the URL. A search that arrives with a
+  // link replaces it; a late echo of an earlier keystroke does not match the address bar.
+  useEffect(() => {
+    const current = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (urlSearch === current) table.setGlobalFilter(urlSearch);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `table` changes on every render
+  }, [urlSearch]);
+
   const search = (table.state.globalFilter ?? "") as string;
-  const pageCount = Math.max(1, table.getPageCount());
-  const pageIndex = pagination.pageIndex + 1;
-  const from = matchingCount === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
-  const to = Math.min(matchingCount, pagination.pageIndex * pagination.pageSize + rows.length);
+  const matchingRows = table.getSortedRowModel().rows;
+  const matchingCount = matchingRows.length;
+  const pageSize = positiveInt(params.get("size")) ?? initialPageSize;
+  const pageCount = Math.max(1, Math.ceil(matchingCount / pageSize));
+  const page = Math.min(positiveInt(params.get("page")) ?? 1, pageCount);
+  const offset = (page - 1) * pageSize;
+  const rows = matchingRows.slice(offset, offset + pageSize);
+  const from = matchingCount === 0 ? 0 : offset + 1;
+  const to = offset + rows.length;
+  // A picked row that leaves the list (confirmed under "Pending") must not be swapped for the
+  // next person while staff are still clicking. A new filter, search or page starts over.
+  const selected = detail
+    ? (rows.find((row) => row.id === picked?.id) ?? (picked?.query === query ? undefined : rows[0]))
+    : undefined;
   const leafColumns = table.getAllLeafColumns();
   const columnCount = Math.max(
     1,
@@ -125,19 +136,15 @@ export function DataTable<TData extends RowData>({
 
   function handleSearch(value: string) {
     table.setGlobalFilter(value);
-    table.setPageIndex(0);
-    onSearchChange?.(value);
+    setQuery({ q: value });
   }
 
-  function handlePageSize(value: number) {
-    table.setPageSize(value);
-    table.setPageIndex(0);
-  }
+  const goToPage = (next: number) => setQuery({ page: next > 1 ? String(next) : "" });
 
   // The first cell's button has no handler of its own: its click (mouse or keyboard) bubbles here.
   function handleSelect(event: MouseEvent, id: string) {
     if ((event.target as Element).closest("a")) return;
-    setSelectedId(id);
+    setPicked({ id, query });
     // Below 1360px the panel sits under the table, so bring it into view.
     detailRef.current?.scrollIntoView({ block: "nearest" });
   }
@@ -164,9 +171,9 @@ export function DataTable<TData extends RowData>({
     downloadCsv(exportFilename, buildCsv(headers, body));
   }
 
-  const sizes = pageSizeOptions.includes(pagination.pageSize)
+  const sizes = pageSizeOptions.includes(pageSize)
     ? pageSizeOptions
-    : [...pageSizeOptions, pagination.pageSize].sort((a, b) => a - b);
+    : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
   const controls = (
     <>
@@ -174,17 +181,13 @@ export function DataTable<TData extends RowData>({
         <label htmlFor={searchId} className="sr-only">
           {t("searchLabel")}
         </label>
-        <SearchIcon
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-admin-muted"
-        />
         <input
           id={searchId}
           type="search"
           value={search}
           onChange={(event) => handleSearch(event.target.value)}
           placeholder={searchPlaceholder ?? t("search")}
-          className="h-11 w-full rounded-md border border-admin-control bg-white pr-4 pl-10 text-sm text-admin-ink outline-none placeholder:text-admin-muted focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 sm:w-70"
+          className="h-11 w-full rounded-md border border-admin-control bg-white px-4 text-sm text-admin-ink outline-none placeholder:text-admin-muted focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 sm:w-70"
         />
       </div>
       {hideExport ? null : (
@@ -195,14 +198,19 @@ export function DataTable<TData extends RowData>({
           disabled={matchingCount === 0 || isLoading}
           className="h-11 border-admin-control bg-white px-3.5 text-[13px] text-admin-ink hover:bg-admin-soft focus-visible:ring-admin-ink/20"
         >
-          <DownloadIcon aria-hidden="true" />
           {t("export")}
         </Button>
       )}
     </>
   );
 
-  const side = detail ? (selected ? detail(selected.original) : null) : aside;
+  const side = !detail ? (
+    aside
+  ) : selected ? (
+    detail(selected.original)
+  ) : rows.length > 0 ? (
+    <p className="text-[13px] text-admin-muted">{t("selectHint")}</p>
+  ) : null;
   const cards = renderCard && !isLoading && rows.length > 0 ? rows : null;
 
   const main = (
@@ -247,7 +255,10 @@ export function DataTable<TData extends RowData>({
                         {header.isPlaceholder ? null : canSort ? (
                           <button
                             type="button"
-                            onClick={header.column.getToggleSortingHandler()}
+                            onClick={(event) => {
+                              header.column.getToggleSortingHandler()?.(event);
+                              goToPage(1);
+                            }}
                             className="group inline-flex cursor-pointer items-center gap-1.5 rounded-md uppercase outline-none hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/20"
                           >
                             {flexRender(header.column.columnDef.header, header.getContext())}
@@ -299,7 +310,7 @@ export function DataTable<TData extends RowData>({
                   <tr
                     key={row.id}
                     className={cn(
-                      "border-b border-admin-line transition-colors last:border-0 hover:bg-[#fbf7f2]",
+                      "group/row border-b border-admin-line transition-colors last:border-0 hover:bg-[#fdfbf8]",
                       detail && "cursor-pointer aria-[current=true]:bg-[#fbf7f2]",
                     )}
                     aria-current={selected?.id === row.id || undefined}
@@ -325,13 +336,20 @@ export function DataTable<TData extends RowData>({
 
       {matchingCount > 0 && !isLoading ? (
         <div className="flex flex-col gap-3 pt-3.5 text-[12px] text-admin-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>{t("range", { from, to, total: matchingCount })}</p>
+          <p>
+            {detail ? `${t("selectHint")} ` : null}
+            {t("range", { from, to, total: matchingCount })}
+          </p>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
               <span>{t("rowsPerPage")}</span>
               <select
-                value={pagination.pageSize}
-                onChange={(event) => handlePageSize(Number(event.target.value))}
+                value={pageSize}
+                onChange={(event) =>
+                  setQuery({
+                    size: Number(event.target.value) === initialPageSize ? "" : event.target.value,
+                  })
+                }
                 className="h-9 rounded-sm border border-admin-border bg-white px-2 text-[12px] text-admin-ink outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
               >
                 {sizes.map((size) => (
@@ -346,24 +364,24 @@ export function DataTable<TData extends RowData>({
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1}
                 aria-label={t("previous")}
-                className="rounded-sm border-admin-border bg-white text-admin-ink shadow-none hover:bg-admin-soft"
+                className="border-admin-border bg-white text-admin-ink shadow-none hover:bg-admin-soft"
               >
                 <ChevronLeftIcon aria-hidden="true" />
               </Button>
               <span className="px-2 text-xs font-semibold tabular-nums">
-                {t("page", { page: pageIndex, pages: pageCount })}
+                {t("page", { page, pages: pageCount })}
               </span>
               <Button
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= pageCount}
                 aria-label={t("next")}
-                className="rounded-sm border-admin-border bg-white text-admin-ink shadow-none hover:bg-admin-soft"
+                className="border-admin-border bg-white text-admin-ink shadow-none hover:bg-admin-soft"
               >
                 <ChevronRightIcon aria-hidden="true" />
               </Button>
@@ -382,6 +400,8 @@ export function DataTable<TData extends RowData>({
           {main}
           <aside
             ref={detailRef}
+            // Using the panel picks its row, so it stays put when the list changes.
+            onClickCapture={() => selected && setPicked({ id: selected.id, query })}
             className="min-w-0 scroll-mt-20 rounded-xl border border-admin-border bg-white p-4 md:px-6 md:py-5"
           >
             {side}

@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowUpRightIcon, CheckCircle2Icon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
@@ -20,6 +20,7 @@ import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 import { getCourse } from "../../catalog/detail";
+import { StaffAccountCard } from "../../account/components/AccountParts";
 import { applyFieldErrors } from "../../auth/components/FormParts";
 import { enrollableCourses, loginToEnrollHref } from "../offering";
 import { enrollmentSchema, type EnrollmentInput } from "../schema";
@@ -61,6 +62,7 @@ function failureOf(e: unknown): Failure | null {
 
 export function EnrollmentFlow() {
   const params = useSearchParams();
+  const { bfcacheId } = useRouter();
   const locale = useLocale();
   const session = useSession();
   // undefined while a signed-in student's profile loads; null when there is none to load.
@@ -69,9 +71,10 @@ export function EnrollmentFlow() {
   const requested = params.get("course")?.trim() ?? "";
   const initial = requested ? getCourse(requested) : undefined;
   const closed = initial?.status === "closed" ? initial : undefined;
+  const student = session.user?.role === "student";
 
   useEffect(() => {
-    if (session.status !== "signed-in" || closed) return;
+    if (!student || closed) return;
     let active = true;
     getProfile().then(
       ({ profile: p }) => {
@@ -84,28 +87,38 @@ export function EnrollmentFlow() {
     return () => {
       active = false;
     };
-  }, [session.status, closed]);
+  }, [student, closed]);
 
   if (closed) return <ClosedNotice course={closed} />;
-  if (session.status === "loading" || (session.status === "signed-in" && profile === undefined)) {
+  if (session.status === "loading" || (student && profile === undefined)) {
     return <EnrollmentSkeleton />;
   }
 
-  const signedIn = session.status === "signed-in" ? session.user : null;
+  if (session.user && !student) {
+    return (
+      <div className="container-site pt-2 pb-20 md:pb-28">
+        <StaffAccountCard />
+      </div>
+    );
+  }
+
+  const signedIn = session.user;
   const defaults = {
     courseCode: initial && initial.status !== "closed" ? initial.code : "",
-    name: profile?.name ?? signedIn?.name ?? "",
-    email: profile?.email ?? signedIn?.email ?? "",
+    name: profile?.name || signedIn?.name || "",
+    email: profile?.email || signedIn?.email || "",
     phone: profile?.phone ?? "",
     organization: profile?.organization ?? "",
     position: profile?.position ?? "",
   };
   return (
     <EnrollForm
-      key={`${defaults.courseCode}-${signedIn?.email ?? "guest"}`}
+      // A new visit starts a new form: Next would otherwise show the last confirmation again.
+      key={`${bfcacheId}-${requested}-${signedIn?.email ?? "guest"}`}
       defaults={defaults}
       signedInEmail={signedIn?.email ?? null}
       locale={locale}
+      initialFailure={requested && !initial ? "course_not_found" : null}
     />
   );
 }
@@ -114,15 +127,18 @@ function EnrollForm({
   defaults,
   signedInEmail,
   locale,
+  initialFailure,
 }: {
   defaults: EnrollmentInput;
   signedInEmail: string | null;
   locale: string;
+  /** Set when the link names a course that does not exist or is no longer published. */
+  initialFailure: Failure | null;
 }) {
   const tForm = useTranslations("Enroll.form");
   const tErrors = useTranslations("Enroll.errors");
   const tFailure = useTranslations("Enroll.failure");
-  const [failure, setFailure] = useState<Failure | "generic" | null>(null);
+  const [failure, setFailure] = useState<Failure | "generic" | null>(initialFailure);
   const [result, setResult] = useState<
     (EnrollmentResult & { courseCode: string; email: string }) | null
   >(null);
@@ -141,6 +157,8 @@ function EnrollForm({
   });
   const courseCode = useWatch({ control, name: "courseCode" });
   const course = courseCode ? getCourse(courseCode) : undefined;
+
+  const waitlist = course?.status === "waitlist";
 
   const fieldError = (name: keyof EnrollmentInput) => {
     const key = errors[name]?.message;
@@ -286,7 +304,7 @@ function EnrollForm({
               </span>
             </label>
             <select
-              {...register("courseCode")}
+              {...register("courseCode", { onChange: () => setFailure(null) })}
               {...inputA11y("courseCode")}
               aria-required="true"
               className={cn(FIELD, "bg-[#faf9f7]")}
@@ -354,7 +372,9 @@ function EnrollForm({
           disabled={isSubmitting}
           className="mt-6 h-[52px] w-full text-[15px]"
         >
-          {isSubmitting ? tForm("submitting") : tForm("submit")}
+          {waitlist
+            ? tForm(isSubmitting ? "submittingWaitlist" : "submitWaitlist")
+            : tForm(isSubmitting ? "submitting" : "submit")}
           {!isSubmitting && <ArrowUpRightIcon aria-hidden="true" data-icon="inline-end" />}
         </Button>
         <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">

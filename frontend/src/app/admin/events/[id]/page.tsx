@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { FreshVisit } from "@/components/admin/FreshVisit";
 import { EventEditor } from "@/features/admin/events/EventEditor";
 
 // Client-side session guard: pages render in the browser, so skip instant-navigation validation.
@@ -13,5 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page({ params, searchParams }: PageProps<"/admin/events/[id]">) {
   const [{ id }, { saved }] = await Promise.all([params, searchParams]);
-  return <EventEditor id={id} saved={typeof saved === "string" ? saved : undefined} />;
+  return (
+    <FreshVisit>
+      <EventEditor id={id} saved={typeof saved === "string" ? saved : undefined} />
+    </FreshVisit>
+  );
 }

@@ -1,5 +1,5 @@
 import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
@@ -12,12 +12,14 @@ import {
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
+import { loginToEnrollHref } from "../../enrollment/offering";
 import { EventDateBlock } from "../../events/components/EventDateBlock";
 import { TrainerPhoto } from "../../trainers/components/TrainerPhoto";
 import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
 import { batchesOf, calendarLinks, getDetail, otherWebinars } from "../detail";
 import { CATEGORY_STYLE, StatusChip, useCourseText } from "./CourseParts";
+import { RegisterActions } from "./RegisterActions";
 
 const FOCUS =
   "outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -31,7 +33,7 @@ function useDeadline() {
 }
 
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("eyebrow text-brand", className)}>{children}</p>;
+  return <p className={cn("eyebrow text-brand-deep", className)}>{children}</p>;
 }
 
 function Facts({ items, dark }: { items: [string, ReactNode][]; dark?: boolean }) {
@@ -59,39 +61,6 @@ function Facts({ items, dark }: { items: [string, ReactNode][]; dark?: boolean }
         </div>
       ))}
     </dl>
-  );
-}
-
-// The enrollment form is T4.6; it reads ?course=<code>.
-function RegisterActions({ course }: { course: Course }) {
-  const t = useTranslations("CourseDetail");
-  return (
-    <>
-      {course.status === "closed" ? (
-        <p className="mt-5 rounded-full bg-muted py-3.5 text-center text-sm font-bold text-muted-foreground">
-          {t("closed")}
-        </p>
-      ) : (
-        <Link
-          href={`/enroll?course=${course.code}`}
-          className={cn(
-            "mt-5 flex h-[50px] items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white hover:bg-brand-deep",
-            FOCUS,
-          )}
-        >
-          {course.status === "waitlist" ? t("joinWaitlist") : t("register")}
-        </Link>
-      )}
-      <Link
-        href="/login"
-        className={cn(
-          "mt-2.5 flex h-[46px] items-center justify-center rounded-full border border-foreground/15 text-sm font-semibold hover:bg-secondary",
-          FOCUS,
-        )}
-      >
-        {t("login")}
-      </Link>
-    </>
   );
 }
 
@@ -183,6 +152,7 @@ function BatchOption({ batch, current }: { batch: Course; current: boolean }) {
 }
 
 export function CourseDetailView({ course }: { course: Course }) {
+  const locale = useLocale();
   const t = useTranslations("CourseDetail");
   const tc = useTranslations("Catalog");
   const text = useCourseText();
@@ -261,7 +231,11 @@ export function CourseDetailView({ course }: { course: Course }) {
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("registerBy", { date: deadline(course) })}
               </p>
-              <RegisterActions course={course} />
+              <RegisterActions
+                code={course.code}
+                status={course.status}
+                loginHref={loginToEnrollHref(course.code, locale)}
+              />
             </aside>
           </div>
         </div>
@@ -389,6 +363,7 @@ export function CourseDetailView({ course }: { course: Course }) {
 }
 
 export function WebinarDetailView({ course }: { course: Course }) {
+  const locale = useLocale();
   const t = useTranslations("CourseDetail");
   const tc = useTranslations("Catalog");
   const text = useCourseText();
@@ -419,7 +394,7 @@ export function WebinarDetailView({ course }: { course: Course }) {
               />
               <div className="min-w-0 grow basis-[280px]">
                 <ul className="flex flex-wrap gap-2 text-xs font-bold">
-                  <li className="inline-flex items-center gap-2 rounded-full bg-brand px-3 py-1.5 uppercase">
+                  <li className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1.5 uppercase">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-white" />
                     {t("liveWebinar")}
                   </li>
@@ -473,7 +448,11 @@ export function WebinarDetailView({ course }: { course: Course }) {
               <p className="mt-2 text-[13px] text-muted-foreground">
                 {t("registerBy", { date: deadline(course) })}
               </p>
-              <RegisterActions course={course} />
+              <RegisterActions
+                code={course.code}
+                status={course.status}
+                loginHref={loginToEnrollHref(course.code, locale)}
+              />
               <ul className="mt-5 flex flex-col gap-2 border-t border-border pt-4 text-[13px] text-foreground/80">
                 <li>{t("notes.link", { platform })}</li>
                 <li>{t("notes.reference")}</li>
@@ -514,7 +493,7 @@ export function WebinarDetailView({ course }: { course: Course }) {
             <Audience course={course} />
           </div>
           <section className={CARD} aria-labelledby="before-heading">
-            <h2 id="before-heading" className="eyebrow text-brand">
+            <h2 id="before-heading" className="eyebrow text-brand-deep">
               {t("before")}
             </h2>
             <ul className="mt-3.5 flex flex-col gap-2.5">
@@ -626,7 +605,7 @@ function CourseFaq({ course }: { course: Course }) {
       className="min-w-0 grow-[999] basis-[320px] lg:basis-[560px]"
       aria-labelledby="faq-heading"
     >
-      <h2 id="faq-heading" className="eyebrow text-brand">
+      <h2 id="faq-heading" className="eyebrow text-brand-deep">
         {t("title")}
       </h2>
       <Accordion type="single" collapsible className="mt-3 border-b border-border">

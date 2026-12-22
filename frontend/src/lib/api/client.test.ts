@@ -35,6 +35,11 @@ describe("apiFetch session refresh", () => {
     expect(calls).toEqual(["/api/me/profile", "/api/auth/refresh"]);
   });
 
+  it("reports an outage during refresh instead of a signed-out session", async () => {
+    mockFetch({ "/api/me/profile": [401], "/api/auth/refresh": [502] });
+    await expect(apiFetch("/me/profile")).rejects.toEqual(new ApiError(502, null));
+  });
+
   it("shares one refresh between parallel 401s", async () => {
     const calls = mockFetch({
       "/api/a": [401, 200],
@@ -43,6 +48,12 @@ describe("apiFetch session refresh", () => {
     });
     await Promise.all([apiFetch("/a"), apiFetch("/b")]);
     expect(calls.filter((c) => c === "/api/auth/refresh")).toHaveLength(1);
+  });
+
+  it("refreshes before logging out, so an expired session still ends", async () => {
+    const calls = mockFetch({ "/api/auth/logout": [401, 200], "/api/auth/refresh": [200] });
+    await apiFetch("/auth/logout", { method: "POST" });
+    expect(calls).toEqual(["/api/auth/logout", "/api/auth/refresh", "/api/auth/logout"]);
   });
 
   it("does not refresh for a wrong login", async () => {
@@ -59,7 +70,9 @@ describe("typed client", () => {
       "fetch",
       vi.fn(async (url: string) => {
         calls.push(url);
-        return json(200, { courses: [{ code: "AI2602-101", title: "Double Your Productivity With AI" }] });
+        return json(200, {
+          courses: [{ code: "AI2602-101", title: "Double Your Productivity With AI" }],
+        });
       }),
     );
     const { courses } = await getFeaturedCourses();

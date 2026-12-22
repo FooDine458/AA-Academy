@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const pillClass =
   "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold transition-colors hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
 
-type Props = { className?: string; compact?: boolean };
+type Props = { className?: string; compact?: boolean; onSelect?: () => void };
 
 // Full: every locale as a pill. Compact (header): one link to the other language.
 // Keeps the query string (catalog filters). Reading it needs Suspense under cacheComponents;
@@ -29,7 +29,7 @@ function LocaleLinksWithQuery(props: Props) {
   return <LocaleLinks {...props} search={useSearchParams().toString()} />;
 }
 
-function LocaleLinks({ className, compact = false, search }: Props & { search: string }) {
+function LocaleLinks({ className, compact = false, onSelect, search }: Props & { search: string }) {
   const t = useTranslations("LocaleSwitcher");
   const current = useLocale();
   const pathname = usePathname();
@@ -45,6 +45,7 @@ function LocaleLinks({ className, compact = false, search }: Props & { search: s
           locale={locale}
           lang={locale}
           hrefLang={locale}
+          onClick={onSelect}
           aria-current={locale === current ? "true" : undefined}
           className={cn(
             pillClass,

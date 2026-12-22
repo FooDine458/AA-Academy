@@ -2,7 +2,6 @@ import { ClockIcon, MapPinIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ArrowLink } from "@/components/site/ArrowLink";
-import { cn } from "@/lib/utils";
 
 import type { AcademyEvent } from "../data";
 import { EventDateBlock } from "./EventDateBlock";
@@ -16,12 +15,7 @@ export function EventCard({ event, past = false }: { event: AcademyEvent; past?:
   });
 
   return (
-    <article
-      className={cn(
-        "flex flex-col gap-6 rounded-2xl border border-border bg-card p-6 md:flex-row md:gap-8 md:p-8",
-        past && "opacity-80",
-      )}
-    >
+    <article className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-6 md:flex-row md:gap-8 md:p-8">
       <EventDateBlock startsAt={event.startsAt} muted={past} />
       <div className="flex flex-1 flex-col items-start gap-3">
         <p className="eyebrow text-brand-deep">

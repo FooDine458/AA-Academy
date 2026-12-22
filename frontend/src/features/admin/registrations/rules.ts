@@ -43,3 +43,21 @@ export function matchesRegistrationFilters(
 /** Staff can confirm or cancel; pending is only ever set by a new enrollment. */
 export const canSetRegistrationStatus = (current: EnrollmentStatus, next: EnrollmentStatus) =>
   next !== "pending" && next !== current;
+
+const WEEK = 7 * 86_400_000;
+
+/** Figures for the cards and filter pills. `seatCourses` counts courses with a confirmed seat. */
+export function registrationStats(
+  registrations: Pick<AdminRegistration, "status" | "enrolledAt" | "courseCode">[],
+  now = Date.now(),
+) {
+  const of = (status: EnrollmentStatus) => registrations.filter((r) => r.status === status);
+  const confirmed = of("confirmed");
+  return {
+    newThisWeek: registrations.filter((r) => Date.parse(r.enrolledAt) > now - WEEK).length,
+    pending: of("pending").length,
+    confirmed: confirmed.length,
+    cancelled: of("cancelled").length,
+    seatCourses: new Set(confirmed.map((r) => r.courseCode)).size,
+  };
+}

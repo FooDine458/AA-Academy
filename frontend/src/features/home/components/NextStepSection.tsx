@@ -11,7 +11,10 @@ export function NextStepSection() {
       eyebrow={t("eyebrow")}
       title={t("title")}
       text={t("text")}
-      links={[{ eyebrow: t("linkEyebrow"), title: t("linkTitle"), href: "/contact" }]}
+      links={[
+        { eyebrow: t("linkEyebrow"), title: t("linkTitle"), href: "/contact" },
+        { eyebrow: t("membershipEyebrow"), title: t("membershipTitle"), href: "/membership" },
+      ]}
     />
   );
 }

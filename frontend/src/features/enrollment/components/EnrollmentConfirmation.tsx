@@ -32,8 +32,9 @@ export function EnrollmentConfirmation({
     heading.current?.focus();
   }, []);
 
-  const steps: ReactNode[] = [t("nextEmail")];
-  if (course?.mode === "online_live") steps.push(t("nextJoin"));
+  const waitlist = course?.status === "waitlist";
+  const steps: ReactNode[] = [t(waitlist ? "nextWaitlist" : "nextEmail")];
+  if (!waitlist && course?.mode === "online_live") steps.push(t("nextJoin"));
   steps.push(
     signedIn ? (
       t("nextStudent")
@@ -60,7 +61,7 @@ export function EnrollmentConfirmation({
           tabIndex={-1}
           className="mt-4 text-title outline-none"
         >
-          {t("title")}
+          {t(waitlist ? "waitlistTitle" : "title")}
         </h2>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">{t("lead", { email })}</p>
 

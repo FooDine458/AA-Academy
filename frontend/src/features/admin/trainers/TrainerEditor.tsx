@@ -6,6 +6,7 @@ import {
   ArrowLeftIcon,
   CheckCircle2Icon,
   ImageUpIcon,
+  RefreshCwIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -109,8 +110,10 @@ function FailureAlert({ failure }: { failure: Failure }) {
 export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
   const tTrainers = useTranslations("Admin.trainers");
   const tEditor = useTranslations("Admin.trainers.editor");
+  const tNav = useTranslations("Admin.nav");
   const router = useRouter();
   const [state, setState] = useState<LoadState | null>(id ? { status: "loading" } : null);
+  const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<"created" | "updated" | null>(
     saved === "created" ? "created" : null,
   );
@@ -131,7 +134,7 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   const trainer = state?.status === "ready" ? state.trainer : undefined;
 
@@ -147,8 +150,8 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
         </NextLink>
         <div className="mt-3">
           <AdminPageHeader
-            title={trainer ? trainer.name : tEditor("newTitle")}
-            subtitle={trainer ? tEditor("editLead") : tEditor("newLead")}
+            title={trainer?.name ?? (id ? tNav("trainers") : tEditor("newTitle"))}
+            subtitle={trainer ? tEditor("editLead") : id ? undefined : tEditor("newLead")}
           />
         </div>
       </div>
@@ -188,9 +191,23 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
               </p>
             </div>
           </div>
-          <Button asChild variant="outline" className="mt-5">
-            <NextLink href="/admin/trainers">{tEditor("back")}</NextLink>
-          </Button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {state.status === "error" && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setState({ status: "loading" });
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                {tTrainers("retry")}
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <NextLink href="/admin/trainers">{tEditor("back")}</NextLink>
+            </Button>
+          </div>
         </div>
       ) : (
         <TrainerForm
@@ -232,6 +249,7 @@ function TrainerForm({
   const tDelete = useTranslations("Admin.trainers.delete");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const {
     register,
@@ -355,6 +373,7 @@ function TrainerForm({
           photoUrl={photoUrl}
           error={fieldError("photoUrl")}
           onChange={(url) => setValue("photoUrl", url, { shouldDirty: true })}
+          onUploading={setUploading}
         />
       </FormSection>
 
@@ -403,7 +422,7 @@ function TrainerForm({
           <Button asChild variant="outline">
             <NextLink href="/admin/trainers">{tForm("cancel")}</NextLink>
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || uploading}>
             {isSubmitting
               ? tForm("submitting")
               : trainer
@@ -494,11 +513,14 @@ function PhotoField({
   photoUrl,
   error,
   onChange,
+  onUploading,
 }: {
   name: string;
   photoUrl: string | null;
   error?: string;
   onChange: (url: string | null) => void;
+  /** Saving waits for the upload, or the photo would be left out. */
+  onUploading: (uploading: boolean) => void;
 }) {
   const tForm = useTranslations("Admin.trainers.form");
   const tErrors = useTranslations("Admin.trainers.form.errors");
@@ -513,6 +535,7 @@ function PhotoField({
       return;
     }
     setStatus({ kind: "uploading" });
+    onUploading(true);
     try {
       onChange(await uploadTrainerPhoto(file));
       setStatus({ kind: "uploaded" });
@@ -520,6 +543,7 @@ function PhotoField({
       if (errorStatus(e) === 401) return;
       setStatus({ kind: "error", key: "photoUpload" });
     } finally {
+      onUploading(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   }

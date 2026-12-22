@@ -38,6 +38,7 @@ export type EmailInput = z.infer<typeof emailSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 // Only same-site paths after login: blocks open redirects such as `//evil.example` or `/\evil`.
+// Control characters are out too: browsers drop tabs and newlines, so `/\t/evil` becomes `//evil`.
 export function safeNext(next: string | null): string | null {
-  return next && /^\/(?![/\\])/.test(next) ? next : null;
+  return next && /^\/(?![/\\])[^\x00-\x1f\x7f]*$/.test(next) ? next : null;
 }

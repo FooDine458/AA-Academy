@@ -182,7 +182,7 @@ export function NewBatchPanel({
       <Button
         type="submit"
         disabled={isSubmitting}
-        className="mt-4 h-11 w-full bg-brand hover:bg-brand-deep"
+        className="mt-4 h-11 w-full bg-primary hover:bg-brand-deep"
       >
         {isSubmitting ? tBatch("creating") : tBatch("create")}
       </Button>

@@ -75,7 +75,7 @@ export function LinkEnrollmentFlow() {
   }, [step]);
 
   if (session.status === "loading") return <AccountSkeleton variant="link" />;
-  if (session.status === "signed-out") return <SignedOutCard />;
+  if (session.status !== "signed-in") return <SignedOutCard />;
 
   const email = session.user.email;
 

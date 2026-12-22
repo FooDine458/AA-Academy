@@ -9,6 +9,11 @@
     "home": "Back to home",
     "courses": "Browse courses"
   },
+  "PageError": {
+    "title": "This page could not load",
+    "text": "Something went wrong. Check your connection and try again.",
+    "retry": "Try again"
+  },
   "LocaleSwitcher": {
     "label": "Language",
     "locale": "{locale, select, en {English} km {ខ្មែរ} other {Unknown}}"
@@ -40,8 +45,7 @@
     "myAccount": "My account",
     "myEnrollments": "My enrollments",
     "adminPortal": "Admin portal",
-    "logout": "Log out",
-    "accountMenu": "Account menu for {name}"
+    "logout": "Log out"
   },
   "Footer": {
     "contactUs": "Contact us",
@@ -265,7 +269,9 @@
       "title": "Ready to grow with us?",
       "text": "Apply for our next training intake and take the first step toward building a stronger legal foundation for your career or business.",
       "linkEyebrow": "Explore",
-      "linkTitle": "Talk to the academy"
+      "linkTitle": "Talk to the academy",
+      "membershipEyebrow": "Membership",
+      "membershipTitle": "See member benefits"
     }
   },
   "Breadcrumbs": {
@@ -741,7 +747,8 @@
     "errorTitle": "We could not load the courses",
     "errorText": "Something went wrong. Please try again.",
     "retry": "Try again",
-    "loading": "Loading courses"
+    "loading": "Loading courses",
+    "viewDetails": "View details"
   },
   "CourseDetail": {
     "webinars": "Live webinars",
@@ -825,7 +832,8 @@
       "outlook": "Add to Outlook",
       "ics": "Download .ics",
       "newTab": "(opens in a new tab)"
-    }
+    },
+    "registerSignedIn": "Register"
   },
   "Auth": {
     "tabsLabel": "Account",
@@ -965,7 +973,9 @@
       "positionPlaceholder": "Your role",
       "submit": "Save my seat",
       "submitting": "Saving your seat…",
-      "note": "No payment is taken online. Our team will follow up by email."
+      "note": "No payment is taken online. Our team will follow up by email.",
+      "submitWaitlist": "Join the waitlist",
+      "submittingWaitlist": "Joining the waitlist…"
     },
     "summary": {
       "label": "Selected course",
@@ -1004,7 +1014,9 @@
       "nextAccount": "Create an account with this email to manage your enrollments.",
       "createAccount": "Create an account",
       "browse": "Browse courses",
-      "viewCourse": "View course"
+      "viewCourse": "View course",
+      "waitlistTitle": "You are on the waitlist",
+      "nextWaitlist": "We will email you if a seat opens in this batch."
     },
     "errors": {
       "courseRequired": "Choose a course or batch.",
@@ -1077,7 +1089,8 @@
       "emailHint": "Contact us if you need to change the email on your account.",
       "linkCardTitle": "Enrolled as a guest before?",
       "linkCardText": "Link past guest enrollments to this account with a 6-digit code sent to your email.",
-      "linkCardAction": "Link past enrollments"
+      "linkCardAction": "Link past enrollments",
+      "studentIdPending": "Issued with your first enrollment"
     },
     "enrollments": {
       "metaTitle": "My enrollments",
@@ -1136,13 +1149,19 @@
         "codeInvalid": "Enter the 6-digit code from your email.",
         "genericTitle": "Something went wrong",
         "genericText": "Check your connection and try again, or contact us if it keeps failing."
-      }
-    }
+      },
+      "metaDescription": "Add enrollments you made as a guest to your account with a 6-digit code sent to your email."
+    },
+    "loadErrorTitle": "We could not load your account",
+    "loadErrorText": "Check your connection and try again.",
+    "staffTitle": "Student accounts only",
+    "staffText": "You are signed in with a staff account. Enrollment and account pages are for students; use the admin portal to manage registrations."
   },
   "Admin": {
     "metaTitle": "Admin portal",
     "metaDescription": "Staff portal for Ann & Associates Academy.",
     "brand": "Admin",
+    "brandHome": "Admin dashboard",
     "skipToContent": "Skip to content",
     "navLabel": "Admin sections",
     "openMenu": "Open admin menu",
@@ -1247,13 +1266,6 @@
         "newStudents": "New students",
         "newStudentsHint": "First registration this month"
       },
-      "quickActions": {
-        "title": "Quick actions",
-        "addCourse": "Add a course",
-        "addTrainer": "Add a trainer",
-        "addEvent": "Add an event",
-        "report": "Registration report"
-      },
       "title": "Dashboard",
       "search": "Search name, STU-, ENR- or course"
     },
@@ -1341,7 +1353,8 @@
       "rowsPerPage": "Rows per page",
       "page": "Page {page} of {pages}",
       "range": "Showing {from}–{to} of {total}",
-      "caption": "Data table"
+      "caption": "Data table",
+      "selectHint": "Select a row to see its details."
     },
     "courses": {
       "add": "Add course",
@@ -1369,7 +1382,7 @@
         "batches": "Batches"
       },
       "open": "Open",
-      "openLabel": "Open {code}",
+      "openLabel": "Edit {code}",
       "status": {
         "draft": "Draft",
         "published": "Published",
@@ -1594,7 +1607,7 @@
         "actions": "Actions"
       },
       "open": "Open",
-      "openLabel": "Open {name}",
+      "openLabel": "Edit trainer {name}",
       "noPhoto": "No photo",
       "editor": {
         "back": "All trainers",
@@ -1692,12 +1705,12 @@
         "lead": "These courses have no trainer assigned yet.",
         "empty": "Every upcoming course has a trainer.",
         "assign": "Assign trainer",
-        "assignLabel": "Assign a trainer to {code}"
+        "assignLabel": "Assign trainer to {code}"
       }
     },
     "registrations": {
       "caption": "Registrations",
-      "searchPlaceholder": "Search ENR-, name or email…",
+      "searchPlaceholder": "Search name, STU- or ENR-",
       "empty": "No registrations yet.",
       "emptyFiltered": "No registrations match these filters.",
       "loadErrorTitle": "Registrations could not load",
@@ -1716,7 +1729,9 @@
         "course": "Course",
         "enrolledAt": "Enrolled",
         "status": "Status",
-        "actions": "Actions"
+        "actions": "Actions",
+        "fee": "Fee",
+        "seat": "Seat"
       },
       "csv": {
         "studentId": "Student ID",
@@ -1737,8 +1752,9 @@
         "allStatuses": "All statuses",
         "from": "Enrolled from",
         "to": "Enrolled to",
-        "clear": "Clear filters",
-        "all": "All"
+        "all": "All",
+        "dates": "Dates",
+        "clearDates": "Clear dates"
       },
       "detail": {
         "back": "All registrations",
@@ -1776,18 +1792,23 @@
         }
       },
       "stats": {
-        "total": "All registrations",
-        "totalHint": "Matching the current filters",
         "pending": "Awaiting confirmation",
         "pendingHint": "Needs a staff check",
         "confirmed": "Confirmed seats",
-        "confirmedHint": "Ready to attend",
+        "confirmedHint": "Across {count, plural, one {# course} other {# courses}}",
         "cancelled": "Cancelled",
-        "cancelledHint": "Seat released"
+        "cancelledHint": "Seat released",
+        "new": "New this week",
+        "newHint": "Of {total} registrations"
       },
       "panel": {
         "title": "Details",
-        "open": "Review registration"
+        "batch": "Batch",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "open": "Full record",
+        "changed": "{reference} is now {status}.",
+        "failed": "{reference} was not changed. {reason}"
       }
     },
     "students": {
@@ -2131,7 +2152,12 @@
       },
       "showTable": "Show as table"
     },
-    "sampleData": "Sample data"
+    "sampleData": "Sample data",
+    "loadError": {
+      "title": "The admin portal could not load",
+      "text": "Check your connection and try again.",
+      "retry": "Try again"
+    }
   },
   "Search": {
     "metaTitle": "Search",

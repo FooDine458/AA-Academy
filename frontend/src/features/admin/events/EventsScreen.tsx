@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangleIcon, CheckCircle2Icon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -160,10 +160,7 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
           <>
             {controls}
             <Button asChild className={ADMIN_BTN_PRIMARY}>
-              <NextLink href="/admin/events/new">
-                <PlusIcon aria-hidden="true" />
-                {tEvents("add")}
-              </NextLink>
+              <NextLink href="/admin/events/new">{tEvents("add")}</NextLink>
             </Button>
           </>
         }
@@ -179,21 +176,21 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
         </p>
       )}
 
-      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <AdminStatCard
           label={tEvents("stats.total")}
-          value={state.status === "loading" ? "—" : stats.total}
+          value={state.status !== "ready" ? "—" : stats.total}
           hint={tEvents("stats.totalHint")}
         />
         <AdminStatCard
           label={tEvents("stats.upcoming")}
-          value={state.status === "loading" ? "—" : stats.upcoming}
+          value={state.status !== "ready" ? "—" : stats.upcoming}
           hint={tEvents("stats.upcomingHint")}
           tone="success"
         />
         <AdminStatCard
           label={tEvents("stats.past")}
-          value={state.status === "loading" ? "—" : stats.past}
+          value={state.status !== "ready" ? "—" : stats.past}
           hint={tEvents("stats.pastHint")}
           tone="muted"
         />

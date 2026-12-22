@@ -67,7 +67,7 @@ function SidebarContent({
       <NextLink
         href="/admin"
         onClick={onNavigate}
-        aria-label={`${t("brand")} dashboard`}
+        aria-label={t("brandHome")}
         className="w-fit px-3 outline-none focus-visible:ring-3 focus-visible:ring-white/40"
       >
         <span className="flex items-center justify-center">
@@ -151,6 +151,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
+  if (status === "error") {
+    return (
+      <CenteredCard>
+        <h1 className="text-2xl font-extrabold text-admin-ink">{t("loadError.title")}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-admin-muted">{t("loadError.text")}</p>
+        <Button className={cn("mt-6", ADMIN_BTN_PRIMARY)} onClick={() => window.location.reload()}>
+          {t("loadError.retry")}
+        </Button>
+      </CenteredCard>
+    );
+  }
+
   if (status === "signed-out" || !user) {
     return (
       <CenteredCard>
@@ -173,7 +185,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <Button asChild className={ADMIN_BTN_PRIMARY}>
             <NextLink href="/en/account">{t("denied.account")}</NextLink>
           </Button>
-          <Button asChild variant="outline" className="rounded-xl">
+          <Button asChild variant="outline">
             <NextLink href="/en">{t("denied.home")}</NextLink>
           </Button>
         </div>
@@ -201,12 +213,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-admin-border bg-admin-bg/95 px-4 backdrop-blur lg:hidden">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-xl"
-                aria-label={t("openMenu")}
-              >
+              <Button variant="ghost" size="icon" aria-label={t("openMenu")}>
                 <MenuIcon className="size-5" />
               </Button>
             </SheetTrigger>
@@ -237,10 +244,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </span>
         </header>
 
-        <main
-          id="main-content"
-          className="flex-1 px-4 pt-5 pb-12 md:px-8 md:pt-7 xl:px-9"
-        >
+        <main id="main-content" className="flex-1 px-4 pt-5 pb-12 md:px-8 md:pt-7 xl:px-9">
           {pathAllowed ? (
             <div className="mx-auto w-full max-w-[1400px]">{children}</div>
           ) : (

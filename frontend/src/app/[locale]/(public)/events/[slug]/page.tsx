@@ -66,3 +66,7 @@ function EventView({ event, past }: { event: AcademyEvent; past: boolean }) {
     </>
   );
 }
+
+// Every known page is prerendered (generateStaticParams), so blocking on params costs nothing
+// and keeps a real 404 for unknown ones; Suspense would stream a 200 first.
+export const instant = false;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { parseCatalogQuery } from "@/features/catalog/query";
+
 import { currentLink, isActive, isGroup, mainNav, type NavGroup } from "./nav-items";
 
 const training = mainNav.find((e): e is NavGroup => isGroup(e) && e.key === "training")!;
@@ -24,5 +26,17 @@ describe("isActive", () => {
     expect(isActive("/about", ["/about"])).toBe(true);
     expect(isActive("/about/what-we-do", ["/about"])).toBe(true);
     expect(isActive("/aboutus", ["/about"])).toBe(false);
+  });
+});
+
+describe("course links", () => {
+  it("use filters the catalog understands", () => {
+    const plain = JSON.stringify(parseCatalogQuery({}));
+    const filtered = training.links.filter((l) => l.href.startsWith("/courses?"));
+    expect(filtered).toHaveLength(3);
+    for (const { href } of filtered) {
+      const params = Object.fromEntries(new URLSearchParams(href.split("?")[1]));
+      expect(JSON.stringify(parseCatalogQuery(params)), href).not.toBe(plain);
+    }
   });
 });

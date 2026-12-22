@@ -13,7 +13,10 @@ export async function pageMetadata(title: string, description?: string): Promise
   return {
     title,
     description,
+    // "./" is the current page without its query string; metadataBase makes it absolute.
+    alternates: { canonical: "./" },
     openGraph: {
+      url: "./",
       type: "website",
       siteName: t("title"),
       locale: locale === "km" ? "km_KH" : "en_US",

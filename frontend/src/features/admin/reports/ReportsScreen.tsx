@@ -12,7 +12,7 @@ import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/admin/button";
 import { COURSE_CATEGORIES } from "@/features/admin/courses/code";
 import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
-import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
+import { setQuery } from "@/components/admin/query";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
 import {
@@ -280,7 +280,7 @@ export function ReportsScreen() {
           size="sm"
           disabled={!hasFilters}
           onClick={() => setQuery({ from: "", to: "", category: "", groupBy: "" })}
-          className={cn("h-9 rounded-[10px]", ADMIN_BTN_OUTLINE)}
+          className={cn("h-9", ADMIN_BTN_OUTLINE)}
         >
           <XIcon aria-hidden="true" />
           {tRep("filters.clear")}
@@ -310,7 +310,7 @@ export function ReportsScreen() {
         </div>
       ) : state.status === "loading" || !report ? (
         <div role="status" aria-label={tRep("loading")} className="flex flex-col gap-5">
-          <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-28 animate-pulse rounded-xl bg-[#ebe8e3]" />
             ))}
@@ -323,7 +323,7 @@ export function ReportsScreen() {
         </div>
       ) : (
         <>
-          <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <AdminStatCard
               label={tRep("summary.total")}
               value={String(report.summary.totalRegistrations)}
@@ -520,8 +520,6 @@ export function ReportsScreen() {
             emptyMessage={tRep("courses.empty")}
             exportFilename="course-fill-rates.csv"
             getRowId={(c) => c.courseCode}
-            initialSearch={searchParams.get("q") ?? ""}
-            onSearchChange={(q) => setQuery({ q })}
           />
         </>
       )}

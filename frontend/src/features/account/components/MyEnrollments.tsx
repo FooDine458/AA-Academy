@@ -59,7 +59,7 @@ export function MyEnrollments() {
   }
 
   if (session.status === "loading") return <AccountSkeleton variant="list" />;
-  if (session.status === "signed-out") return <SignedOutCard />;
+  if (session.status !== "signed-in") return <SignedOutCard />;
   if (state.status === "loading") return <AccountSkeleton variant="list" />;
   if (state.status === "error") {
     return <AccountError title={t("loadErrorTitle")} text={t("loadErrorText")} onRetry={retry} />;

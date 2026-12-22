@@ -39,13 +39,43 @@ Auth: public
 Request: none.
 Response: `200 { "trainers": [{ "id": "TRN-YYYY-NNNNN", "name", "category", "headline", "role", "expertise", "photoUrl": string|null }] }`. Public fields only (no email or phone); deleted trainers excluded.
 
+### GET /api/events/:slug
+
+Status: draft
+Auth: public
+Response: `200 { "event": Event }` with the fields of one item from `GET /api/events`.
+Errors: `404 { "code": "event_not_found" }` (unknown or deleted).
+
+### GET /api/trainers/:id
+
+Status: draft
+Auth: public
+Response: `200 { "trainer": { ...fields from GET /api/trainers, "bio", "credentials": string[], "courses": [{ "code", "title" }] } }`. `courses` lists published offerings only. No email or phone.
+Errors: `404 { "code": "trainer_not_found" }`.
+
 ### GET /api/courses
 
 Status: draft
 Auth: public
-Request: optional `featured=true` for the Home hero (the featured published offering, if any).
-Response: `200 { "courses": [{ "code", "title" }] }` for the Home featured card. T3.8 extends this endpoint with the full catalog filters and fields proposed in `docs/progress.md`.
-Notes: only published, non-deleted offerings are returned.
+Request: `featured=true` for the Home hero (the featured published offering, if any), or the catalog filters, all optional: `q`, `category` (`AI|LAW|TAX|HR|IT|BUS`), `format` (`in_person|hybrid|online_live`), `level` (repeatable: `preliminary|intermediate|advanced|expert`), `duration` (repeatable: `short|long`), `from`, `to` (`YYYY-MM-DD`), `minFee`, `maxFee`, `trainer` (`TRN-YYYY-NNNNN`), `lang` (repeatable: `km|en|km_en`), `audience` (repeatable: `sme|startup|owner`), `avail` (repeatable: `open|few|waitlist|certificate`), `sort` (`start|newest|fee|code`), `page` (9 per page). Unknown or malformed values are ignored; `page` is clamped.
+Response: `200 { "courses": CourseItem[], "total", "page", "totalPages", "categoryCounts": { "AI": n, ... } }`.
+`CourseItem`: `{ code, title, category, level, part: 1|2|3|null, durationKind: "short"|"long", durationLabel, mode, startsAt, endsAt, deadline, venue, trainer: { id, name }|null, fee, status: "open"|"few"|"waitlist"|"closed", seatsLeft: number|null, language, audience: string[], certificate, summary }`. The Home hero only needs `code` and `title`.
+Notes: only published, non-deleted offerings. **The API sets `status` to `closed` once `deadline` has passed**; the frontend shows the status it receives and does not compare dates. The `waitlist` filter also returns closed offerings.
+
+### GET /api/courses/:code
+
+Status: draft
+Auth: public
+Response: `200 { "course": { ...CourseItem, "trainer": { id, name, role, expertise }|null, "objectives": [{ title, text }], "agenda": [{ time, title, text }], "audiences": string[], "batches": [{ code, startsAt, endsAt, durationLabel, deadline, status, seatsLeft }] } }`. `agenda` is for webinars (`mode: "online_live"`); `batches` are the other offerings of the same course.
+Errors: `404 { "code": "course_not_found" }` (unknown, draft, archived or deleted).
+
+### POST /api/inquiries
+
+Status: draft
+Auth: public
+Request: `{ name, email, phone, topic: "training"|"events"|"membership"|"corporate"|"other", message, locale: "en"|"km" }`. `phone` may be an empty string.
+Response: `201 { "id": "INQ-YYYY-NNNNN" }`. Stored as an open inquiry for `GET /api/admin/inquiries`; sends the Academy notification (T5.9).
+Errors: `400 { "errors": { field: key } }` with keys `nameRequired`, `nameTooLong`, `emailInvalid`, `phoneInvalid`, `topicRequired`, `messageTooShort`, `messageTooLong`; `429` rate limited.
 
 ---
 
@@ -80,9 +110,9 @@ Errors: `401 { "code": "unauthorized" }`; clears cookies.
 ### POST /api/auth/logout
 
 Status: draft
-Auth: session
+Auth: session, or the refresh cookie alone
 Request: `{}`
-Response: `200` empty body; revokes the refresh token and clears both cookies.
+Response: `200` empty body; revokes the refresh token and clears both cookies. Should also work when only `aa_access` has expired; the frontend refreshes once on a 401 and retries.
 
 ### GET /api/auth/me
 
@@ -138,7 +168,7 @@ Status: draft
 Auth: public, or optional student session
 Request: `{ courseCode, name, email, phone, organization, position, locale }`. Signed-in students are identified by the session; never take identity from the body email.
 Response: `201 { "reference": "ENR-YYYY-NNNNNN", "studentId": "STU-YYYY-NNNNN" }` (student IDs are 5 digits per the domain rule, e.g. `STU-2026-00001`). Checks the offering is published, the deadline has not passed, capacity/waitlist and duplicate enrollment. Creates or matches a Student by verified email (D5; `STU-` issued at first enrollment), sends the confirmation email and stores `paymentStatus: "not_required"` in Phase 1.
-Errors: `400 { "errors": { field: key } }` with keys `courseRequired`, `nameRequired`, `nameTooLong`, `emailInvalid`, `phoneRequired`, `phoneInvalid`, `organizationTooLong`, `positionTooLong`; `404 { "code": "course_not_found" }`; `409 { "code": "already_enrolled" | "course_full" | "registration_closed" }`.
+Errors: `400 { "errors": { field: key } }` with keys `courseRequired`, `nameRequired`, `nameTooLong`, `emailInvalid`, `phoneRequired`, `phoneInvalid`, `organizationTooLong`, `positionTooLong`; `404 { "code": "course_not_found" }`; `403 { "code": "forbidden" }` for a staff session (Coordinators and Admins do not enroll); `409 { "code": "already_enrolled" | "course_full" | "registration_closed" }`.
 
 ### GET /api/me/profile
 
@@ -146,7 +176,7 @@ Status: draft
 Auth: student session
 Request: none
 Response: `200 { "profile": { "studentId", "name", "email", "phone", "organization", "position" } }`. For a student with no saved profile yet return empty strings for the editable fields, or 404 (the frontend tolerates both).
-Errors: `401 { "code": "unauthorized" }`.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for staff accounts, as on every `/api/me/*` endpoint.
 
 ### PATCH /api/me/profile
 

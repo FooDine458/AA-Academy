@@ -62,7 +62,7 @@ export function OfferingSummary({ course }: { course?: Course }) {
           <span
             className={cn(
               "rounded-full px-2.5 py-1 text-[11px] font-bold",
-              live ? "bg-brand" : "border border-white/35 bg-white/20",
+              live ? "bg-primary" : "border border-white/35 bg-black/30",
             )}
           >
             {tc(`format.${course.mode}`)}

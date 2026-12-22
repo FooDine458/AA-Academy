@@ -6,7 +6,10 @@ export const inquiryTopics = ["training", "events", "membership", "corporate", "
 export const inquirySchema = z.object({
   name: z.string().trim().min(1, "nameRequired").max(100, "nameTooLong"),
   email: z.string().trim().pipe(z.email("emailInvalid")),
-  phone: z.union([z.literal(""), z.string().regex(/^[+\d][\d\s-]{6,19}$/, "phoneInvalid")]),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(?:[+\d][\d\s-]{6,19})?$/, "phoneInvalid"),
   topic: z.enum(inquiryTopics, "topicRequired"),
   message: z.string().trim().min(10, "messageTooShort").max(2000, "messageTooLong"),
 });

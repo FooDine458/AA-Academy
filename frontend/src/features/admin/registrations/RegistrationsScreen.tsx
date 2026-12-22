@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangleIcon, RefreshCwIcon, XIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
+import { setQuery } from "@/components/admin/query";
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/admin/button";
@@ -23,14 +24,19 @@ import { cn } from "@/lib/utils";
 
 import {
   ADMIN_BTN_OUTLINE,
-  ADMIN_BTN_PRIMARY,
   ADMIN_PANEL,
   AdminPageHeader,
   AdminStatCard,
   DetailRow,
   FilterPill,
 } from "../components/AdminPage";
-import { parseRegistrationFilters, REGISTRATION_STATUSES, type RegistrationFilters } from "./rules";
+import { RegistrationActions, type Failure } from "./RegistrationActions";
+import {
+  parseRegistrationFilters,
+  REGISTRATION_STATUSES,
+  registrationStats,
+  type RegistrationFilters,
+} from "./rules";
 
 type LoadState =
   | { key: string; status: "error" }
@@ -45,16 +51,6 @@ const STATUS_TONE = {
 export function RegistrationStatusBadge({ status }: { status: EnrollmentStatus }) {
   const t = useTranslations("Admin.registrations.status");
   return <BaseStatusBadge tone={STATUS_TONE[status]}>{t(status)}</BaseStatusBadge>;
-}
-
-export function setQuery(updates: Record<string, string>) {
-  const params = new URLSearchParams(window.location.search);
-  for (const [key, value] of Object.entries(updates)) {
-    if (value) params.set(key, value);
-    else params.delete(key);
-  }
-  const query = params.toString();
-  window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
 }
 
 const columnHelper = adminTable.createAppColumnHelper<AdminRegistration>();
@@ -75,6 +71,18 @@ const formatEnrolled = (iso: string) => {
   return Number.isNaN(date.getTime()) ? iso : enrolledFormatter.format(date);
 };
 
+const startFormatter = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Phnom_Penh",
+});
+
+const formatStart = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : startFormatter.format(date).replace(",", "");
+};
+
 // T5.6: registrations list for Admins and Coordinators (GET /api/admin/registrations).
 export function RegistrationsScreen() {
   const t = useTranslations("Admin");
@@ -87,7 +95,14 @@ export function RegistrationsScreen() {
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${filterKey}#${attempt}`;
   const state = loaded?.key === requestKey ? loaded : { status: "loading" as const };
-  const [courseOptions, setCourseOptions] = useState<{ code: string; title: string }[]>([]);
+  const [courseOptions, setCourseOptions] = useState<
+    { code: string; title: string; fee: number }[]
+  >([]);
+  const [datesOpen, setDatesOpen] = useState(false);
+  const [changed, setChanged] = useState<AdminRegistration | null>(null);
+  // A change that failed after staff had moved on to another row.
+  const [failed, setFailed] = useState<{ reference: string; failure: Failure } | null>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -106,14 +121,15 @@ export function RegistrationsScreen() {
 
   useEffect(() => {
     getAdminCourses().then(
-      ({ courses }) => setCourseOptions(courses.map(({ code, title }) => ({ code, title }))),
+      ({ courses }) =>
+        setCourseOptions(courses.map(({ code, title, fee }) => ({ code, title, fee }))),
       () => undefined,
     );
   }, []);
 
   const options =
     filters.course && !courseOptions.some((c) => c.code === filters.course)
-      ? [{ code: filters.course, title: "" }, ...courseOptions]
+      ? [{ code: filters.course, title: "", fee: 0 }, ...courseOptions]
       : courseOptions;
   const hasFilters = Object.values(filters).some(Boolean);
   const registrations = useMemo(
@@ -125,11 +141,27 @@ export function RegistrationsScreen() {
     () => registrations.filter((r) => !filters.status || r.status === filters.status),
     [registrations, filters.status],
   );
-  const counts = useMemo(() => {
-    const of = (status: EnrollmentStatus) =>
-      registrations.filter((r) => r.status === status).length;
-    return { pending: of("pending"), confirmed: of("confirmed"), cancelled: of("cancelled") };
-  }, [registrations]);
+  const counts = useMemo(() => registrationStats(registrations), [registrations]);
+  const fees = useMemo(
+    () => Object.fromEntries(courseOptions.map((c) => [c.code, c.fee])),
+    [courseOptions],
+  );
+  const showDates = datesOpen || Boolean(filters.from || filters.to);
+
+  function handleChanged(updated: AdminRegistration) {
+    setLoaded((current) =>
+      current?.status === "ready"
+        ? {
+            ...current,
+            registrations: current.registrations.map((r) =>
+              r.reference === updated.reference ? updated : r,
+            ),
+          }
+        : current,
+    );
+    setChanged(updated);
+    setFailed(null);
+  }
 
   const columns = useMemo(
     () =>
@@ -143,7 +175,7 @@ export function RegistrationsScreen() {
                 type="button"
                 className="cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
               >
-                <span className="block font-mono text-[13px] font-bold whitespace-nowrap text-admin-ink">
+                <span className="block font-mono text-[13px] font-bold whitespace-nowrap text-admin-ink transition-colors group-hover/row:text-admin-brand">
                   {r.reference}
                 </span>
                 <span className="mt-0.5 block text-[11px] text-admin-muted">
@@ -158,42 +190,49 @@ export function RegistrationsScreen() {
           header: tReg("columns.student"),
           cell: ({ row }) => (
             <div className="min-w-0">
-              <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
+              <p className="text-[13px] font-semibold text-admin-ink">{row.original.name}</p>
               <p className="mt-0.5 font-mono text-[11px] whitespace-nowrap text-admin-muted">
                 {row.original.studentId}
               </p>
             </div>
           ),
         }),
-        columnHelper.accessor("courseCode", {
+        columnHelper.accessor((r) => `${r.courseCode} ${r.courseTitle}`, {
+          id: "course",
           header: tReg("columns.course"),
-          cell: ({ row }) => {
-            const style = CATEGORY_STYLE[row.original.category];
-            return (
-              <div className="min-w-0">
-                <NextLink
-                  href={`/admin/registrations?course=${encodeURIComponent(row.original.courseCode)}`}
-                  className={cn(
-                    "font-mono text-[12px] font-bold whitespace-nowrap hover:underline",
-                    style.text,
-                  )}
-                >
-                  {row.original.courseCode}
-                </NextLink>
-                <p className="mt-0.5 max-w-56 truncate text-[12px] text-admin-muted">
-                  {row.original.courseTitle}
-                </p>
-              </div>
-            );
-          },
+          cell: ({ row }) => (
+            <div className="whitespace-nowrap" title={row.original.courseTitle}>
+              <p
+                className={cn(
+                  "font-mono text-[13px] font-bold",
+                  CATEGORY_STYLE[row.original.category].text,
+                )}
+              >
+                {row.original.courseCode}
+              </p>
+              <p className="mt-0.5 text-[12px] text-admin-muted">
+                {formatStart(row.original.startsAt)}
+              </p>
+            </div>
+          ),
+        }),
+        columnHelper.accessor((r) => fees[r.courseCode] ?? -1, {
+          id: "fee",
+          header: tReg("columns.fee"),
+          enableGlobalFilter: false,
+          cell: (info) => (
+            <span className="font-semibold tabular-nums">
+              {info.getValue() < 0 ? "—" : `$${info.getValue()}`}
+            </span>
+          ),
         }),
         columnHelper.accessor("status", {
-          header: tReg("columns.status"),
+          header: tReg("columns.seat"),
           enableGlobalFilter: false,
           cell: (info) => <RegistrationStatusBadge status={info.getValue()} />,
         }),
       ]),
-    [tReg],
+    [fees, tReg],
   );
 
   const csvColumns = useMemo<CsvColumn<AdminRegistration>[]>(
@@ -213,7 +252,7 @@ export function RegistrationsScreen() {
     [tReg],
   );
 
-  const loading = state.status === "loading";
+  const loading = state.status !== "ready";
   // Rendered by the table so its search box and export button sit in the page header.
   const header = (controls?: ReactNode) => (
     <>
@@ -222,11 +261,11 @@ export function RegistrationsScreen() {
         subtitle={t("sections.registrations")}
         actions={controls}
       />
-      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <AdminStatCard
-          label={tReg("stats.total")}
-          value={loading ? "—" : registrations.length}
-          hint={tReg("stats.totalHint")}
+          label={tReg("stats.new")}
+          value={loading ? "—" : counts.newThisWeek}
+          hint={tReg("stats.newHint", { total: registrations.length })}
         />
         <AdminStatCard
           label={tReg("stats.pending")}
@@ -237,7 +276,7 @@ export function RegistrationsScreen() {
         <AdminStatCard
           label={tReg("stats.confirmed")}
           value={loading ? "—" : counts.confirmed}
-          hint={tReg("stats.confirmedHint")}
+          hint={tReg("stats.confirmedHint", { count: counts.seatCourses })}
           tone="success"
         />
         <AdminStatCard
@@ -246,6 +285,31 @@ export function RegistrationsScreen() {
           hint={tReg("stats.cancelledHint")}
         />
       </div>
+      {changed ? (
+        <p
+          ref={noticeRef}
+          tabIndex={-1}
+          role="status"
+          className="flex scroll-mt-20 items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
+        >
+          <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {tReg("panel.changed", {
+            reference: changed.reference,
+            status: tReg(`status.${changed.status}`).toLowerCase(),
+          })}
+        </p>
+      ) : null}
+      {failed ? (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive"
+        >
+          {tReg("panel.failed", {
+            reference: failed.reference,
+            reason: tReg(`detail.errors.${failed.failure}`),
+          })}
+        </p>
+      ) : null}
     </>
   );
 
@@ -281,7 +345,16 @@ export function RegistrationsScreen() {
     <section className="flex flex-col gap-5">
       <DataTable
         header={header}
-        detail={(registration) => <RegistrationPanel registration={registration} />}
+        detail={(registration) => (
+          <RegistrationPanel
+            key={registration.reference}
+            registration={registration}
+            fee={fees[registration.courseCode]}
+            noticeRef={noticeRef}
+            onChanged={handleChanged}
+            onFailedLate={(reference, failure) => setFailed({ reference, failure })}
+          />
+        )}
         data={visible}
         columns={columns}
         csvColumns={csvColumns}
@@ -291,10 +364,8 @@ export function RegistrationsScreen() {
         emptyMessage={hasFilters ? tReg("emptyFiltered") : tReg("empty")}
         exportFilename="registrations.csv"
         getRowId={(r) => r.reference}
-        initialSearch={searchParams.get("q") ?? ""}
-        onSearchChange={(q) => setQuery({ q })}
         toolbar={
-          <fieldset className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+          <fieldset className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
             <legend className="sr-only">{tReg("filters.legend")}</legend>
             <div className="flex flex-wrap items-center gap-1.5">
               <FilterPill
@@ -329,34 +400,45 @@ export function RegistrationsScreen() {
                   </option>
                 ))}
               </select>
-              <input
-                type="date"
-                aria-label={tReg("filters.from")}
-                className={dateControl}
-                value={filters.from}
-                max={filters.to || undefined}
-                onChange={(e) => setQuery({ from: e.target.value })}
-              />
-              <input
-                type="date"
-                aria-label={tReg("filters.to")}
-                className={dateControl}
-                value={filters.to}
-                min={filters.from || undefined}
-                onChange={(e) => setQuery({ to: e.target.value })}
-              />
-              {hasFilters ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className={cn("h-9 rounded-[10px]", ADMIN_BTN_OUTLINE)}
-                  onClick={() => setQuery({ course: "", status: "", from: "", to: "" })}
-                >
-                  <XIcon aria-hidden="true" />
-                  {tReg("filters.clear")}
-                </Button>
-              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 border-admin-control bg-white px-3.5 text-[13px] text-admin-ink hover:bg-admin-soft"
+                aria-expanded={showDates}
+                aria-controls="registration-dates"
+                onClick={() => {
+                  if (showDates) setQuery({ from: "", to: "" });
+                  setDatesOpen(!showDates);
+                }}
+              >
+                {showDates ? tReg("filters.clearDates") : tReg("filters.dates")}
+              </Button>
+            </div>
+            <div
+              id="registration-dates"
+              hidden={!showDates}
+              className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-semibold text-admin-muted [&[hidden]]:hidden"
+            >
+              <label className="flex items-center gap-2">
+                {tReg("filters.from")}
+                <input
+                  type="date"
+                  className={dateControl}
+                  value={filters.from}
+                  max={filters.to || undefined}
+                  onChange={(e) => setQuery({ from: e.target.value })}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                {tReg("filters.to")}
+                <input
+                  type="date"
+                  className={dateControl}
+                  value={filters.to}
+                  min={filters.from || undefined}
+                  onChange={(e) => setQuery({ to: e.target.value })}
+                />
+              </label>
             </div>
           </fieldset>
         }
@@ -365,9 +447,20 @@ export function RegistrationsScreen() {
   );
 }
 
-function RegistrationPanel({ registration: r }: { registration: AdminRegistration }) {
+function RegistrationPanel({
+  registration: r,
+  fee,
+  noticeRef,
+  onChanged,
+  onFailedLate,
+}: {
+  registration: AdminRegistration;
+  fee?: number;
+  noticeRef: RefObject<HTMLElement | null>;
+  onChanged: (registration: AdminRegistration) => void;
+  onFailedLate: (reference: string, failure: Failure) => void;
+}) {
   const tReg = useTranslations("Admin.registrations");
-  const none = tReg("detail.none");
   return (
     <>
       <div className="flex items-center justify-between gap-3">
@@ -376,23 +469,40 @@ function RegistrationPanel({ registration: r }: { registration: AdminRegistratio
       </div>
       <p className="mt-2.5 font-mono text-[15px] font-bold">{r.reference}</p>
       <dl className="mt-3.5 border-b border-admin-line">
-        <DetailRow label={tReg("columns.student")}>{r.name}</DetailRow>
-        <DetailRow label={tReg("csv.studentId")}>
+        <DetailRow label={tReg("columns.student")} strong>
+          {r.name}
+        </DetailRow>
+        <DetailRow label={tReg("csv.studentId")} strong>
           <span className="font-mono">{r.studentId}</span>
         </DetailRow>
         <DetailRow label={tReg("csv.email")}>{r.email}</DetailRow>
         <DetailRow label={tReg("csv.phone")}>{r.phone}</DetailRow>
-        <DetailRow label={tReg("csv.organization")}>{r.organization || none}</DetailRow>
-        <DetailRow label={tReg("columns.course")}>
+        <DetailRow label={tReg("csv.organization")}>
+          {r.organization || tReg("detail.none")}
+        </DetailRow>
+        <DetailRow label={tReg("columns.course")}>{r.courseTitle}</DetailRow>
+        <DetailRow label={tReg("panel.batch")} strong>
           <span className={cn("font-mono", CATEGORY_STYLE[r.category].text)}>{r.courseCode}</span>
         </DetailRow>
         <DetailRow label={tReg("detail.startsAt")}>{formatCourseDate(r.startsAt)}</DetailRow>
+        <DetailRow label={tReg("columns.fee")} strong>
+          {fee === undefined ? "—" : `$${fee}`}
+        </DetailRow>
       </dl>
-      <Button asChild className={cn("mt-4 w-full", ADMIN_BTN_PRIMARY)}>
-        <NextLink href={`/admin/registrations/${encodeURIComponent(r.reference)}`}>
-          {tReg("panel.open")}
-        </NextLink>
-      </Button>
+      <div className="mt-4 grid grid-cols-2 gap-2 [&>:is(a,button)]:h-9 [&>:is(a,button)]:px-3 [&>:is(a,button)]:text-[13px] [&_a:nth-child(odd)]:col-span-2">
+        <RegistrationActions
+          compact
+          registration={r}
+          noticeRef={noticeRef}
+          onChanged={onChanged}
+          onFailedLate={onFailedLate}
+        />
+        <Button asChild variant="outline" className={ADMIN_BTN_OUTLINE}>
+          <NextLink href={`/admin/registrations/${encodeURIComponent(r.reference)}`}>
+            {tReg("panel.open")}
+          </NextLink>
+        </Button>
+      </div>
     </>
   );
 }

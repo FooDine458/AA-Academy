@@ -1,12 +1,10 @@
 import {
   columnFilteringFeature,
   createFilteredRowModel,
-  createPaginatedRowModel,
   createSortedRowModel,
   createTableHook,
   filterFn_includesString,
   globalFilteringFeature,
-  rowPaginationFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
@@ -17,16 +15,14 @@ import {
   type RowData,
 } from "@tanstack/react-table";
 
-// T5.1: one shared table setup for every admin screen: sorting, search, pagination.
+// T5.1: one shared table setup for every admin screen: sorting and search. DataTable pages the rows itself, from the URL.
 // Features stay at module scope so table models are not rebuilt on each render.
 export const adminTableFeatures = tableFeatures({
   rowSortingFeature,
   columnFilteringFeature,
   globalFilteringFeature,
-  rowPaginationFeature,
   sortedRowModel: createSortedRowModel(),
   filteredRowModel: createFilteredRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
   sortFns: {
     alphanumeric: sortFn_alphanumeric,
     basic: sortFn_basic,

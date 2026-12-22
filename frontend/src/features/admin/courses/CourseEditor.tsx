@@ -7,6 +7,7 @@ import {
   ArrowLeftIcon,
   CheckCircle2Icon,
   LockIcon,
+  RefreshCwIcon,
   SendIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -26,18 +27,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { applyFieldErrors, errorStatus, Field } from "@/features/auth/components/FormParts";
-import { trainers } from "@/features/trainers/data";
 import {
   ApiError,
   archiveAdminCourse,
   createAdminCourse,
   deleteAdminCourse,
   getAdminCourse,
+  getAdminTrainers,
   previewAdminCourseCode,
   publishAdminCourse,
   updateAdminCourse,
   type AdminCourse,
   type AdminCourseInput,
+  type AdminTrainer,
   type SessionUser,
 } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/session";
@@ -166,10 +168,12 @@ function FailureAlert({ failure }: { failure: Failure }) {
 export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
   const tCourses = useTranslations("Admin.courses");
   const tEditor = useTranslations("Admin.courses.editor");
+  const tNav = useTranslations("Admin.nav");
   const router = useRouter();
   const { user } = useSession();
   const role: Role = user?.role ?? "student";
   const [state, setState] = useState<LoadState | null>(id ? { status: "loading" } : null);
+  const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(saved === "created" ? "created" : null);
   const [formDirty, setFormDirty] = useState(false);
   const noticeRef = useRef<HTMLParagraphElement>(null);
@@ -189,7 +193,7 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   const course = state?.status === "ready" ? state.course : undefined;
 
@@ -212,8 +216,8 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
         </NextLink>
         <div className="mt-3">
           <AdminPageHeader
-            title={course ? course.title : tEditor("newTitle")}
-            subtitle={course ? tEditor("editLead") : tEditor("newLead")}
+            title={course?.title ?? (id ? tNav("courses") : tEditor("newTitle"))}
+            subtitle={course ? tEditor("editLead") : id ? undefined : tEditor("newLead")}
             actions={course ? <StatusBadge status={course.status} /> : undefined}
           />
         </div>
@@ -254,9 +258,23 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
               </p>
             </div>
           </div>
-          <Button asChild variant="outline" className="mt-5">
-            <NextLink href="/admin/courses">{tEditor("back")}</NextLink>
-          </Button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {state.status === "error" && (
+              <Button
+                type="button"
+                onClick={() => {
+                  setState({ status: "loading" });
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                {tCourses("retry")}
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <NextLink href="/admin/courses">{tEditor("back")}</NextLink>
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
@@ -305,6 +323,7 @@ function CourseForm({
   const tErrors = useTranslations("Admin.courses.form.errors");
   const tEditor = useTranslations("Admin.courses.editor");
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [trainers, setTrainers] = useState<Pick<AdminTrainer, "id" | "name">[]>([]);
   const readOnly = course ? !canEditCourse(role, course.status) : false;
   const reason = course ? readOnlyReason(role, course.status) : null;
   const identityLocked = course?.status === "published";
@@ -322,6 +341,19 @@ function CourseForm({
   });
 
   useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    getAdminTrainers().then(
+      (r) => setTrainers(r.trainers),
+      () => undefined,
+    );
+  }, []);
+  // Keeps the assigned trainer selectable while the list loads, or by ID if it is not in there.
+  const assigned = course?.trainerId;
+  const trainerOptions =
+    assigned && !trainers.some((tr) => tr.id === assigned)
+      ? [{ id: assigned, name: "" }, ...trainers]
+      : trainers;
 
   const level = useWatch({ control, name: "level" });
 
@@ -487,9 +519,9 @@ function CourseForm({
             {(describedBy) => (
               <select {...select("trainerId", describedBy)}>
                 <option value="">{tForm("trainerTbc")}</option>
-                {trainers.map((trainer) => (
+                {trainerOptions.map((trainer) => (
                   <option key={trainer.id} value={trainer.id}>
-                    {trainer.name} ({trainer.id})
+                    {trainer.name ? `${trainer.name} (${trainer.id})` : trainer.id}
                   </option>
                 ))}
               </select>

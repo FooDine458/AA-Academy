@@ -21,6 +21,9 @@ describe("inquirySchema", () => {
   it("allows an empty phone", () => {
     expect(inquirySchema.safeParse({ ...valid, phone: "" }).success).toBe(true);
   });
+  it("trims spaces around a phone number", () => {
+    expect(inquirySchema.parse({ ...valid, phone: " 012-000-123 " }).phone).toBe("012-000-123");
+  });
   it("maps each rule to its key", () => {
     expect(firstKey({ name: "  " })).toBe("nameRequired");
     expect(firstKey({ name: "a".repeat(101) })).toBe("nameTooLong");

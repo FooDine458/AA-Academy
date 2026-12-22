@@ -75,10 +75,10 @@ export function CourseCta({ course }: { course: Course }) {
         "inline-flex h-10 items-center rounded-full px-[18px] text-[13px] font-bold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2",
         full
           ? "border border-foreground/20 bg-card text-foreground hover:bg-secondary"
-          : "bg-brand text-white hover:bg-brand-deep",
+          : "bg-primary text-white hover:bg-brand-deep",
       )}
     >
-      {full ? t("joinWaitlist") : t("register")}
+      {course.status === "closed" ? t("viewDetails") : full ? t("joinWaitlist") : t("register")}
       <span className="sr-only">: {course.code}</span>
     </Link>
   );

@@ -20,7 +20,7 @@ export const mainNav: NavEntry[] = [
       { key: "allCourses", href: "/courses" },
       { key: "shortCourses", href: "/courses?duration=short" },
       { key: "longCourses", href: "/courses?duration=long" },
-      { key: "onlineLearning", href: "/courses?mode=online_live" },
+      { key: "onlineLearning", href: "/courses?format=online_live" },
       { key: "events", href: "/events" },
     ],
   },

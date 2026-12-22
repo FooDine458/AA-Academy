@@ -3,12 +3,13 @@
 import { useLocale } from "next-intl";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { getMe, logout as logoutRequest, type SessionUser } from "@/lib/api/client";
+import { ApiError, getMe, logout as logoutRequest, type SessionUser } from "@/lib/api/client";
 
 type Session =
   | { status: "loading"; user: null }
   | { status: "signed-in"; user: SessionUser }
-  | { status: "signed-out"; user: null };
+  | { status: "signed-out"; user: null }
+  | { status: "error"; user: null }; // the API failed, so we do not know
 
 const SessionContext = createContext<(Session & { logout: () => Promise<void> }) | null>(null);
 
@@ -21,7 +22,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     getMe().then(
       ({ user }) => setSession({ status: "signed-in", user }),
-      () => setSession({ status: "signed-out", user: null }),
+      (e: unknown) =>
+        setSession({
+          status: e instanceof ApiError && e.status === 401 ? "signed-out" : "error",
+          user: null,
+        }),
     );
   }, []);
 

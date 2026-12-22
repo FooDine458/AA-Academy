@@ -9,7 +9,15 @@ describe("safeNext", () => {
   });
 
   it("rejects other sites and empty values", () => {
-    for (const bad of ["//evil.example", "/\\evil.example", "https://evil.example", "", null]) {
+    for (const bad of [
+      "//evil.example",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "https://evil.example",
+      "",
+      null,
+    ]) {
       expect(safeNext(bad)).toBeNull();
     }
   });

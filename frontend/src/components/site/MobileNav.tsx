@@ -5,7 +5,7 @@ import { MobileAccount } from "./AccountMenu";
 import { MenuIcon, XIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,9 +26,10 @@ import { currentLink, isActive, isGroup, isLink, mainNav } from "./nav-items";
 // `account` replaces the session-driven Login / My account part (the dev member header passes its own).
 export function MobileNav({ account }: { account?: ReactNode }) {
   const t = useTranslations("Nav");
+  const [open, setOpen] = useState(false);
 
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("openMenu")}>
           <MenuIcon className="size-6" />
@@ -54,7 +55,7 @@ export function MobileNav({ account }: { account?: ReactNode }) {
         </Suspense>
 
         <div className="mt-auto flex flex-col gap-4 border-t border-border px-5 py-6">
-          <LocaleSwitcher />
+          <LocaleSwitcher onSelect={() => setOpen(false)} />
           {account ? <SheetClose asChild>{account}</SheetClose> : <MobileAccount />}
         </div>
       </SheetContent>
@@ -84,7 +85,10 @@ function MobileLinks({ search }: { search: string }) {
         const Icon = group.icon;
         return (
           <div key={group.key}>
-            <p id={`mobile-nav-${group.key}`} className="eyebrow px-3 pb-2 text-muted-foreground flex items-center gap-1.5">
+            <p
+              id={`mobile-nav-${group.key}`}
+              className="eyebrow px-3 pb-2 text-muted-foreground flex items-center gap-1.5"
+            >
               {Icon && <Icon className="size-4" />}
               {t(group.key)}
             </p>
@@ -116,7 +120,7 @@ function MobileLinks({ search }: { search: string }) {
                 <Link
                   href={entry.href}
                   aria-current={active ? "page" : undefined}
-                  className={linkClass(active)}
+                  className={cn(linkClass(active), "flex items-center gap-2")}
                 >
                   {Icon && <Icon className="size-4 shrink-0" />}
                   {t(entry.key)}

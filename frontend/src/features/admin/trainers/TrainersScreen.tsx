@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangleIcon, CheckCircle2Icon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -96,10 +96,7 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
           <>
             {controls}
             <Button asChild className={ADMIN_BTN_PRIMARY}>
-              <NextLink href="/admin/trainers/new">
-                <PlusIcon aria-hidden="true" />
-                {tTrainers("add")}
-              </NextLink>
+              <NextLink href="/admin/trainers/new">{tTrainers("add")}</NextLink>
             </Button>
           </>
         }
@@ -115,20 +112,20 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
         </p>
       )}
 
-      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <AdminStatCard
           label={tTrainers("stats.total")}
-          value={state.status === "loading" ? "—" : trainers.length}
+          value={state.status !== "ready" ? "—" : trainers.length}
           hint={tTrainers("stats.totalHint")}
         />
         <AdminStatCard
           label={tTrainers("stats.assigned")}
-          value={state.status === "loading" ? "—" : assigned}
+          value={state.status !== "ready" ? "—" : assigned}
           hint={tTrainers("stats.assignedHint")}
         />
         <AdminStatCard
           label={tTrainers("stats.unassigned")}
-          value={state.status === "loading" ? "—" : courses.length - assigned}
+          value={state.status !== "ready" ? "—" : courses.length - assigned}
           hint={tTrainers("stats.unassignedHint")}
           tone="warn"
         />
@@ -269,7 +266,7 @@ function NeedsTrainer({ courses }: { courses: AdminCourse[] }) {
               <span className="text-admin-muted">{formatCourseDate(c.startsAt)}</span>
             </p>
             <p className="mt-1 text-[13px] font-semibold">{c.title}</p>
-            <Button asChild variant="outline" size="sm" className={cn("mt-2.5", ADMIN_BTN_OUTLINE)}>
+            <Button asChild size="sm" className={cn("mt-2.5", ADMIN_BTN_PRIMARY)}>
               <NextLink
                 href={`/admin/courses/${encodeURIComponent(c.id)}`}
                 aria-label={tTrainers("needs.assignLabel", { code: c.code })}

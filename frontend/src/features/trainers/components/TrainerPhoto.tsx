@@ -12,7 +12,7 @@ export function TrainerPhoto({ name, className }: { name: string; className?: st
       role="img"
       aria-label={label}
       className={cn(
-        "flex aspect-[4/5] items-center justify-center rounded-xl bg-foreground/8 p-4 text-center text-sm text-muted-foreground",
+        "flex aspect-[4/5] items-center justify-center rounded-xl bg-foreground/8 p-4 text-center text-sm text-foreground/75",
         className,
       )}
     >

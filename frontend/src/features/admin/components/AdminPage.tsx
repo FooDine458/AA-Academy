@@ -6,11 +6,11 @@ import type { ReactNode } from "react";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
-/** Shared class strings so admin buttons read as the black/white rounded-md controls in the design. */
+/** Shared class strings so admin buttons read as the black/white pills in the design. */
 export const ADMIN_BTN_PRIMARY =
-  "rounded-md bg-admin-ink text-white shadow-none hover:bg-black focus-visible:ring-admin-ink/25 focus-visible:ring-offset-0";
+  "bg-admin-ink text-white shadow-none hover:bg-black focus-visible:ring-admin-ink/25 focus-visible:ring-offset-0";
 export const ADMIN_BTN_OUTLINE =
-  "rounded-md border-admin-control bg-white text-admin-ink shadow-none hover:border-[#d6d1c9] hover:bg-admin-soft focus-visible:ring-admin-ink/20 focus-visible:ring-offset-0";
+  "border-admin-control bg-white text-admin-ink shadow-none hover:border-[#d6d1c9] hover:bg-admin-soft focus-visible:ring-admin-ink/20 focus-visible:ring-offset-0";
 export const ADMIN_PANEL = "rounded-xl border border-admin-border bg-white";
 export const ADMIN_CELL_LINK = "text-[13px] font-bold text-admin-brand hover:underline";
 
@@ -48,12 +48,10 @@ export function AdminPageHeader({
   title,
   subtitle,
   actions,
-  sample = true,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
-  sample?: boolean;
 }) {
   const t = useTranslations("Admin");
   return (
@@ -63,7 +61,7 @@ export function AdminPageHeader({
           <h1 className="text-[30px] leading-tight font-bold tracking-[-0.02em] text-admin-ink">
             {title}
           </h1>
-          {sample ? (
+          {process.env.NEXT_PUBLIC_API_MOCKING === "enabled" ? (
             <span className="rounded-full bg-admin-warn-bg px-2.5 py-1.5 text-[11px] leading-none font-bold text-admin-warn-text">
               {t("sampleData")}
             </span>
@@ -71,7 +69,7 @@ export function AdminPageHeader({
         </div>
         {subtitle ? <p className="mt-1 text-sm text-admin-muted">{subtitle}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
+      <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full [&_[data-slot=button]]:h-11 [&_[data-slot=button]]:px-4.5 [&_[data-slot=button]]:text-[13px]">
         {actions}
         <AdminUserChip />
       </div>
@@ -110,11 +108,21 @@ export function AdminStatCard({
 }
 
 /** Label and value line in a detail panel. */
-export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+export function DetailRow({
+  label,
+  strong = false,
+  children,
+}: {
+  label: string;
+  strong?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="flex justify-between gap-3 border-t border-admin-line py-2.5 text-[13px]">
       <dt className="shrink-0 text-admin-muted">{label}</dt>
-      <dd className="min-w-0 text-right font-semibold break-words">{children}</dd>
+      <dd className={cn("min-w-0 text-right break-words", strong && "font-semibold")}>
+        {children}
+      </dd>
     </div>
   );
 }

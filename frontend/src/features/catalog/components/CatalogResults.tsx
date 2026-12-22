@@ -32,6 +32,7 @@ export async function CatalogResults({ searchParams }: { searchParams: Promise<R
               <FilterForm q={q} id="sheet" showHeader={false} />
             </FilterSheet>
           </div>
+          <h2 className="sr-only">{t("results")}</h2>
           <Toolbar q={q} total={total} />
           {items.length ? (
             <ul

@@ -8,22 +8,22 @@ export function OpeningHours() {
 
   return (
     <section aria-label={t("label")} className="container-site">
-      <dl className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         <div className={`${card} bg-card`}>
           <span aria-hidden className="size-4 shrink-0 rounded-full bg-brand/80" />
-          <div>
+          <dl>
             <dt className="eyebrow text-muted-foreground">{t("weekdays")}</dt>
             <dd className="text-xl font-bold">{t("weekdayHours")}</dd>
-          </div>
+          </dl>
         </div>
         <div className={`${card} bg-footer text-white`}>
           <span aria-hidden className="size-4 shrink-0 rounded-full bg-emerald-300" />
-          <div>
+          <dl>
             <dt className="eyebrow text-white/80">{t("weekend")}</dt>
             <dd className="text-xl font-bold">{t("closed")}</dd>
-          </div>
+          </dl>
         </div>
-      </dl>
+      </div>
     </section>
   );
 }

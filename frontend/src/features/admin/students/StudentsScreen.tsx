@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -15,7 +14,6 @@ import {
   AdminStatCard,
 } from "@/features/admin/components/AdminPage";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
-import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getAdminStudents, type AdminStudent } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -40,7 +38,6 @@ function initials(name: string) {
 export function StudentsScreen() {
   const t = useTranslations("Admin");
   const tStu = useTranslations("Admin.students");
-  const searchParams = useSearchParams();
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<LoadState | null>(null);
   const state = loaded?.attempt === attempt ? loaded : { status: "loading" as const };
@@ -94,7 +91,9 @@ export function StudentsScreen() {
                 {initials(row.original.name)}
               </span>
               <span className="min-w-0">
-                <span className="block font-semibold text-admin-ink">{row.original.name}</span>
+                <span className="block font-semibold text-admin-ink transition-colors group-hover/row:text-admin-brand">
+                  {row.original.name}
+                </span>
                 <span className="mt-0.5 block font-mono text-[11px] whitespace-nowrap text-admin-muted">
                   {row.original.studentId}
                 </span>
@@ -149,25 +148,25 @@ export function StudentsScreen() {
         actions={controls}
       />
 
-      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <AdminStatCard
           label={tStu("stats.total")}
-          value={state.status === "loading" ? "—" : stats.total}
+          value={state.status !== "ready" ? "—" : stats.total}
           hint={tStu("stats.totalHint")}
         />
         <AdminStatCard
           label={tStu("stats.withEnrollments")}
-          value={state.status === "loading" ? "—" : stats.withEnrollments}
+          value={state.status !== "ready" ? "—" : stats.withEnrollments}
           hint={tStu("stats.withEnrollmentsHint")}
         />
         <AdminStatCard
           label={tStu("stats.enrollments")}
-          value={state.status === "loading" ? "—" : stats.enrollments}
+          value={state.status !== "ready" ? "—" : stats.enrollments}
           hint={tStu("stats.enrollmentsHint")}
         />
         <AdminStatCard
           label={tStu("stats.organizations")}
-          value={state.status === "loading" ? "—" : stats.organizations}
+          value={state.status !== "ready" ? "—" : stats.organizations}
           hint={tStu("stats.organizationsHint")}
         />
       </div>
@@ -211,8 +210,6 @@ export function StudentsScreen() {
           emptyMessage={tStu("empty")}
           exportFilename="students.csv"
           getRowId={(s) => s.studentId}
-          initialSearch={searchParams.get("q") ?? ""}
-          onSearchChange={(q) => setQuery({ q })}
         />
       )}
     </section>
