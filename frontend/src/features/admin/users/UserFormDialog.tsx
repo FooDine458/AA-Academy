@@ -185,7 +185,7 @@ function StaffAccountForm({
       </div>
 
       <DialogFooter className="mt-6">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="cancel" onClick={onCancel}>
           {tUsers("form.cancel")}
         </Button>
         <Button type="submit" disabled={isSubmitting}>

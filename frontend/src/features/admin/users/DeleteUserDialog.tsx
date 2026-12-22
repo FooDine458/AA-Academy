@@ -139,7 +139,7 @@ function DeleteConfirmBody({
       )}
 
       <DialogFooter className="mt-2">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={deleting} autoFocus>
+        <Button type="button" variant="cancel" onClick={onCancel} disabled={deleting} autoFocus>
           {tDelete("cancel")}
         </Button>
         <Button

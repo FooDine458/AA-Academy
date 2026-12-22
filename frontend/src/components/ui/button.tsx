@@ -20,6 +20,8 @@ const buttonVariants = cva(
         ghost: "text-foreground hover:bg-foreground/5 aria-expanded:bg-foreground/5",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:ring-destructive/20",
+        cancel:
+          "bg-primary text-primary-foreground hover:bg-brand-deep focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         link: "rounded-none px-0 text-foreground underline decoration-brand decoration-2 underline-offset-8 hover:decoration-foreground",
       },
       size: {

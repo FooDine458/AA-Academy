@@ -123,10 +123,7 @@ export function RegistrationActions({
           <DialogTrigger asChild>
             <Button
               type="button"
-              variant={compact ? "outline" : "destructive"}
-              className={
-                compact ? "text-[#b91c1c] hover:border-[#b91c1c]/40 hover:bg-[#fdecec]" : undefined
-              }
+              variant="cancel"
               disabled={saving}
             >
               {compact ? tPanel("cancel") : tDetail("cancel")}

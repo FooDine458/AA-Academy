@@ -706,7 +706,7 @@ function CourseForm({
 
         {!readOnly && (
           <div className="flex flex-wrap justify-end gap-3">
-            <Button asChild variant="outline">
+            <Button asChild variant="cancel">
               <NextLink href="/admin/courses">{tForm("cancel")}</NextLink>
             </Button>
             <Button type="submit" disabled={isSubmitting}>
@@ -966,7 +966,7 @@ function ConfirmActionDialog({
             <DialogFooter className="mt-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="cancel"
                 onClick={() => {
                   setFailure(null);
                   onClose();

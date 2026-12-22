@@ -29,7 +29,7 @@ export function HeroSection() {
                 <ArrowUpRightIcon data-icon="inline-end" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" className="bg-ink shadow-none hover:bg-foreground/90">
               <Link href="/courses">{t("applyNow")}</Link>
             </Button>
           </div>

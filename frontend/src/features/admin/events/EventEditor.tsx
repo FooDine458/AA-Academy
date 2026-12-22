@@ -404,7 +404,7 @@ function EventForm({
           <span />
         )}
         <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline">
+          <Button asChild variant="cancel">
             <NextLink href="/admin/events">{tForm("cancel")}</NextLink>
           </Button>
           <Button type="submit" disabled={isSubmitting}>
@@ -542,7 +542,7 @@ function DeleteEventDialog({
         </DialogHeader>
         {failure && <FailureAlert failure={failure} />}
         <DialogFooter className="mt-2">
-          <Button type="button" variant="outline" onClick={close} disabled={working} autoFocus>
+          <Button type="button" variant="cancel" onClick={close} disabled={working} autoFocus>
             {tDelete("cancel")}
           </Button>
           <Button
