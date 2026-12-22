@@ -81,9 +81,11 @@ function MobileLinks({ search }: { search: string }) {
     <nav aria-label={t("mainNav")} className="flex flex-col gap-6 px-3 py-6">
       {mainNav.filter(isGroup).map((group) => {
         const current = currentLink(group.links, pathname, search);
+        const Icon = group.icon;
         return (
           <div key={group.key}>
-            <p id={`mobile-nav-${group.key}`} className="eyebrow px-3 pb-2 text-muted-foreground">
+            <p id={`mobile-nav-${group.key}`} className="eyebrow px-3 pb-2 text-muted-foreground flex items-center gap-1.5">
+              {Icon && <Icon className="size-4" />}
               {t(group.key)}
             </p>
             <ul aria-labelledby={`mobile-nav-${group.key}`}>
@@ -107,6 +109,7 @@ function MobileLinks({ search }: { search: string }) {
       <ul className="border-t border-border pt-4">
         {mainNav.filter(isLink).map((entry) => {
           const active = isActive(pathname, [entry.href]);
+          const Icon = entry.icon;
           return (
             <li key={entry.key}>
               <SheetClose asChild>
@@ -115,6 +118,7 @@ function MobileLinks({ search }: { search: string }) {
                   aria-current={active ? "page" : undefined}
                   className={linkClass(active)}
                 >
+                  {Icon && <Icon className="size-4 shrink-0" />}
                   {t(entry.key)}
                 </Link>
               </SheetClose>

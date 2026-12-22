@@ -1,15 +1,20 @@
 import type { Messages } from "next-intl";
+import { GraduationCap, Info, Star, Mail } from "lucide-react";
+import type { SVGProps } from "react";
 
 type NavKey = keyof Messages["Nav"];
 
-export type NavLink = { key: NavKey; href: string };
-export type NavGroup = { key: NavKey; links: NavLink[]; activePrefixes: string[] };
+export type NavIcon = React.ComponentType<SVGProps<SVGSVGElement>>;
+
+export type NavLink = { key: NavKey; href: string; icon?: NavIcon };
+export type NavGroup = { key: NavKey; links: NavLink[]; activePrefixes: string[]; icon?: NavIcon };
 export type NavEntry = NavLink | NavGroup;
 
 // Main navigation from the prototype. Resources (Certificates, News) is hidden in Phase 1 (D11).
 export const mainNav: NavEntry[] = [
   {
     key: "training",
+    icon: GraduationCap,
     activePrefixes: ["/courses", "/events"],
     links: [
       { key: "allCourses", href: "/courses" },
@@ -21,6 +26,7 @@ export const mainNav: NavEntry[] = [
   },
   {
     key: "about",
+    icon: Info,
     activePrefixes: ["/about", "/trainers"],
     links: [
       { key: "whoWeAre", href: "/about" },
@@ -28,8 +34,8 @@ export const mainNav: NavEntry[] = [
       { key: "trainers", href: "/trainers" },
     ],
   },
-  { key: "membership", href: "/membership" },
-  { key: "contact", href: "/contact" },
+  { key: "membership", icon: Star, href: "/membership" },
+  { key: "contact", icon: Mail, href: "/contact" },
 ];
 
 export function isGroup(entry: NavEntry): entry is NavGroup {
