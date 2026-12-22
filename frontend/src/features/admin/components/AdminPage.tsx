@@ -6,12 +6,12 @@ import type { ReactNode } from "react";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
-/** Shared class strings so admin buttons read as the black/white rounded-xl controls in the design. */
+/** Shared class strings so admin buttons read as the black/white rounded-md controls in the design. */
 export const ADMIN_BTN_PRIMARY =
-  "rounded-xl bg-admin-ink text-white shadow-none hover:bg-black focus-visible:ring-admin-ink/25 focus-visible:ring-offset-0";
+  "rounded-md bg-admin-ink text-white shadow-none hover:bg-black focus-visible:ring-admin-ink/25 focus-visible:ring-offset-0";
 export const ADMIN_BTN_OUTLINE =
-  "rounded-xl border-admin-border bg-white text-admin-ink shadow-none hover:border-[#d6d1c9] hover:bg-admin-soft focus-visible:ring-admin-ink/20 focus-visible:ring-offset-0";
-export const ADMIN_PANEL = "rounded-2xl border border-admin-border bg-white";
+  "rounded-md border-admin-control bg-white text-admin-ink shadow-none hover:border-[#d6d1c9] hover:bg-admin-soft focus-visible:ring-admin-ink/20 focus-visible:ring-offset-0";
+export const ADMIN_PANEL = "rounded-xl border border-admin-border bg-white";
 export const ADMIN_CELL_LINK = "text-[13px] font-bold text-admin-brand hover:underline";
 
 function initials(name: string) {
@@ -28,10 +28,10 @@ export function AdminUserChip() {
   const { user } = useSession();
   if (!user) return null;
   return (
-    <span className="inline-flex h-11 items-center gap-2.5 rounded-full border border-admin-border bg-white pr-4 pl-1.5">
+    <span className="inline-flex h-11 items-center gap-2.5 rounded-full border border-admin-control bg-white pr-4 pl-1">
       <span
         aria-hidden="true"
-        className="flex size-8 items-center justify-center rounded-full bg-[#fbe7e5] text-[11px] font-bold text-admin-brand"
+        className="flex size-9 items-center justify-center rounded-full bg-[#fdecec] text-[13px] font-bold text-admin-brand"
       >
         {initials(user.name)}
       </span>
@@ -57,21 +57,21 @@ export function AdminPageHeader({
 }) {
   const t = useTranslations("Admin");
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.025em] text-admin-ink">
+          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.02em] text-admin-ink">
             {title}
           </h1>
           {sample ? (
-            <span className="rounded-md bg-admin-warn-bg px-2 py-0.5 text-[10px] font-bold tracking-wide text-admin-warn-text uppercase">
+            <span className="rounded-full bg-admin-warn-bg px-2.5 py-1.5 text-[11px] leading-none font-bold text-admin-warn-text">
               {t("sampleData")}
             </span>
           ) : null}
         </div>
-        {subtitle ? <p className="mt-1 text-[13px] text-admin-muted">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 text-sm text-admin-muted">{subtitle}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
         {actions}
         <AdminUserChip />
       </div>
@@ -92,19 +92,29 @@ export function AdminStatCard({
   tone?: "default" | "warn" | "success" | "muted";
 }) {
   return (
-    <div className={cn(ADMIN_PANEL, "min-w-0 p-5")}>
-      <p className="text-[12px] font-medium text-admin-muted">{label}</p>
+    <div className={cn(ADMIN_PANEL, "min-w-0 rounded-[18px] px-[22px] py-5")}>
+      <p className="text-[13px] text-admin-muted">{label}</p>
       <p
         className={cn(
-          "mt-2.5 text-[28px] leading-none font-extrabold tracking-tight tabular-nums",
+          "mt-2 text-[32px] leading-tight font-bold tabular-nums",
           tone === "warn" && "text-admin-warn-text",
-          tone === "success" && "text-status-open",
+          tone === "success" && "text-[#166534]",
           tone === "muted" && "text-admin-muted",
         )}
       >
         {value}
       </p>
-      {hint ? <p className="mt-2.5 text-[11px] leading-snug text-admin-muted">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[12px] leading-snug text-admin-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** Label and value line in a detail panel. */
+export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 border-t border-admin-line py-2.5 text-[13px]">
+      <dt className="shrink-0 text-admin-muted">{label}</dt>
+      <dd className="min-w-0 text-right font-semibold break-words">{children}</dd>
     </div>
   );
 }
@@ -112,10 +122,12 @@ export function AdminStatCard({
 /** Rounded filter pill (black when active, white outlined otherwise). */
 export function FilterPill({
   active,
+  count,
   children,
   onClick,
 }: {
   active: boolean;
+  count?: number;
   children: ReactNode;
   onClick: () => void;
 }) {
@@ -125,13 +137,14 @@ export function FilterPill({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-[12px] font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20",
+        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20",
         active
           ? "border-admin-ink bg-admin-ink text-white"
-          : "border-admin-border bg-white text-admin-ink hover:border-[#d6d1c9] hover:bg-admin-soft",
+          : "border-admin-control bg-white text-admin-ink hover:border-[#d6d1c9] hover:bg-admin-soft",
       )}
     >
       {children}
+      {count === undefined ? null : <span className="opacity-70">{count}</span>}
     </button>
   );
 }

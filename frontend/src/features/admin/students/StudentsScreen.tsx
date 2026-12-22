@@ -1,20 +1,26 @@
 "use client";
 
 import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
-import NextLink from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
-import { Button } from "@/components/ui/button";
-import { ADMIN_BTN_OUTLINE, ADMIN_PANEL, AdminPageHeader, AdminStatCard } from "@/features/admin/components/AdminPage";
+import { Button } from "@/components/admin/button";
+import {
+  ADMIN_BTN_OUTLINE,
+  ADMIN_PANEL,
+  AdminPageHeader,
+  AdminStatCard,
+} from "@/features/admin/components/AdminPage";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getAdminStudents, type AdminStudent } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+
+import { StudentPanel } from "./StudentPanel";
 
 type LoadState =
   | { attempt: number; status: "error" }
@@ -77,27 +83,29 @@ export function StudentsScreen() {
           id: "student",
           header: tStu("columns.student"),
           cell: ({ row }) => (
-            <div className="flex min-w-52 items-center gap-3">
+            <button
+              type="button"
+              className="flex min-w-52 cursor-pointer items-center gap-2.5 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
+            >
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f0eee9] text-[10px] font-bold text-[#6f6c66]"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-admin-line text-[10px] font-bold text-admin-ink"
               >
                 {initials(row.original.name)}
               </span>
-              <div className="min-w-0">
-                <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
-                <p className="mt-0.5 font-mono text-[11px] whitespace-nowrap text-admin-muted">
+              <span className="min-w-0">
+                <span className="block font-semibold text-admin-ink">{row.original.name}</span>
+                <span className="mt-0.5 block font-mono text-[11px] whitespace-nowrap text-admin-muted">
                   {row.original.studentId}
-                </p>
-              </div>
-            </div>
+                </span>
+              </span>
+            </button>
           ),
         }),
         columnHelper.accessor("organization", {
           header: tStu("columns.organization"),
           enableGlobalFilter: false,
-          cell: (info) =>
-            info.getValue() || <span className="text-admin-muted">—</span>,
+          cell: (info) => info.getValue() || <span className="text-admin-muted">—</span>,
         }),
         columnHelper.accessor("enrollmentCount", {
           header: tStu("columns.enrollments"),
@@ -111,21 +119,6 @@ export function StudentsScreen() {
             <span className="whitespace-nowrap text-admin-muted">
               {formatCourseDate(info.getValue())}
             </span>
-          ),
-        }),
-        columnHelper.display({
-          id: "actions",
-          header: tStu("columns.actions"),
-          enableSorting: false,
-          enableGlobalFilter: false,
-          cell: ({ row }) => (
-            <NextLink
-              href={`/admin/students/${encodeURIComponent(row.original.studentId)}`}
-              aria-label={tStu("openLabel", { name: row.original.name })}
-              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
-            >
-              {tStu("open")}
-            </NextLink>
           ),
         }),
       ]),
@@ -147,11 +140,16 @@ export function StudentsScreen() {
     [tStu],
   );
 
-  return (
-    <section className="flex flex-col gap-5">
-      <AdminPageHeader title={t("nav.students")} subtitle={t("sections.students")} />
+  // Rendered by the table so its search box and export button sit in the page header.
+  const header = (controls?: ReactNode) => (
+    <>
+      <AdminPageHeader
+        title={t("nav.students")}
+        subtitle={t("sections.students")}
+        actions={controls}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
         <AdminStatCard
           label={tStu("stats.total")}
           value={state.status === "loading" ? "—" : stats.total}
@@ -173,7 +171,12 @@ export function StudentsScreen() {
           hint={tStu("stats.organizationsHint")}
         />
       </div>
+    </>
+  );
 
+  return (
+    <section className="flex flex-col gap-5">
+      {state.status === "error" ? header() : null}
       {state.status === "error" ? (
         <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
@@ -197,6 +200,8 @@ export function StudentsScreen() {
         </div>
       ) : (
         <DataTable
+          header={header}
+          detail={(student) => <StudentPanel key={student.studentId} student={student} />}
           data={students}
           columns={columns}
           csvColumns={csvColumns}

@@ -30,7 +30,7 @@ export function StatusBadge({ status }: { status: AdminCourseStatus }) {
 }
 
 export const controlClass =
-  "h-11 w-full rounded-xl border border-[#e2ded7] bg-white px-3.5 text-sm text-admin-ink outline-none focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 disabled:cursor-not-allowed disabled:bg-admin-soft disabled:opacity-70 aria-invalid:border-destructive";
+  "h-11 w-full rounded-md border border-admin-control bg-[#faf9f7] px-3.5 text-sm text-admin-ink outline-none focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 disabled:cursor-not-allowed disabled:bg-admin-soft disabled:opacity-70 aria-invalid:border-destructive";
 
 /** Label, control, hint and error wired together, like `Field` but for selects and textareas. */
 export function ControlField({

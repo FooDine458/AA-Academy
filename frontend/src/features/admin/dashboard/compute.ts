@@ -147,9 +147,7 @@ export function buildAdminDashboard({
         Number.isFinite(Date.parse(c.deadline)) &&
         Date.parse(c.deadline) >= nowMs,
     )
-    .sort(
-      (a, b) => Date.parse(a.deadline) - Date.parse(b.deadline) || a.code.localeCompare(b.code),
-    )
+    .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline) || a.code.localeCompare(b.code))
     .slice(0, DASHBOARD_CLOSING_LIMIT)
     .map((c) => {
       const confirmedSeats = confirmedSeatsByCourse.get(c.code) ?? 0;

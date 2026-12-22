@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AdminRegistration } from "@/lib/api/client";
 
-import { buildAdminReport, parseReportFilters, periodKey } from "./compute";
+import { buildAdminReport, parseReportFilters, periodKey, reportPresets } from "./compute";
 
 const reg = (overrides: Partial<AdminRegistration>): AdminRegistration => ({
   reference: "ENR-2026-000001",
@@ -145,8 +145,22 @@ describe("buildAdminReport", () => {
     });
 
     expect(report.byPeriod).toEqual([
-      { period: "2026-11", registrations: 1, confirmed: 1, pending: 0, cancelled: 0, newStudents: 1 },
-      { period: "2026-12", registrations: 3, confirmed: 1, pending: 1, cancelled: 1, newStudents: 2 },
+      {
+        period: "2026-11",
+        registrations: 1,
+        confirmed: 1,
+        pending: 0,
+        cancelled: 0,
+        newStudents: 1,
+      },
+      {
+        period: "2026-12",
+        registrations: 3,
+        confirmed: 1,
+        pending: 1,
+        cancelled: 1,
+        newStudents: 2,
+      },
     ]);
 
     expect(report.byCategory.find((c) => c.category === "AI")).toEqual({
@@ -192,8 +206,22 @@ describe("buildAdminReport", () => {
     });
 
     expect(report.byPeriod).toEqual([
-      { period: "2026-12-12", registrations: 1, confirmed: 0, pending: 1, cancelled: 0, newStudents: 1 },
-      { period: "2026-12-14", registrations: 1, confirmed: 0, pending: 0, cancelled: 1, newStudents: 1 },
+      {
+        period: "2026-12-12",
+        registrations: 1,
+        confirmed: 0,
+        pending: 1,
+        cancelled: 0,
+        newStudents: 1,
+      },
+      {
+        period: "2026-12-14",
+        registrations: 1,
+        confirmed: 0,
+        pending: 0,
+        cancelled: 1,
+        newStudents: 1,
+      },
     ]);
 
     expect(report.byCourse[0]).toMatchObject({
@@ -202,5 +230,16 @@ describe("buildAdminReport", () => {
       periodTotal: 2,
       fillRate: 5,
     });
+  });
+});
+
+describe("reportPresets", () => {
+  it("starts ranges on Cambodia-time month boundaries, across a year change", () => {
+    // 31 Dec 18:00 UTC is already 1 January in Phnom Penh.
+    expect(reportPresets(new Date("2026-12-31T18:00:00Z"))).toEqual([
+      { key: "thisMonth", from: "2027-01-01" },
+      { key: "last3Months", from: "2026-11-01" },
+      { key: "thisYear", from: "2027-01-01" },
+    ]);
   });
 });

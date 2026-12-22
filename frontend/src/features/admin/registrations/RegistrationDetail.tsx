@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import {
   Dialog,
   DialogContent,
@@ -108,8 +108,8 @@ export function RegistrationDetail({ reference }: { reference: string }) {
       <section className="flex flex-col gap-5">
         {back}
         <div role="status" aria-label={tDetail("loading")} className="flex flex-col gap-4">
-          <div className="h-10 w-64 animate-pulse rounded-xl bg-admin-soft" />
-          <div className="h-48 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+          <div className="h-10 w-64 animate-pulse rounded-md bg-admin-soft" />
+          <div className="h-48 animate-pulse rounded-xl bg-[#ebe8e3]" />
         </div>
       </section>
     );
@@ -119,7 +119,7 @@ export function RegistrationDetail({ reference }: { reference: string }) {
     return (
       <section className="flex flex-col gap-5">
         {back}
-        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
+        <div className="rounded-xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
@@ -154,7 +154,7 @@ export function RegistrationDetail({ reference }: { reference: string }) {
           ref={noticeRef}
           tabIndex={-1}
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
+          className="flex items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tDetail(`changed.${changed}`)}
@@ -192,7 +192,7 @@ export function RegistrationDetail({ reference }: { reference: string }) {
         </InfoCard>
       </div>
 
-      <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
+      <div className="rounded-xl border border-admin-border bg-white p-5 md:p-6">
         <h2 className="text-lg font-bold">{tDetail("statusTitle")}</h2>
         <p className="mt-1 text-sm text-admin-muted">{tDetail("statusLead")}</p>
         <div className="mt-4 flex flex-wrap gap-3">
@@ -268,7 +268,7 @@ function FailureAlert({ failure }: { failure: Failure }) {
   return (
     <p
       role="alert"
-      className="rounded-xl border border-destructive bg-destructive/10 p-4 text-sm font-semibold text-destructive"
+      className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm font-semibold text-destructive"
     >
       {t(failure)}
     </p>
@@ -277,7 +277,7 @@ function FailureAlert({ failure }: { failure: Failure }) {
 
 export function InfoCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
+    <div className="rounded-xl border border-admin-border bg-white p-5 md:p-6">
       <h2 className="text-lg font-bold">{title}</h2>
       <dl className="mt-4 grid gap-3">{children}</dl>
     </div>

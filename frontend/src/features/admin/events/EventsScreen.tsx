@@ -3,11 +3,11 @@
 import { AlertTriangleIcon, CheckCircle2Icon, PlusIcon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getAdminEvents, type AdminEvent } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -89,7 +89,7 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
         columnHelper.accessor("category", {
           header: tEvents("columns.category"),
           cell: (info) => (
-            <span className="inline-flex rounded-full bg-[#efede8] px-2.5 py-0.5 text-[11px] font-bold text-[#5f5c56]">
+            <span className="inline-flex rounded-full bg-admin-line px-2.5 py-0.5 text-[11px] font-bold text-[#4c4944]">
               {info.getValue()}
             </span>
           ),
@@ -97,7 +97,9 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
         columnHelper.accessor("type", { header: tEvents("columns.type") }),
         columnHelper.accessor("startsAt", {
           header: tEvents("columns.starts"),
-          cell: (info) => <span className="whitespace-nowrap">{formatStarts(info.getValue())}</span>,
+          cell: (info) => (
+            <span className="whitespace-nowrap">{formatStarts(info.getValue())}</span>
+          ),
         }),
         columnHelper.accessor((event) => (isPast(event) ? "past" : "upcoming"), {
           id: "when",
@@ -107,7 +109,7 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
               className={cn(
                 "inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap",
                 info.getValue() === "past"
-                  ? "bg-[#efede8] text-[#5f5c56]"
+                  ? "bg-admin-line text-[#4c4944]"
                   : "bg-status-open-soft text-status-open",
               )}
             >
@@ -148,32 +150,36 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
     [tEvents],
   );
 
-  return (
-    <section className="flex flex-col gap-5">
+  // Rendered by the table so its search box and export button sit in the page header.
+  const header = (controls?: ReactNode) => (
+    <>
       <AdminPageHeader
         title={t("nav.events")}
         subtitle={t("sections.events")}
         actions={
-          <Button asChild className={ADMIN_BTN_PRIMARY}>
-            <NextLink href="/admin/events/new">
-              <PlusIcon aria-hidden="true" />
-              {tEvents("add")}
-            </NextLink>
-          </Button>
+          <>
+            {controls}
+            <Button asChild className={ADMIN_BTN_PRIMARY}>
+              <NextLink href="/admin/events/new">
+                <PlusIcon aria-hidden="true" />
+                {tEvents("add")}
+              </NextLink>
+            </Button>
+          </>
         }
       />
 
       {deleted && (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open"
+          className="flex items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tEvents("deleted", { title: deleted.name })}
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-3">
         <AdminStatCard
           label={tEvents("stats.total")}
           value={state.status === "loading" ? "—" : stats.total}
@@ -192,7 +198,12 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
           tone="muted"
         />
       </div>
+    </>
+  );
 
+  return (
+    <section className="flex flex-col gap-5">
+      {state.status === "error" ? header() : null}
       {state.status === "error" ? (
         <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
@@ -219,6 +230,7 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
         </div>
       ) : (
         <DataTable
+          header={header}
           data={events}
           columns={columns}
           csvColumns={csvColumns}

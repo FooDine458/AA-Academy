@@ -10,11 +10,11 @@ import {
 } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getStaffUsers, type AdminUser } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/session";
@@ -63,9 +63,7 @@ function RoleBadge({ role }: { role: AdminUser["role"] }) {
     <span
       className={cn(
         "inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold",
-        role === "admin"
-          ? "bg-[#fbe7e5] text-admin-brand"
-          : "bg-[#efede8] text-[#5f5c56]",
+        role === "admin" ? "bg-[#fdecec] text-admin-brand" : "bg-admin-line text-[#4c4944]",
       )}
     >
       {t(role)}
@@ -154,7 +152,7 @@ export function UsersScreen() {
             <div className="flex min-w-44 items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fbe7e5] text-[10px] font-bold text-admin-brand"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fdecec] text-[10px] font-bold text-admin-brand"
               >
                 {initials(row.original.name)}
               </span>
@@ -226,32 +224,36 @@ export function UsersScreen() {
     [t, tUsers],
   );
 
-  return (
-    <section className="flex flex-col gap-5">
+  // Rendered by the table so its search box and export button sit in the page header.
+  const header = (controls?: ReactNode) => (
+    <>
       <AdminPageHeader
         title={t("nav.users")}
         subtitle={t("sections.users")}
         actions={
-          <Button
-            ref={addButtonRef}
-            type="button"
-            onClick={() => {
-              setStatusMessage(null);
-              setDialogOpen(true);
-            }}
-            disabled={state.status !== "ready"}
-            className={ADMIN_BTN_PRIMARY}
-          >
-            <PlusIcon aria-hidden="true" />
-            {tUsers("add")}
-          </Button>
+          <>
+            {controls}
+            <Button
+              ref={addButtonRef}
+              type="button"
+              onClick={() => {
+                setStatusMessage(null);
+                setDialogOpen(true);
+              }}
+              disabled={state.status !== "ready"}
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <PlusIcon aria-hidden="true" />
+              {tUsers("add")}
+            </Button>
+          </>
         }
       />
 
       {statusMessage && (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open"
+          className="flex items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {statusMessage.kind === "created"
@@ -260,7 +262,7 @@ export function UsersScreen() {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+      <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-3">
         <AdminStatCard
           label={tUsers("stats.total")}
           value={state.status === "loading" ? "—" : stats.total}
@@ -277,17 +279,18 @@ export function UsersScreen() {
           hint={tUsers("stats.coordinatorsHint")}
         />
       </div>
+    </>
+  );
 
+  return (
+    <section className="flex flex-col gap-5">
+      {state.status === "error" || state.status === "forbidden" ? header() : null}
       {state.status === "forbidden" ? (
         <div className="mx-auto w-full max-w-xl">
           <div className={cn(ADMIN_PANEL, "p-8 text-center")}>
             <ShieldAlertIcon aria-hidden="true" className="mx-auto size-8 text-admin-brand" />
-            <h2 className="mt-4 text-2xl font-extrabold text-admin-ink">
-              {t("pageDenied.title")}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-admin-muted">
-              {t("pageDenied.text")}
-            </p>
+            <h2 className="mt-4 text-2xl font-extrabold text-admin-ink">{t("pageDenied.title")}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-admin-muted">{t("pageDenied.text")}</p>
             <Button asChild className={cn("mt-6", ADMIN_BTN_PRIMARY)}>
               <NextLink href="/admin">{t("pageDenied.back")}</NextLink>
             </Button>
@@ -321,6 +324,7 @@ export function UsersScreen() {
         </div>
       ) : (
         <DataTable
+          header={header}
           data={users}
           columns={columns}
           csvColumns={csvColumns}

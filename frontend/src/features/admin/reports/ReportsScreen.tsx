@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { buildCsv, downloadCsv } from "@/components/admin/csv";
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import { COURSE_CATEGORIES } from "@/features/admin/courses/code";
 import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { setQuery } from "@/features/admin/registrations/RegistrationsScreen";
@@ -20,23 +20,19 @@ import {
   ADMIN_PANEL,
   AdminPageHeader,
   AdminStatCard,
+  FilterPill,
 } from "@/features/admin/components/AdminPage";
-import {
-  getAdminReports,
-  type AdminReport,
-  type AdminReportCourseRow,
-} from "@/lib/api/client";
+import { getAdminReports, type AdminReport, type AdminReportCourseRow } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
-import { parseReportFilters, REPORT_GROUP_BY, type ReportFilters } from "./compute";
+import { parseReportFilters, reportPresets, REPORT_GROUP_BY, type ReportFilters } from "./compute";
 import { CategoryChart, FillRateBar, formatPeriodLabel, PeriodChart } from "./ReportCharts";
 
 type LoadState =
-  | { key: string; status: "error" }
-  | { key: string; status: "ready"; report: AdminReport };
+  { key: string; status: "error" } | { key: string; status: "ready"; report: AdminReport };
 
 const columnHelper = adminTable.createAppColumnHelper<AdminReportCourseRow>();
-const smallControl = cn(controlClass, "h-10 rounded-xl bg-white px-3 text-[13px]");
+const smallControl = cn(controlClass, "h-9 w-auto rounded-[10px] bg-white px-3 text-[13px]");
 
 // T5.10: basic admin reports (GET /api/admin/reports).
 export function ReportsScreen() {
@@ -218,6 +214,17 @@ export function ReportsScreen() {
 
       <fieldset className="flex flex-wrap items-center gap-2">
         <legend className="sr-only">{tRep("filters.legend")}</legend>
+        <div className="mb-1 flex w-full flex-wrap items-center gap-1.5">
+          {[{ key: "allTime" as const, from: "" }, ...reportPresets()].map(({ key, from }) => (
+            <FilterPill
+              key={key}
+              active={filters.from === from && !filters.to}
+              onClick={() => setQuery({ from, to: "" })}
+            >
+              {tRep(`filters.presets.${key}`)}
+            </FilterPill>
+          ))}
+        </div>
         <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
           {tRep("filters.from")}
           <input
@@ -273,7 +280,7 @@ export function ReportsScreen() {
           size="sm"
           disabled={!hasFilters}
           onClick={() => setQuery({ from: "", to: "", category: "", groupBy: "" })}
-          className={cn("h-10 rounded-xl", ADMIN_BTN_OUTLINE)}
+          className={cn("h-9 rounded-[10px]", ADMIN_BTN_OUTLINE)}
         >
           <XIcon aria-hidden="true" />
           {tRep("filters.clear")}
@@ -303,20 +310,20 @@ export function ReportsScreen() {
         </div>
       ) : state.status === "loading" || !report ? (
         <div role="status" aria-label={tRep("loading")} className="flex flex-col gap-5">
-          <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+          <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+              <div key={i} className="h-28 animate-pulse rounded-xl bg-[#ebe8e3]" />
             ))}
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
-            <div className="h-72 animate-pulse rounded-2xl bg-[#ebe8e3]" />
-            <div className="h-72 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+            <div className="h-72 animate-pulse rounded-xl bg-[#ebe8e3]" />
+            <div className="h-72 animate-pulse rounded-xl bg-[#ebe8e3]" />
           </div>
-          <div className="h-64 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+          <div className="h-64 animate-pulse rounded-xl bg-[#ebe8e3]" />
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+          <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
             <AdminStatCard
               label={tRep("summary.total")}
               value={String(report.summary.totalRegistrations)}
@@ -340,21 +347,17 @@ export function ReportsScreen() {
             <AdminStatCard
               label={tRep("summary.fillRate")}
               value={
-                report.summary.averageFillRate === null
-                  ? "—"
-                  : `${report.summary.averageFillRate}%`
+                report.summary.averageFillRate === null ? "—" : `${report.summary.averageFillRate}%`
               }
               hint={tRep("summary.fillRateHint")}
             />
           </div>
 
-          <div className="grid gap-5 min-[1200px]:grid-cols-2">
+          <div className="grid gap-5 xl:grid-cols-2">
             <div className={cn(ADMIN_PANEL, "flex flex-col gap-5 p-5 md:p-6")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
-                    {tRep("period.title")}
-                  </h2>
+                  <h2 className="text-lg font-bold text-admin-ink">{tRep("period.title")}</h2>
                   <p className="mt-0.5 text-[12px] text-admin-muted">{tRep("period.lead")}</p>
                 </div>
                 <Button
@@ -371,63 +374,63 @@ export function ReportsScreen() {
               </div>
               <PeriodChart rows={report.byPeriod} groupBy={filters.groupBy} />
               {report.byPeriod.length > 0 && (
-                <div className="overflow-x-auto border-t border-admin-border pt-4">
-                  <table className="w-full text-left text-[13px]">
-                    <caption className="sr-only">{tRep("period.tableCaption")}</caption>
-                    <thead className="text-[10px] tracking-[0.09em] text-[#8d8a84] uppercase">
-                      <tr className="border-b border-admin-border">
-                        <th scope="col" className="py-2 pr-3 font-bold">
-                          {tRep("period.columns.period")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("period.columns.registrations")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("period.columns.confirmed")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("period.columns.pending")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("period.columns.cancelled")}
-                        </th>
-                        <th scope="col" className="py-2 text-right font-bold">
-                          {tRep("period.columns.newStudents")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.byPeriod.map((row) => (
-                        <tr
-                          key={row.period}
-                          className="border-b border-[#f3f1ec] last:border-0"
-                        >
-                          <td className="py-2 pr-3 font-medium whitespace-nowrap">
-                            {formatPeriodLabel(row.period, filters.groupBy)}
-                          </td>
-                          <td className="py-2 pr-3 text-right font-semibold tabular-nums">
-                            {row.registrations}
-                          </td>
-                          <td className="py-2 pr-3 text-right tabular-nums">{row.confirmed}</td>
-                          <td className="py-2 pr-3 text-right tabular-nums">{row.pending}</td>
-                          <td className="py-2 pr-3 text-right tabular-nums">{row.cancelled}</td>
-                          <td className="py-2 text-right font-semibold tabular-nums">
-                            {row.newStudents}
-                          </td>
+                <details className="mt-auto border-t border-admin-line pt-3">
+                  <summary className="w-fit cursor-pointer rounded-sm text-[13px] font-semibold text-admin-muted outline-none hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/20">
+                    {tRep("showTable")}
+                  </summary>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full text-left text-[13px]">
+                      <caption className="sr-only">{tRep("period.tableCaption")}</caption>
+                      <thead className="text-[11px] tracking-[0.07em] text-admin-muted uppercase">
+                        <tr className="border-b border-admin-border">
+                          <th scope="col" className="py-2 pr-3 font-bold">
+                            {tRep("period.columns.period")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("period.columns.registrations")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("period.columns.confirmed")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("period.columns.pending")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("period.columns.cancelled")}
+                          </th>
+                          <th scope="col" className="py-2 text-right font-bold">
+                            {tRep("period.columns.newStudents")}
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {report.byPeriod.map((row) => (
+                          <tr key={row.period} className="border-b border-admin-line last:border-0">
+                            <td className="py-2 pr-3 font-medium whitespace-nowrap">
+                              {formatPeriodLabel(row.period, filters.groupBy)}
+                            </td>
+                            <td className="py-2 pr-3 text-right font-semibold tabular-nums">
+                              {row.registrations}
+                            </td>
+                            <td className="py-2 pr-3 text-right tabular-nums">{row.confirmed}</td>
+                            <td className="py-2 pr-3 text-right tabular-nums">{row.pending}</td>
+                            <td className="py-2 pr-3 text-right tabular-nums">{row.cancelled}</td>
+                            <td className="py-2 text-right font-semibold tabular-nums">
+                              {row.newStudents}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               )}
             </div>
 
             <div className={cn(ADMIN_PANEL, "flex flex-col gap-5 p-5 md:p-6")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
-                    {tRep("category.title")}
-                  </h2>
+                  <h2 className="text-lg font-bold text-admin-ink">{tRep("category.title")}</h2>
                   <p className="mt-0.5 text-[12px] text-admin-muted">{tRep("category.lead")}</p>
                 </div>
                 <Button
@@ -442,84 +445,84 @@ export function ReportsScreen() {
                   {t("table.export")}
                 </Button>
               </div>
-              <CategoryChart
-                rows={report.byCategory}
-                total={report.summary.totalRegistrations}
-              />
+              <CategoryChart rows={report.byCategory} total={report.summary.totalRegistrations} />
               {report.summary.totalRegistrations > 0 && (
-                <div className="overflow-x-auto border-t border-admin-border pt-4">
-                  <table className="w-full text-left text-[13px]">
-                    <caption className="sr-only">{tRep("category.tableCaption")}</caption>
-                    <thead className="text-[10px] tracking-[0.09em] text-[#8d8a84] uppercase">
-                      <tr className="border-b border-admin-border">
-                        <th scope="col" className="py-2 pr-3 font-bold">
-                          {tRep("category.columns.category")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("category.columns.registrations")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("category.columns.confirmed")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("category.columns.pending")}
-                        </th>
-                        <th scope="col" className="py-2 pr-3 text-right font-bold">
-                          {tRep("category.columns.cancelled")}
-                        </th>
-                        <th scope="col" className="py-2 text-right font-bold">
-                          {tRep("category.columns.share")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.byCategory.map((row) => {
-                        const pct = Math.round(
-                          (row.registrations / report.summary.totalRegistrations) * 100,
-                        );
-                        return (
-                          <tr
-                            key={row.category}
-                            className="border-b border-[#f3f1ec] last:border-0"
-                          >
-                            <td className="py-2 pr-3 font-semibold">{row.category}</td>
-                            <td className="py-2 pr-3 text-right font-semibold tabular-nums">
-                              {row.registrations}
-                            </td>
-                            <td className="py-2 pr-3 text-right tabular-nums">{row.confirmed}</td>
-                            <td className="py-2 pr-3 text-right tabular-nums">{row.pending}</td>
-                            <td className="py-2 pr-3 text-right tabular-nums">{row.cancelled}</td>
-                            <td className="py-2 text-right tabular-nums">{pct}%</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <details className="mt-auto border-t border-admin-line pt-3">
+                  <summary className="w-fit cursor-pointer rounded-sm text-[13px] font-semibold text-admin-muted outline-none hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/20">
+                    {tRep("showTable")}
+                  </summary>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="w-full text-left text-[13px]">
+                      <caption className="sr-only">{tRep("category.tableCaption")}</caption>
+                      <thead className="text-[11px] tracking-[0.07em] text-admin-muted uppercase">
+                        <tr className="border-b border-admin-border">
+                          <th scope="col" className="py-2 pr-3 font-bold">
+                            {tRep("category.columns.category")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("category.columns.registrations")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("category.columns.confirmed")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("category.columns.pending")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-bold">
+                            {tRep("category.columns.cancelled")}
+                          </th>
+                          <th scope="col" className="py-2 text-right font-bold">
+                            {tRep("category.columns.share")}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.byCategory.map((row) => {
+                          const pct = Math.round(
+                            (row.registrations / report.summary.totalRegistrations) * 100,
+                          );
+                          return (
+                            <tr
+                              key={row.category}
+                              className="border-b border-admin-line last:border-0"
+                            >
+                              <td className="py-2 pr-3 font-semibold">{row.category}</td>
+                              <td className="py-2 pr-3 text-right font-semibold tabular-nums">
+                                {row.registrations}
+                              </td>
+                              <td className="py-2 pr-3 text-right tabular-nums">{row.confirmed}</td>
+                              <td className="py-2 pr-3 text-right tabular-nums">{row.pending}</td>
+                              <td className="py-2 pr-3 text-right tabular-nums">{row.cancelled}</td>
+                              <td className="py-2 text-right tabular-nums">{pct}%</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               )}
             </div>
           </div>
 
-          <div className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
-                {tRep("courses.title")}
-              </h2>
-              <p className="mt-0.5 text-[12px] text-admin-muted">{tRep("courses.lead")}</p>
-            </div>
-            <DataTable
-              data={report.byCourse}
-              columns={courseColumns}
-              csvColumns={courseCsvColumns}
-              caption={tRep("courses.title")}
-              searchPlaceholder={tRep("courses.searchPlaceholder")}
-              emptyMessage={tRep("courses.empty")}
-              exportFilename="course-fill-rates.csv"
-              getRowId={(c) => c.courseCode}
-              initialSearch={searchParams.get("q") ?? ""}
-              onSearchChange={(q) => setQuery({ q })}
-            />
-          </div>
+          <DataTable
+            toolbar={
+              <div className="max-w-xl">
+                <h2 className="text-lg font-bold text-admin-ink">{tRep("courses.title")}</h2>
+                <p className="mt-0.5 text-[12px] text-admin-muted">{tRep("courses.lead")}</p>
+              </div>
+            }
+            data={report.byCourse}
+            columns={courseColumns}
+            csvColumns={courseCsvColumns}
+            caption={tRep("courses.title")}
+            searchPlaceholder={tRep("courses.searchPlaceholder")}
+            emptyMessage={tRep("courses.empty")}
+            exportFilename="course-fill-rates.csv"
+            getRowId={(c) => c.courseCode}
+            initialSearch={searchParams.get("q") ?? ""}
+            onSearchChange={(q) => setQuery({ q })}
+          />
         </>
       )}
     </section>

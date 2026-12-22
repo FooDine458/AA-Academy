@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, type RefObject } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import {
   Dialog,
   DialogContent,
@@ -100,7 +100,7 @@ function StaffAccountForm({
       {failure && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-destructive bg-destructive/10 p-4 text-sm"
+          className="mb-4 rounded-md border border-destructive bg-destructive/10 p-4 text-sm"
         >
           {failure === "forbidden" ? (
             <p className="font-semibold text-destructive">{tErrors("forbidden")}</p>

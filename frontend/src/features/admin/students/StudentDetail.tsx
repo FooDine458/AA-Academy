@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import { AdminPageHeader } from "@/features/admin/components/AdminPage";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { Info, InfoCard } from "@/features/admin/registrations/RegistrationDetail";
@@ -65,8 +65,8 @@ export function StudentDetail({ studentId }: { studentId: string }) {
       <section className="flex flex-col gap-5">
         {back}
         <div role="status" aria-label={tDetail("loading")} className="flex flex-col gap-4">
-          <div className="h-10 w-64 animate-pulse rounded-xl bg-admin-soft" />
-          <div className="h-48 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+          <div className="h-10 w-64 animate-pulse rounded-md bg-admin-soft" />
+          <div className="h-48 animate-pulse rounded-xl bg-[#ebe8e3]" />
         </div>
       </section>
     );
@@ -77,7 +77,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
     return (
       <section className="flex flex-col gap-5">
         {back}
-        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
+        <div className="rounded-xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
@@ -128,7 +128,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
         <Info label={tStu("csv.createdAt")}>{formatCourseDate(s.createdAt)}</Info>
       </InfoCard>
 
-      <div className="rounded-2xl border border-admin-border bg-white p-5 md:p-6">
+      <div className="rounded-xl border border-admin-border bg-white p-5 md:p-6">
         <h2 className="text-lg font-bold">
           {tDetail("historyTitle", { count: enrollments.length })}
         </h2>
@@ -138,7 +138,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">{tDetail("historyCaption", { name: s.name })}</caption>
-              <thead className="text-[10px] tracking-[0.09em] text-[#8d8a84] uppercase">
+              <thead className="text-[11px] tracking-[0.07em] text-admin-muted uppercase">
                 <tr className="border-b border-admin-border">
                   <th scope="col" className="py-2.5 pr-4 font-bold">
                     {tReg("columns.reference")}
@@ -159,7 +159,7 @@ export function StudentDetail({ studentId }: { studentId: string }) {
               </thead>
               <tbody>
                 {enrollments.map((e) => (
-                  <tr key={e.reference} className="border-b border-[#f3f1ec] last:border-0">
+                  <tr key={e.reference} className="border-b border-admin-line last:border-0">
                     <td className="py-3 pr-4 whitespace-nowrap">
                       <NextLink
                         href={`/admin/registrations/${encodeURIComponent(e.reference)}`}

@@ -1185,13 +1185,13 @@
     },
     "sections": {
       "dashboard": "Today’s numbers, latest registrations and courses closing soon.",
-      "registrations": "Every course and webinar registration, guest or account.",
-      "courses": "Create and edit courses and webinars. Coordinators save drafts; Admins publish.",
-      "students": "Student records, profiles and registration history.",
-      "trainers": "Trainer profiles and specializations.",
+      "registrations": "Every course and webinar registration, guest or account",
+      "courses": "Manage courses, open batches and assign trainers",
+      "students": "Student records, profiles and registration history",
+      "trainers": "Trainer profiles, specializations and course assignments",
       "events": "Manage events.",
       "inquiries": "Read and close messages from the contact form.",
-      "reports": "Registrations, seats and fill rates across courses.",
+      "reports": "Registrations, seats and fill rates across courses",
       "users": "Create staff accounts and assign roles."
     },
     "comingSoon": "Coming soon",
@@ -1255,7 +1255,7 @@
         "report": "Registration report"
       },
       "title": "Dashboard",
-      "subtitle": "Today’s numbers, latest registrations and courses closing soon."
+      "search": "Search name, STU-, ENR- or course"
     },
     "users": {
       "add": "Add staff account",
@@ -1346,7 +1346,7 @@
     "courses": {
       "add": "Add course",
       "caption": "Courses and webinars",
-      "searchPlaceholder": "Search code, title or category…",
+      "searchPlaceholder": "Search title or code",
       "empty": "No courses yet. Create the first one.",
       "loadErrorTitle": "Courses could not load",
       "loadErrorText": "Check your connection and try again.",
@@ -1356,13 +1356,17 @@
         "code": "Code",
         "title": "Title",
         "category": "Category",
-        "mode": "Delivery",
+        "mode": "Mode",
         "starts": "Starts",
         "status": "Status",
         "actions": "Actions",
         "course": "Course",
         "level": "Level",
-        "fee": "Fee"
+        "fee": "Fee",
+        "trainer": "Trainer",
+        "seats": "Seats",
+        "deadline": "Deadline",
+        "batches": "Batches"
       },
       "open": "Open",
       "openLabel": "Open {code}",
@@ -1527,10 +1531,50 @@
         }
       },
       "filters": {
-        "all": "All courses",
+        "all": "All",
         "legend": "Filter courses"
       },
-      "edit": "Edit"
+      "edit": "Edit",
+      "views": {
+        "legend": "View",
+        "courses": "Courses",
+        "batches": "Batches"
+      },
+      "noTrainer": "To be confirmed",
+      "states": {
+        "open": "Open",
+        "full": "Full",
+        "closed": "Closed",
+        "draft": "Draft",
+        "archived": "Archived"
+      },
+      "catalog": {
+        "title": "Course catalog",
+        "note": "A course is the subject; each batch is one dated run of it."
+      },
+      "newBatch": {
+        "title": "Open a new batch",
+        "lead": "The code is built from the category, year, batch number, level and part.",
+        "course": "Course",
+        "startDate": "Start date",
+        "capacity": "Capacity",
+        "dates": "Ends {ends}. Registration closes {deadline}.",
+        "code": "Generated code",
+        "codeParts": {
+          "category": "Category",
+          "year": "Year",
+          "batch": "Batch",
+          "level": "Level",
+          "part": "Part"
+        },
+        "unused": "{code} is unused",
+        "create": "Create batch",
+        "creating": "Creating…",
+        "created": "{code} saved as a draft.",
+        "review": "Review and publish",
+        "error": "The batch was not created. Try again in a moment."
+      },
+      "webinar": "Webinar"
     },
     "trainers": {
       "add": "Add trainer",
@@ -1633,15 +1677,27 @@
       "stats": {
         "total": "Trainers",
         "totalHint": "TRN- IDs are permanent",
-        "categories": "Categories covered",
-        "categoriesHint": "Across the academy",
-        "withPhoto": "With profile photo",
-        "withPhotoHint": "Shown on the public site"
+        "assigned": "Courses assigned",
+        "assignedHint": "Upcoming or running",
+        "unassigned": "Courses without a trainer",
+        "unassignedHint": "Assign before registration opens"
+      },
+      "card": {
+        "courses": "Assigned courses",
+        "edit": "Edit trainer",
+        "publicProfile": "Public profile"
+      },
+      "needs": {
+        "title": "Needs a trainer",
+        "lead": "These courses have no trainer assigned yet.",
+        "empty": "Every upcoming course has a trainer.",
+        "assign": "Assign trainer",
+        "assignLabel": "Assign a trainer to {code}"
       }
     },
     "registrations": {
       "caption": "Registrations",
-      "searchPlaceholder": "Search ENR- reference, name or email…",
+      "searchPlaceholder": "Search ENR-, name or email…",
       "empty": "No registrations yet.",
       "emptyFiltered": "No registrations match these filters.",
       "loadErrorTitle": "Registrations could not load",
@@ -1674,6 +1730,7 @@
       },
       "filters": {
         "legend": "Filter registrations",
+        "statusLegend": "Filter by status",
         "course": "Course",
         "allCourses": "All courses",
         "status": "Status",
@@ -1727,6 +1784,10 @@
         "confirmedHint": "Ready to attend",
         "cancelled": "Cancelled",
         "cancelledHint": "Seat released"
+      },
+      "panel": {
+        "title": "Details",
+        "open": "Review registration"
       }
     },
     "students": {
@@ -1775,6 +1836,11 @@
         "enrollmentsHint": "Across all courses",
         "organizations": "Organizations",
         "organizationsHint": "Named on a student record"
+      },
+      "panel": {
+        "history": "Registration history",
+        "historyError": "The history could not load.",
+        "open": "Open student record"
       }
     },
     "events": {
@@ -1966,6 +2032,9 @@
         "openHint": "Waiting for a reply",
         "closed": "Closed",
         "closedHint": "Handled"
+      },
+      "panel": {
+        "open": "Open inquiry"
       }
     },
     "reports": {
@@ -1984,7 +2053,13 @@
           "month": "Month",
           "day": "Day"
         },
-        "clear": "Clear filters"
+        "clear": "Clear filters",
+        "presets": {
+          "allTime": "All time",
+          "thisMonth": "This month",
+          "last3Months": "Last 3 months",
+          "thisYear": "This year"
+        }
       },
       "summary": {
         "total": "Total registrations",
@@ -1997,13 +2072,11 @@
         "fillRateHint": "All confirmed seats against course capacity"
       },
       "period": {
-        "title": "Registrations and new students by period",
+        "title": "Registrations by period",
         "lead": "Counts follow Cambodia calendar time.",
-        "empty": "No registrations or new students in this range.",
-        "legendRegistrations": "Registrations",
-        "legendNewStudents": "New students",
-        "chartLabel": "Bar chart of registrations and new students by period",
-        "chartCaption": "Registrations and new students grouped by period",
+        "empty": "No registrations in this range.",
+        "chartLabel": "Registrations by period",
+        "chartCaption": "Registrations grouped by period, latest highlighted",
         "tableCaption": "Registrations and new students by period",
         "columns": {
           "period": "Period",
@@ -2012,7 +2085,8 @@
           "pending": "Pending",
           "cancelled": "Cancelled",
           "newStudents": "New students"
-        }
+        },
+        "tooltip": "{period}: {count, plural, one {# registration} other {# registrations}}"
       },
       "category": {
         "title": "Registrations by category",
@@ -2054,7 +2128,8 @@
           "periodPending": "Pending in period",
           "periodCancelled": "Cancelled in period"
         }
-      }
+      },
+      "showTable": "Show as table"
     },
     "sampleData": "Sample data"
   },

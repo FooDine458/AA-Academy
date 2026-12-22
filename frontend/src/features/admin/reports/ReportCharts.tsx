@@ -27,7 +27,7 @@ export function formatPeriodLabel(period: string, groupBy: ReportGroupBy) {
   return (groupBy === "day" ? dayFormatter : monthFormatter).format(date);
 }
 
-/** Paired SVG column chart for registrations and new students per period. */
+/** Column chart of registrations per period; the latest period is highlighted. */
 export function PeriodChart({
   rows,
   groupBy,
@@ -39,157 +39,55 @@ export function PeriodChart({
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-admin-border px-4 py-8 text-center text-sm text-admin-muted">
+      <p className="rounded-md border border-dashed border-admin-border px-4 py-8 text-center text-sm text-admin-muted">
         {t("empty")}
       </p>
     );
   }
 
-  const rawMax = Math.max(1, ...rows.flatMap((r) => [r.registrations, r.newStudents]));
-  const step = Math.max(1, Math.ceil(rawMax / 4));
-  const yMax = step * 4;
-  const ticks = [0, step, step * 2, step * 3, yMax];
-
-  const padLeft = 36;
-  const padRight = 16;
-  const padTop = 22;
-  const padBottom = 30;
-  const chartHeight = 168;
-  const groupWidth = Math.max(68, Math.min(112, Math.floor(580 / rows.length)));
-  const svgWidth = Math.max(320, padLeft + padRight + rows.length * groupWidth);
-  const svgHeight = padTop + chartHeight + padBottom;
-  const barWidth = Math.min(20, Math.floor((groupWidth - 22) / 2));
+  const max = Math.max(1, ...rows.map((r) => r.registrations));
 
   return (
-    <figure className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-admin-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-2.5 rounded-xs bg-brand" />
-          {t("legendRegistrations")}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-2.5 rounded-xs bg-cat-law" />
-          {t("legendNewStudents")}
-        </span>
-      </div>
-      <div className="overflow-x-auto pb-1">
-        <svg
-          role="img"
-          aria-label={t("chartLabel")}
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="h-56 w-full min-w-[20rem]"
-          style={{ minWidth: `${svgWidth}px` }}
-        >
-          {ticks.map((tick) => {
-            const y = padTop + chartHeight - (tick / yMax) * chartHeight;
-            return (
-              <g key={tick}>
-                <line
-                  x1={padLeft}
-                  x2={svgWidth - padRight}
-                  y1={y}
-                  y2={y}
-                  stroke="var(--border)"
-                  strokeDasharray={tick === 0 ? undefined : "3 3"}
+    <figure>
+      <ol aria-label={t("chartLabel")} className="flex overflow-x-auto pb-1">
+        {rows.map((row, index) => {
+          const label = formatPeriodLabel(row.period, groupBy);
+          return (
+            <li
+              key={row.period}
+              title={t("tooltip", { period: label, count: row.registrations })}
+              className="group flex min-w-13 flex-1 flex-col-reverse"
+            >
+              <span className="pt-2 text-center text-[12px] whitespace-nowrap text-admin-muted">
+                {label}
+              </span>
+              <span className="flex h-50 flex-col items-center justify-end gap-1.5 border-b border-admin-control px-2">
+                <span className="text-[13px] font-bold tabular-nums">{row.registrations}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "w-full max-w-16 rounded-t-sm group-hover:opacity-80",
+                    index === rows.length - 1 ? "bg-brand" : "bg-admin-control",
+                  )}
+                  style={{ height: `${(row.registrations / max) * 85}%` }}
                 />
-                <text
-                  x={padLeft - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                  fontSize={11}
-                  fill="var(--muted-foreground)"
-                >
-                  {tick}
-                </text>
-              </g>
-            );
-          })}
-          {rows.map((row, index) => {
-            const centerX = padLeft + index * groupWidth + groupWidth / 2;
-            const regH = (row.registrations / yMax) * chartHeight;
-            const stuH = (row.newStudents / yMax) * chartHeight;
-            const regX = centerX - barWidth - 2;
-            const stuX = centerX + 2;
-            const regY = padTop + chartHeight - regH;
-            const stuY = padTop + chartHeight - stuH;
-            const label = formatPeriodLabel(row.period, groupBy);
-            return (
-              <g key={row.period}>
-                <title>
-                  {`${label}: ${row.registrations} ${t("legendRegistrations")}, ${row.newStudents} ${t("legendNewStudents")}`}
-                </title>
-                <rect
-                  x={regX}
-                  y={regY}
-                  width={barWidth}
-                  height={Math.max(regH, row.registrations > 0 ? 2 : 0)}
-                  rx={3}
-                  fill="var(--brand)"
-                />
-                {row.registrations > 0 && (
-                  <text
-                    x={regX + barWidth / 2}
-                    y={regY - 5}
-                    textAnchor="middle"
-                    fontSize={11}
-                    fontWeight={600}
-                    fill="var(--foreground)"
-                  >
-                    {row.registrations}
-                  </text>
-                )}
-                <rect
-                  x={stuX}
-                  y={stuY}
-                  width={barWidth}
-                  height={Math.max(stuH, row.newStudents > 0 ? 2 : 0)}
-                  rx={3}
-                  fill="var(--cat-law)"
-                />
-                {row.newStudents > 0 && (
-                  <text
-                    x={stuX + barWidth / 2}
-                    y={stuY - 5}
-                    textAnchor="middle"
-                    fontSize={11}
-                    fontWeight={600}
-                    fill="var(--foreground)"
-                  >
-                    {row.newStudents}
-                  </text>
-                )}
-                <text
-                  x={centerX}
-                  y={padTop + chartHeight + 18}
-                  textAnchor="middle"
-                  fontSize={11}
-                  fill="var(--muted-foreground)"
-                >
-                  {label}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
       <figcaption className="sr-only">{t("chartCaption")}</figcaption>
     </figure>
   );
 }
 
 /** Category-colored horizontal bar chart for registrations by category. */
-export function CategoryChart({
-  rows,
-  total,
-}: {
-  rows: AdminReportCategoryRow[];
-  total: number;
-}) {
+export function CategoryChart({ rows, total }: { rows: AdminReportCategoryRow[]; total: number }) {
   const t = useTranslations("Admin.reports.category");
 
   if (total === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-admin-border px-4 py-8 text-center text-sm text-admin-muted">
+      <p className="rounded-md border border-dashed border-admin-border px-4 py-8 text-center text-sm text-admin-muted">
         {t("empty")}
       </p>
     );
@@ -239,8 +137,7 @@ export function CategoryChart({
 /** Compact seat fill-rate progress bar inside the offerings table. */
 export function FillRateBar({ fillRate }: { fillRate: number }) {
   const width = Math.min(100, Math.max(0, fillRate));
-  const tone =
-    fillRate >= 100 ? "bg-brand" : fillRate >= 75 ? "bg-amber-500" : "bg-status-open";
+  const tone = fillRate >= 100 ? "bg-brand" : fillRate >= 75 ? "bg-amber-500" : "bg-status-open";
   return (
     <div className="flex items-center gap-2.5">
       <div className="h-2 w-20 overflow-hidden rounded-full bg-[#ebe8e3]">

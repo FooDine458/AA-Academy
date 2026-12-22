@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState, type RefObject } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import {
   Dialog,
   DialogContent,
@@ -123,7 +123,7 @@ function DeleteConfirmBody({
       {failure && (
         <div
           role="alert"
-          className="rounded-xl border border-destructive bg-destructive/10 p-4 text-sm"
+          className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm"
         >
           {failure === "self" ? (
             <p className="font-semibold text-destructive">{tErrors("cannotDeleteSelf")}</p>

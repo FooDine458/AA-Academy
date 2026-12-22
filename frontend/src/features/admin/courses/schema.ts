@@ -110,6 +110,18 @@ export const courseFormSchema = z
     }
   });
 
+/** "Open a new batch": `course` is the catalog row key, startDate a `YYYY-MM-DD` day. */
+export const batchFormSchema = z.object({
+  course: z.string().min(1),
+  startDate: z
+    .string()
+    .min(1, "startsAtRequired")
+    .refine((day) => isLocalDateTime(`${day}T00:00`), "startsAtInvalid"),
+  capacity: sharedFields.capacity,
+  trainerId: z.string(),
+});
+export type BatchFormInput = z.infer<typeof batchFormSchema>;
+
 export type CourseFormInput = z.infer<typeof courseFormSchema>;
 
 /** API request shape: ISO 8601 timestamps with offset, numeric part or null, trainerId or null. */

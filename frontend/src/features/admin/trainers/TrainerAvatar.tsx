@@ -27,7 +27,7 @@ export function TrainerAvatar({
       <img
         src={trainer.photoUrl}
         alt={t("form.photoAlt", { name: trainer.name || "?" })}
-        className={cn("shrink-0 rounded-xl object-cover", className)}
+        className={cn("shrink-0 rounded-md object-cover", className)}
       />
     );
   }
@@ -36,7 +36,7 @@ export function TrainerAvatar({
       role="img"
       aria-label={t("noPhoto")}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-[#efede8] text-sm font-bold text-[#5f5c56]",
+        "flex shrink-0 items-center justify-center rounded-full bg-admin-line text-sm font-bold text-[#4c4944]",
         className,
       )}
     >

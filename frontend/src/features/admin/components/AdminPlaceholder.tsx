@@ -15,13 +15,13 @@ export function AdminPlaceholder({ section }: { section: AdminNavKey }) {
         title={t(`nav.${section}`)}
         subtitle={t(`sections.${section}`)}
         actions={
-          <span className="rounded-full bg-[#ebe8e3] px-3 py-1 text-[11px] font-bold text-[#5f5c56]">
+          <span className="rounded-full bg-[#ebe8e3] px-3 py-1 text-[11px] font-bold text-[#4c4944]">
             {t("comingSoon")}
           </span>
         }
       />
 
-      <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-admin-border bg-white p-8 text-center">
+      <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-admin-border bg-white p-8 text-center">
         {Icon ? (
           <span className="flex size-12 items-center justify-center rounded-full bg-admin-soft text-admin-brand">
             <Icon aria-hidden="true" className="size-5" />

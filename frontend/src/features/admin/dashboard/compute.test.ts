@@ -175,7 +175,12 @@ describe("buildAdminDashboard", () => {
           deadline: "2027-01-04T17:00:00+07:00",
           deleted: true,
         }),
-        course({ id: "crs-7", code: "HR2701-101", deadline: "2027-01-13T17:00:00+07:00", capacity: 16 }),
+        course({
+          id: "crs-7",
+          code: "HR2701-101",
+          deadline: "2027-01-13T17:00:00+07:00",
+          capacity: 16,
+        }),
       ],
       registrations: [
         reg({
@@ -210,7 +215,11 @@ describe("buildAdminDashboard", () => {
       capacity: 16,
       fillRate: 6.3,
     });
-    expect(dashboard.closingSoon[0]).toMatchObject({ confirmedSeats: 1, capacity: 20, fillRate: 5 });
+    expect(dashboard.closingSoon[0]).toMatchObject({
+      confirmedSeats: 1,
+      capacity: 20,
+      fillRate: 5,
+    });
   });
 
   it("limits closing soon to five offerings and handles zero capacity", () => {

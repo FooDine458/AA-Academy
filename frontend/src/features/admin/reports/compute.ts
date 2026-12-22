@@ -75,6 +75,18 @@ export function parseReportFilters(params: URLSearchParams): ReportFilters {
   };
 }
 
+/** Quick ranges for the reports page, as Cambodia-time start days. Each runs up to today. */
+export function reportPresets(now = new Date()) {
+  const [year, month] = cambodiaDay(now.toISOString()).split("-").map(Number);
+  const firstOf = (monthsBack: number) =>
+    new Date(Date.UTC(year, month - 1 - monthsBack, 1)).toISOString().slice(0, 10);
+  return [
+    { key: "thisMonth", from: firstOf(0) },
+    { key: "last3Months", from: firstOf(2) },
+    { key: "thisYear", from: firstOf(month - 1) },
+  ] as const;
+}
+
 /** Period bucket (YYYY-MM or YYYY-MM-DD) in Cambodia time. */
 export function periodKey(iso: string, groupBy: ReportGroupBy) {
   const day = cambodiaDay(iso);
@@ -248,7 +260,8 @@ export function buildAdminReport({
       pendingRegistrations,
       cancelledRegistrations,
       newStudents: newStudentsInRange.length,
-      averageFillRate: totalCapacity > 0 ? roundTenth((totalSeatsTaken / totalCapacity) * 100) : null,
+      averageFillRate:
+        totalCapacity > 0 ? roundTenth((totalSeatsTaken / totalCapacity) * 100) : null,
     },
     byPeriod,
     byCategory,

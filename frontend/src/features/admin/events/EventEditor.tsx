@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import {
   Dialog,
   DialogContent,
@@ -68,7 +68,7 @@ function FailureAlert({ failure }: { failure: Failure }) {
   return (
     <div
       role="alert"
-      className="rounded-xl border border-destructive bg-destructive/10 p-4 text-sm"
+      className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm"
     >
       {failure === "generic" ? (
         <>
@@ -136,7 +136,7 @@ export function EventEditor({ id, saved }: { id?: string; saved?: string }) {
           ref={noticeRef}
           tabIndex={-1}
           role="status"
-          className="flex items-start gap-2 rounded-xl bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
+          className="flex items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {tEditor(`saved.${notice}`)}
@@ -146,11 +146,11 @@ export function EventEditor({ id, saved }: { id?: string; saved?: string }) {
       {state?.status === "loading" ? (
         <div role="status" aria-label={tEditor("loading")} className="flex flex-col gap-4">
           {[0, 1].map((n) => (
-            <div key={n} className="h-48 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+            <div key={n} className="h-48 animate-pulse rounded-xl bg-[#ebe8e3]" />
           ))}
         </div>
       ) : state?.status === "notFound" || state?.status === "error" ? (
-        <div className="rounded-2xl border border-destructive/40 bg-white p-6 md:p-8">
+        <div className="rounded-xl border border-destructive/40 bg-white p-6 md:p-8">
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
             <div>
@@ -259,7 +259,9 @@ function EventForm({
 
       <FormSection title={tForm("sections.details")}>
         <div className="md:col-span-2">
-          <p className="text-[10px] font-bold tracking-[0.09em] text-admin-muted uppercase">{tEditor("slugLabel")}</p>
+          <p className="text-[11px] font-bold tracking-[0.07em] text-admin-muted uppercase">
+            {tEditor("slugLabel")}
+          </p>
           <p className="mt-1 font-mono text-xl font-extrabold">
             {event?.slug ?? (
               <span className="font-sans text-base font-semibold text-admin-muted">
@@ -270,7 +272,8 @@ function EventForm({
           {event && <p className="mt-1 text-xs text-admin-muted">{tEditor("slugNote")}</p>}
         </div>
         <div className="md:col-span-2">
-          <Field inputClassName={controlClass}
+          <Field
+            inputClassName={controlClass}
             id="event-title"
             label={tForm("title")}
             required
@@ -302,7 +305,8 @@ function EventForm({
             </select>
           )}
         </ControlField>
-        <Field inputClassName={controlClass}
+        <Field
+          inputClassName={controlClass}
           id="event-type"
           label={tForm("type")}
           required
@@ -311,7 +315,8 @@ function EventForm({
           {...register("type")}
         />
         <div className="md:col-span-2">
-          <Field inputClassName={controlClass}
+          <Field
+            inputClassName={controlClass}
             id="event-venue"
             label={tForm("venue")}
             required
@@ -331,7 +336,8 @@ function EventForm({
       </FormSection>
 
       <FormSection title={tForm("sections.schedule")} note={tForm("timeNote")}>
-        <Field inputClassName={controlClass}
+        <Field
+          inputClassName={controlClass}
           id="event-startsAt"
           label={tForm("startsAt")}
           required
@@ -339,7 +345,8 @@ function EventForm({
           error={fieldError("startsAt")}
           {...register("startsAt")}
         />
-        <Field inputClassName={controlClass}
+        <Field
+          inputClassName={controlClass}
           id="event-endsAt"
           label={tForm("endsAt")}
           required
@@ -411,7 +418,7 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="min-w-0 rounded-2xl border border-admin-border bg-white p-5 md:p-6">
+    <fieldset className="min-w-0 rounded-xl border border-admin-border bg-white p-5 md:p-6">
       <legend className="sr-only">{title}</legend>
       <p aria-hidden="true" className="text-[17px] font-extrabold tracking-tight text-admin-ink">
         {title}

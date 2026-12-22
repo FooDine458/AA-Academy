@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { ExternalLinkIcon, MenuIcon, ShieldAlertIcon, XIcon } from "lucide-react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,29 +26,6 @@ import {
   type StaffRole,
 } from "../nav";
 import { ADMIN_BTN_PRIMARY } from "./AdminPage";
-
-function Wordmark({ compact = false }: { compact?: boolean }) {
-  return (
-    <span className="flex flex-col">
-      <span
-        className={cn(
-          "font-extrabold tracking-[0.05em] text-[#df4f4a] uppercase",
-          compact ? "text-[11px]" : "text-[13px]",
-        )}
-      >
-        Ann &amp; Associates
-      </span>
-      <span
-        className={cn(
-          "font-semibold tracking-[0.24em] text-white/90 uppercase",
-          compact ? "mt-1 text-[8px]" : "mt-1.5 text-[10px]",
-        )}
-      >
-        Academy Admin
-      </span>
-    </span>
-  );
-}
 
 function CenteredCard({ children }: { children: ReactNode }) {
   return (
@@ -92,12 +70,22 @@ function SidebarContent({
         aria-label={`${t("brand")} dashboard`}
         className="w-fit px-3 outline-none focus-visible:ring-3 focus-visible:ring-white/40"
       >
-        <Wordmark />
+        <span className="flex items-center justify-center">
+          <Image
+            src="/academylogo.png"
+            alt={t("brand")}
+            width={7087}
+            height={1302}
+            priority
+            sizes="(max-width: 640px) 145px, 166px"
+            className="h-7 sm:h-8 w-auto max-w-full object-contain"
+          />
+        </span>
       </NextLink>
 
       <nav aria-label={t("navLabel")} className="mt-8 flex-1 overflow-y-auto">
         <ul className="flex flex-col gap-1">
-          {items.map(({ key, href }) => {
+          {items.map(({ key, href, Icon }) => {
             const active = activeItem?.key === key;
             return (
               <li key={key}>
@@ -112,7 +100,10 @@ function SidebarContent({
                       : "text-white/60 hover:bg-white/5 hover:text-white",
                   )}
                 >
-                  {t(`nav.${key}`)}
+                  <div className="flex items-center gap-2">
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <span>{t(`nav.${key}`)}</span>
+                  </div>
                 </NextLink>
               </li>
             );
@@ -234,16 +225,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
           <span className="flex items-center rounded-lg bg-admin-sidebar px-3 py-2">
-            <Wordmark compact />
+            <Image
+              src="/academylogo.png"
+              alt={t("brand")}
+              width={7087}
+              height={1302}
+              priority
+              sizes="120px"
+              className="h-6 w-auto"
+            />
           </span>
         </header>
 
         <main
           id="main-content"
-          className="flex-1 px-4 py-5 md:px-8 md:py-7 lg:px-8 lg:py-7"
+          className="flex-1 px-4 pt-5 pb-12 md:px-8 md:pt-7 xl:px-9"
         >
           {pathAllowed ? (
-            <div className="mx-auto w-full max-w-[1200px]">{children}</div>
+            <div className="mx-auto w-full max-w-[1400px]">{children}</div>
           ) : (
             <div className="mx-auto w-full max-w-xl pt-8">
               <div className="rounded-2xl border border-admin-border bg-white p-8 text-center">

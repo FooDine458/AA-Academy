@@ -1,19 +1,22 @@
 "use client";
 
-import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
+import { AlertTriangleIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
+import Form from "next/form";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/button";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { RegistrationStatusBadge } from "@/features/admin/registrations/RegistrationsScreen";
+import { REGISTRATION_STATUSES } from "@/features/admin/registrations/rules";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
 import {
   getAdminDashboard,
   type AdminDashboard,
   type AdminDashboardCounts,
+  type EnrollmentStatus,
 } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +25,11 @@ import {
   ADMIN_PANEL,
   AdminPageHeader,
   AdminStatCard,
+  FilterPill,
 } from "../components/AdminPage";
 
 type LoadState =
-  | { key: string; status: "error" }
-  | { key: string; status: "ready"; dashboard: AdminDashboard };
+  { key: string; status: "error" } | { key: string; status: "ready"; dashboard: AdminDashboard };
 
 const enrolledFormatter = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -34,6 +37,14 @@ const enrolledFormatter = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
+  timeZone: "Asia/Phnom_Penh",
+});
+
+const todayFormatter = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
   timeZone: "Asia/Phnom_Penh",
 });
 
@@ -79,7 +90,25 @@ export function DashboardScreen() {
 
   return (
     <section className="flex flex-col gap-6">
-      <AdminPageHeader title={tDash("title")} subtitle={tDash("subtitle")} />
+      <AdminPageHeader
+        title={tDash("title")}
+        subtitle={todayFormatter.format()}
+        actions={
+          <Form action="/admin/registrations" role="search" className="relative max-sm:w-full">
+            <SearchIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-admin-muted"
+            />
+            <input
+              type="search"
+              name="q"
+              aria-label={tDash("search")}
+              placeholder={tDash("search")}
+              className="h-11 w-full rounded-md border border-admin-control bg-white pr-4 pl-10 text-sm text-admin-ink outline-none placeholder:text-admin-muted focus-visible:border-admin-ink/40 focus-visible:ring-3 focus-visible:ring-admin-ink/10 sm:w-80"
+            />
+          </Form>
+        }
+      />
 
       {state.status === "error" ? (
         <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
@@ -104,22 +133,22 @@ export function DashboardScreen() {
         </div>
       ) : state.status === "loading" ? (
         <div role="status" aria-label={tDash("loading")} className="flex flex-col gap-5">
-          <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+          <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+              <div key={i} className="h-28 animate-pulse rounded-xl bg-[#ebe8e3]" />
             ))}
           </div>
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
-            <div className="h-96 animate-pulse rounded-2xl bg-[#ebe8e3]" />
-            <div className="h-96 animate-pulse rounded-2xl bg-[#ebe8e3]" />
+            <div className="h-96 animate-pulse rounded-xl bg-[#ebe8e3]" />
+            <div className="h-96 animate-pulse rounded-xl bg-[#ebe8e3]" />
           </div>
         </div>
       ) : (
         <>
           <Stats counts={state.dashboard.thisMonth} today={state.dashboard.today} />
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <LatestRegistrations dashboard={state.dashboard} />
-            <div className="flex flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-5">
               <ClosingSoon dashboard={state.dashboard} />
               <QuickActions />
             </div>
@@ -133,7 +162,7 @@ export function DashboardScreen() {
 function Stats({ counts, today }: { counts: AdminDashboardCounts; today: AdminDashboardCounts }) {
   const tDash = useTranslations("Admin.dashboard");
   return (
-    <div className="grid gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-4">
+    <div className="grid auto-cols-[minmax(160px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-0.5 lg:grid-flow-row lg:grid-cols-4">
       <AdminStatCard
         label={tDash("stats.thisMonth")}
         value={counts.registrations}
@@ -163,12 +192,13 @@ function Stats({ counts, today }: { counts: AdminDashboardCounts; today: AdminDa
 function LatestRegistrations({ dashboard }: { dashboard: AdminDashboard }) {
   const tDash = useTranslations("Admin.dashboard");
   const tReg = useTranslations("Admin.registrations");
+  const [status, setStatus] = useState<EnrollmentStatus | "">("");
+  const latest = dashboard.latestRegistrations;
+  const visible = latest.filter((r) => !status || r.status === status);
   return (
-    <div className={cn(ADMIN_PANEL, "min-w-0 p-5 md:p-6")}>
+    <div className={cn(ADMIN_PANEL, "min-w-0 p-4 md:px-6 md:py-5")}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
-          {tDash("latest.title")}
-        </h2>
+        <h2 className="text-lg font-bold text-admin-ink">{tDash("latest.title")}</h2>
         <NextLink
           href="/admin/registrations"
           className="text-[12px] font-bold text-admin-brand hover:underline"
@@ -177,16 +207,35 @@ function LatestRegistrations({ dashboard }: { dashboard: AdminDashboard }) {
         </NextLink>
       </div>
       <p className="mt-1 text-[12px] text-admin-muted">{tDash("latest.lead")}</p>
+      <div
+        role="group"
+        aria-label={tReg("filters.statusLegend")}
+        className="mt-4 flex flex-wrap gap-1.5"
+      >
+        <FilterPill active={!status} count={latest.length} onClick={() => setStatus("")}>
+          {tReg("filters.all")}
+        </FilterPill>
+        {REGISTRATION_STATUSES.map((s) => (
+          <FilterPill
+            key={s}
+            active={status === s}
+            count={latest.filter((r) => r.status === s).length}
+            onClick={() => setStatus(s)}
+          >
+            {tReg(`status.${s}`)}
+          </FilterPill>
+        ))}
+      </div>
 
-      {dashboard.latestRegistrations.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-dashed border-admin-border px-4 py-10 text-center text-sm text-admin-muted">
-          {tDash("latest.empty")}
+      {visible.length === 0 ? (
+        <p className="mt-6 rounded-md border border-dashed border-admin-border px-4 py-10 text-center text-sm text-admin-muted">
+          {latest.length === 0 ? tDash("latest.empty") : tReg("emptyFiltered")}
         </p>
       ) : (
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[540px] border-collapse text-left">
             <caption className="sr-only">{tDash("latest.title")}</caption>
-            <thead className="border-b border-admin-border text-[10px] font-bold tracking-[0.09em] text-[#8d8a84] uppercase">
+            <thead className="border-b border-admin-border text-[11px] font-bold tracking-[0.07em] text-admin-muted uppercase">
               <tr>
                 <th scope="col" className="pb-2.5 pr-4 font-bold">
                   {tDash("latest.columns.reference")}
@@ -206,12 +255,12 @@ function LatestRegistrations({ dashboard }: { dashboard: AdminDashboard }) {
               </tr>
             </thead>
             <tbody>
-              {dashboard.latestRegistrations.map((r) => {
+              {visible.map((r) => {
                 const style = CATEGORY_STYLE[r.category];
                 return (
                   <tr
                     key={r.reference}
-                    className="border-b border-[#f3f1ec] last:border-0 hover:bg-[#faf9f7]"
+                    className="border-b border-admin-line last:border-0 hover:bg-[#fbf7f2]"
                   >
                     <td className="py-3.5 pr-4 align-top whitespace-nowrap">
                       <NextLink
@@ -225,10 +274,10 @@ function LatestRegistrations({ dashboard }: { dashboard: AdminDashboard }) {
                       </p>
                     </td>
                     <td className="py-3.5 pr-4 align-top">
-                      <p className="text-[13px] font-bold text-admin-ink">{r.name}</p>
-                      <p className="mt-0.5 font-mono text-[11px] text-admin-muted">
-                        {r.studentId}
+                      <p className="text-[13px] font-bold whitespace-nowrap text-admin-ink">
+                        {r.name}
                       </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-admin-muted">{r.studentId}</p>
                     </td>
                     <td className="py-3.5 pr-4 align-top">
                       <p className={cn("font-mono text-[12px] font-bold", style.text)}>
@@ -257,7 +306,6 @@ function LatestRegistrations({ dashboard }: { dashboard: AdminDashboard }) {
           </table>
         </div>
       )}
-      <p className="sr-only">{tReg("caption")}</p>
     </div>
   );
 }
@@ -265,11 +313,9 @@ function LatestRegistrations({ dashboard }: { dashboard: AdminDashboard }) {
 function ClosingSoon({ dashboard }: { dashboard: AdminDashboard }) {
   const tDash = useTranslations("Admin.dashboard");
   return (
-    <div className={cn(ADMIN_PANEL, "min-w-0 p-5")}>
+    <div className={cn(ADMIN_PANEL, "min-w-0 px-6 py-5")}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
-          {tDash("closing.title")}
-        </h2>
+        <h2 className="text-lg font-bold text-admin-ink">{tDash("closing.title")}</h2>
         <NextLink
           href="/admin/courses"
           className="text-[12px] font-bold text-admin-brand hover:underline"
@@ -279,7 +325,7 @@ function ClosingSoon({ dashboard }: { dashboard: AdminDashboard }) {
       </div>
 
       {dashboard.closingSoon.length === 0 ? (
-        <p className="mt-5 rounded-xl border border-dashed border-admin-border px-3 py-8 text-center text-[12px] text-admin-muted">
+        <p className="mt-5 rounded-md border border-dashed border-admin-border px-3 py-8 text-center text-[12px] text-admin-muted">
           {tDash("closing.empty")}
         </p>
       ) : (
@@ -301,7 +347,7 @@ function ClosingSoon({ dashboard }: { dashboard: AdminDashboard }) {
                   </span>
                 </div>
                 <p className="text-[13px] leading-snug font-bold text-admin-ink">{c.title}</p>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#efede8]">
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-admin-line">
                   <div
                     className={cn("h-full rounded-full", style.cover)}
                     style={{ width: `${width}%` }}
@@ -328,24 +374,22 @@ function ClosingSoon({ dashboard }: { dashboard: AdminDashboard }) {
 }
 
 function QuickActions() {
-  const tDash = useTranslations("Admin.dashboard");
+  const tDash = useTranslations("Admin.dashboard.quickActions");
   const actions = [
-    { href: "/admin/courses/new", label: tDash("quickActions.addCourse") },
-    { href: "/admin/trainers/new", label: tDash("quickActions.addTrainer") },
-    { href: "/admin/events/new", label: tDash("quickActions.addEvent") },
-    { href: "/admin/reports", label: tDash("quickActions.report") },
+    { href: "/admin/courses/new", label: tDash("addCourse") },
+    { href: "/admin/trainers/new", label: tDash("addTrainer") },
+    { href: "/admin/events/new", label: tDash("addEvent") },
+    { href: "/admin/reports", label: tDash("report") },
   ];
   return (
-    <div className={cn(ADMIN_PANEL, "p-5")}>
-      <h2 className="text-[19px] font-extrabold tracking-tight text-admin-ink">
-        {tDash("quickActions.title")}
-      </h2>
+    <div className={cn(ADMIN_PANEL, "px-6 py-5")}>
+      <h2 className="text-lg font-bold">{tDash("title")}</h2>
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         {actions.map((action) => (
           <NextLink
             key={action.href}
             href={action.href}
-            className="flex min-h-16 items-center rounded-xl bg-admin-soft px-3.5 py-3 text-[12px] leading-snug font-semibold text-admin-ink transition-colors hover:bg-[#eeebe6] focus-visible:ring-3 focus-visible:ring-admin-ink/20 focus-visible:outline-none"
+            className="flex items-center rounded-md bg-admin-soft p-3.5 text-[13px] font-semibold outline-none hover:bg-admin-line focus-visible:ring-3 focus-visible:ring-admin-ink/20"
           >
             {action.label}
           </NextLink>

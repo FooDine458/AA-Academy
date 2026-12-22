@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-22 08:50 | T5.1 Admin portal redesign from the design canvas | done (frontend on mocks)
+
+- Branch: feat/T5.1-admin-redesign (from docs/T5.16-runbook-draft)
+- Done: rebuilt the admin content area to match the admin boards; the sidebar was not changed. Search, Export CSV and Add now sit in the page header. Registrations, Students and Inquiries show the selected row in a side panel (under the table below 1360 px). Trainers is a card grid with a "Needs a trainer" list. Courses has Courses and Batches views (`?view=batches`): the course catalog groups batches by course, and "Open a new batch" (asked for by the user on 2026-12-22) saves a draft through the existing `POST /api/admin/courses`, with the dates of the latest batch moved to the new start day. Reports has period presets and a registrations bar chart, with the numbers under "Show as table". Dashboard has a registration search, status pills and Quick actions again. Status pills now show counts.
+- Not done: board items with no Phase 1 scope or API: Payments, Certificates, Settings, waitlist, resend email, amounts and revenue, trainer availability, PDF export. "Add registration" was removed because its button did nothing and the enroll page locks the signed-in staff member's own email.
+- Next step: T5.13 quality pass (Safari, Firefox, Lighthouse).
+- Files touched: frontend/src/app/globals.css, frontend/src/components/admin/{DataTable,button}.tsx, frontend/src/components/ui/status-badge.tsx, frontend/src/features/admin/**, frontend/src/messages/en.json.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (157), E2E ✓ (6, Chromium). 13 admin routes checked at 375, 768, 1280 and 1440 px: no page overflow, no console errors.
+- Blockers / questions: status counts load every registration and inquiry, then filter in the browser. Fine on mocks; needs counts from the API once lists are large.
+- Requests for backend: a course ID shared by the batches of one course (the catalog now matches them by title, category, level and part, so renaming one batch splits it off); return per-status counts with `GET /api/admin/registrations` and `GET /api/admin/inquiries`.
+
 ## 2026-12-21 10:10 | T5.13 quality pass + T5.16 runbook draft | in progress (frontend checks; deploy/UAT pending)
 
 - Branch: docs/T5.16-runbook-draft (from fix/admin-portal-design)
