@@ -13,7 +13,6 @@ Rules:
 - Do not edit `backend/` unless your prompt says so explicitly.
 - Do not commit, push, install packages, or edit PLAN.md, AGENT.md, CLAUDE.md or docs/api-contract.md.
 - Do not edit shared files (messages/*.json, lib/api/client.ts, layout files, package.json); list the changes they need instead.
-- Use only fake data (`@example.com`, `012-000-xxx`).
 - Do not use em dashes in any file you write.
 
 Return: the files you changed, anything left undone, and any changes needed in shared files.
