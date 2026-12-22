@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "@/components/admin/button";
 import {
@@ -73,12 +74,11 @@ export function RegistrationActions({
       const { registration } = await setAdminRegistrationStatus(r.reference, next);
       cancelled.current = next === "cancelled";
       setCancelOpen(false);
-      onChanged(registration);
-      if (next === "confirmed") {
-        requestAnimationFrame(() => {
-          // The Confirm button is gone, so focus fell back to the body unless staff moved on.
-          if (document.activeElement === document.body) noticeRef.current?.focus();
-        });
+      // Draw the result now, so the message exists before focus moves to it.
+      flushSync(() => onChanged(registration));
+      // The Confirm button is gone, so focus fell back to the body unless staff moved on.
+      if (next === "confirmed" && document.activeElement === document.body) {
+        noticeRef.current?.focus();
       }
     } catch (e) {
       if (errorStatus(e) === 401) return;

@@ -78,7 +78,7 @@ cd frontend && pnpm test:e2e         # Playwright
 ## Data rules
 
 - Seed and test data are fake: people, emails (`@example.com`), phones (`012-000-xxx`), addresses, venues, dates and prices. Never use real names or contacts from the live website.
-- Fake trainers: Dr. KEO Dara (TRN-2026-00001, AI), Mr. CHAN Rithy (TRN-2026-00002, LAW), Ms. LIM Sopheap (TRN-2026-00003, HR), Mr. SOK Vannak (TRN-2026-00004, IT).
+- Fake trainers: Dr. KEO Dara (TRN-2026-00001, AI), Mr. CHAN Rithy (TRN-2026-00002, LAW), Ms. LIM Sopheap (TRN-2026-00003, HR), Mr. SOK Vannak (TRN-2026-00004, IT), Ms. PHAN Sreyleak (TRN-2026-00005, TAX), Mr. NHEM Samnang (TRN-2026-00006, BUS).
 - Course code, ID formats, categories, roles and permissions: see "Domain rules" and the permissions table in `PLAN.md`, plus "Phase 2 permissions" in `PLAN-PHASES-2-4.md`. Names on screen (D57): `coordinator` is Trainer Management, `finance` is Accountant, `admin` is Administrator (one account only). Do not change them without a decision file.
 
 ## Phase 2 boundaries

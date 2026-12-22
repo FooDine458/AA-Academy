@@ -197,7 +197,12 @@
     @apply border-border outline-ring;
   }
   html {
-    @apply scroll-pt-28 font-sans;
+    @apply font-sans;
+  }
+  /* Keeps link targets and focused controls clear of the sticky header. Not scroll-padding on
+     html: the header is inside that zone, so using its search box scrolled the page to the top. */
+  :where(main, main :is([id], a, button, input, select, textarea, [tabindex])) {
+    @apply scroll-mt-28;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -278,4 +283,49 @@ select:not([multiple]):disabled {
 /* Scroll reveal (components/site/ScrollReveal.tsx); timings follow the firm's live site. */
 #main-content {
   overflow-x: clip;
+}
+
+/*
+ * Hover motion for every button, on the site and in the admin portal. A button is the shared Button,
+ * any pill, or anything with the hover-motion class. The main menu has its own hover effect.
+ * Unlayered, because the utilities on these buttons (transition-colors) would win otherwise. Uses
+ * scale, rotate and translate on their own, so buttons placed with translate stay in place.
+ */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is([data-slot="button"], button.rounded-full, a.rounded-full, .hover-motion):not(
+    :disabled,
+    [data-variant="link"],
+    [data-slot^="navigation-menu"],
+    header nav *
+  ) {
+    transition:
+      color 200ms,
+      background-color 200ms,
+      border-color 200ms,
+      box-shadow 200ms,
+      opacity 200ms,
+      translate 200ms,
+      scale 300ms ease-out;
+
+    > svg {
+      transition:
+        scale 300ms ease-out,
+        rotate 300ms ease-out,
+        translate 300ms ease-out;
+    }
+    &:hover {
+      scale: 1.03;
+    }
+    &:active {
+      scale: 0.98;
+    }
+    &:hover > svg:first-child {
+      scale: 1.15;
+      rotate: -12deg;
+    }
+    /* An arrow after the label moves forward instead of tilting. */
+    &:hover > svg:last-child:not(:first-child) {
+      translate: 3px 0;
+    }
+  }
 }

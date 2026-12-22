@@ -1,7 +1,7 @@
 // Temporary trainer data until GET /api/trainers and GET /api/trainers/:id are ready (T2.1).
 // Fake people only (CLAUDE.md "Data rules"); the shape is a proposal sent to backend in docs/progress.md.
 // Content is English only: it comes from the database later, not from the messages files.
-export type TrainerCategory = "AI" | "LAW" | "HR" | "IT";
+export type TrainerCategory = "AI" | "LAW" | "TAX" | "HR" | "IT" | "BUS";
 
 export type Trainer = {
   id: string;
@@ -74,6 +74,36 @@ export const trainers: Trainer[] = [
       "Bachelor of Computer Science, Example Institute of Technology",
       "Certified information security manager (example certification)",
       "Former head of IT at an example bank",
+    ],
+    courses: [],
+  },
+  {
+    id: "TRN-2026-00005",
+    name: "Ms. PHAN Sreyleak",
+    category: "TAX",
+    headline: "Tax Director, Example Accounting Firm",
+    role: "Expert Trainer (Tax & Compliance)",
+    expertise: "Monthly and annual tax filing, tax planning and compliance for growing businesses.",
+    bio: "Ms. PHAN Sreyleak helps small and medium businesses file on time and plan ahead. Sreyleak teaches with sample forms and real filing calendars, so teams leave with a routine they can follow.",
+    credentials: [
+      "Master of Accounting, Example University",
+      "12+ years in tax advisory",
+      "Certified tax agent (example certification)",
+    ],
+    courses: [],
+  },
+  {
+    id: "TRN-2026-00006",
+    name: "Mr. NHEM Samnang",
+    category: "BUS",
+    headline: "Managing Partner, Example Business Advisory",
+    role: "Expert Trainer (Business Management)",
+    expertise: "Business planning, cash flow and marketing for owners and managers.",
+    bio: "Mr. NHEM Samnang has helped owners start, run and grow small companies. Samnang uses simple planning tools that managers can apply to their own business during the course.",
+    credentials: [
+      "Master of Business Administration, Example Business School",
+      "15+ years in business management and consulting",
+      "Former operations director at an example retail company",
     ],
     courses: [],
   },

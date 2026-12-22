@@ -197,6 +197,27 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
 
   const course = state?.status === "ready" ? state.course : undefined;
 
+  // Unsaved edits are lost on leaving, so ask first: on any link here, and on reload or tab close.
+  useEffect(() => {
+    if (!formDirty) return;
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.("a[href]");
+      if (!link || link.getAttribute("target") === "_blank") return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (window.confirm(tEditor("leaveUnsaved"))) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    // Capture on window runs before Next's own link handler.
+    window.addEventListener("click", onClick, true);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      window.removeEventListener("click", onClick, true);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [formDirty, tEditor]);
+
   function handleChanged(updated: AdminCourse, kind: Notice) {
     setState({ status: "ready", course: updated });
     setNotice(kind);

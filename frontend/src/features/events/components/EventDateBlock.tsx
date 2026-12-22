@@ -18,7 +18,7 @@ export function EventDateBlock({
     <time
       dateTime={startsAt}
       className={cn(
-        "flex w-28 shrink-0 flex-col items-center rounded-2xl px-4 py-4 text-center",
+        "flex w-28 shrink-0 flex-col items-center justify-center rounded-2xl px-4 py-4 text-center",
         muted ? "bg-cream text-muted-foreground" : "bg-charcoal text-white",
         className,
       )}

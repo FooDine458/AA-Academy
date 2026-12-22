@@ -128,7 +128,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [x] **T1.4 Content request list** (FE; written, awaiting reply). `docs/content-needed.md` from PDF section 15: About text, mission, contact details, course list, trainer bios and photos, policies. Send to supervisor. Done when: sent and logged in `docs/progress.md`.
 - [ ] **T1.5 Database schema v1** (BE). Prisma models: User, Role, UserRole, RefreshToken, EmailToken, Student, Trainer, Category, Course, Offering (D2), Enrollment, Event, ContactInquiry, IdCounter, AuditLog. Unique constraints on all codes and IDs. Done when: migration runs and BE explains the schema to FE.
 - [ ] **T1.6 ID generation** (BE). Service for `STU`, `TRN`, `ENR` IDs with yearly sequences in `IdCounter`, row-locked inside a transaction. Unit tests including 50 concurrent requests with no duplicates. Depends: T1.5, D5.
-- [ ] **T1.7 Seed data** (BE). 6 categories; fake trainers (Dr. KEO Dara, Mr. CHAN Rithy, Ms. LIM Sopheap, Mr. SOK Vannak); one course per category matching the prototype; one webinar; 2 events; 1 Admin and 1 Coordinator test account. All people, emails (`@example.com`), phones (`012-000-xxx`) and venues are fake. Done when: `pnpm db:seed` is repeatable.
+- [ ] **T1.7 Seed data** (BE). 6 categories; fake trainers (Dr. KEO Dara, Mr. CHAN Rithy, Ms. LIM Sopheap, Mr. SOK Vannak, Ms. PHAN Sreyleak, Mr. NHEM Samnang); one course per category matching the prototype; one webinar; 2 events; 1 Admin and 1 Coordinator test account. All people, emails (`@example.com`), phones (`012-000-xxx`) and venues are fake. Done when: `pnpm db:seed` is repeatable.
 
 ## P1.2 Home, About, Contact, Events and trainer directory (Weeks 2 to 3)
 

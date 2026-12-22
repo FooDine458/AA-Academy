@@ -47,7 +47,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "inline-flex h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring sm:px-5",
+                      "hover-motion inline-flex h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring sm:px-5",
                       active
                         ? "bg-card text-foreground shadow-[0_2px_8px_rgb(37_36_34/0.1)]"
                         : "text-muted-foreground hover:text-foreground",

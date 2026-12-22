@@ -38,7 +38,7 @@ Status: **sent / awaiting reply** — update when the Academy replies.
 | Course poster image | Course detail | Category-coloured stand-in | Poster files per course (or approve stand-ins for Phase 1) |
 | Webinar dates, times, platform and agenda | Course detail (webinar) | Fake AI webinar | Approved webinar schedule |
 | Events list (title, category, type, start/end, venue, summary, description, image) | Events list/detail, Home upcoming, admin events | 3 fake events | Approved upcoming events; confirm if event images are needed |
-| Trainer bios, photos and credentials | Trainers directory/profile, course detail, Home highlights | 4 fake trainers (Dr. KEO Dara, Mr. CHAN Rithy, Ms. LIM Sopheap, Mr. SOK Vannak) | Approved trainer profiles and portrait photos (JPEG/PNG/WebP, at least 800 px wide) |
+| Trainer bios, photos and credentials | Trainers directory/profile, course detail, Home highlights | 6 fake trainers, one per category (Dr. KEO Dara, Mr. CHAN Rithy, Ms. LIM Sopheap, Mr. SOK Vannak, Ms. PHAN Sreyleak, Mr. NHEM Samnang) | Approved trainer profiles and portrait photos (JPEG/PNG/WebP, at least 800 px wide) |
 
 ## 4. Localization and policy
 

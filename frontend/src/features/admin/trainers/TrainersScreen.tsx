@@ -3,20 +3,25 @@
 import { AlertTriangleIcon, CheckCircle2Icon, RefreshCwIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
 import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/admin/button";
 import { errorStatus } from "@/features/auth/components/FormParts";
-import { formatCourseDate } from "@/features/admin/courses/CourseParts";
+import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
+import { canEditCourse } from "@/features/admin/courses/permissions";
+import { courseRequestSchema } from "@/features/admin/courses/schema";
 import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
 import {
+  getAdminCourse,
   getAdminCourses,
   getAdminTrainers,
+  updateAdminCourse,
   type AdminCourse,
   type AdminTrainer,
 } from "@/lib/api/client";
+import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 import {
@@ -169,7 +174,15 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
               courses={courses.filter((c) => c.trainerId === trainer.id)}
             />
           )}
-          aside={<NeedsTrainer courses={courses.filter((c) => !c.trainerId)} />}
+          aside={
+            <NeedsTrainer
+              courses={courses.filter((c) => !c.trainerId)}
+              trainers={trainers}
+              onAssigned={(updated) =>
+                setCourses((all) => all.map((c) => (c.id === updated.id ? updated : c)))
+              }
+            />
+          }
           data={trainers}
           columns={columns}
           csvColumns={csvColumns}
@@ -248,35 +261,163 @@ function TrainerCard({ trainer, courses }: { trainer: AdminTrainer; courses: Adm
   );
 }
 
-function NeedsTrainer({ courses }: { courses: AdminCourse[] }) {
+function NeedsTrainer({
+  courses,
+  trainers,
+  onAssigned,
+}: {
+  courses: AdminCourse[];
+  trainers: AdminTrainer[];
+  onAssigned: (course: AdminCourse) => void;
+}) {
+  const t = useTranslations("Admin");
   const tTrainers = useTranslations("Admin.trainers");
+  const { user } = useSession();
+  const [assigned, setAssigned] = useState<AdminCourse | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // Next keeps this page mounted after leaving it, so an old message would show on the next visit.
+  useEffect(() => () => setAssigned(null), []);
   return (
     <>
       <h2 className="text-lg font-bold">{tTrainers("needs.title")}</h2>
       <p className="mt-1.5 text-[13px] text-admin-muted">
         {courses.length > 0 ? tTrainers("needs.lead") : tTrainers("needs.empty")}
       </p>
+      {/* Always mounted, so it can take focus when the assigned course leaves the list. */}
+      <p
+        ref={statusRef}
+        role="status"
+        tabIndex={-1}
+        className="rounded-md bg-status-open-soft text-[13px] font-semibold text-status-open outline-none not-empty:mt-3.5 not-empty:px-3.5 not-empty:py-3 focus-visible:ring-3 focus-visible:ring-admin-ink/25"
+      >
+        {assigned &&
+          tTrainers("needs.assigned", {
+            name: trainers.find((tr) => tr.id === assigned.trainerId)?.name ?? assigned.trainerId!,
+            code: assigned.code,
+          })}
+      </p>
       <ul className="mt-3.5 flex flex-col gap-2.5">
         {courses.map((c) => (
           <li key={c.id} className="rounded-md border border-admin-border px-3.5 py-3">
             <p className="flex justify-between gap-2.5 text-[12px]">
-              <span className={cn("font-mono font-bold", CATEGORY_STYLE[c.category].text)}>
+              <NextLink
+                href={`/admin/courses/${encodeURIComponent(c.id)}`}
+                className={cn(
+                  "font-mono font-bold hover:underline",
+                  CATEGORY_STYLE[c.category].text,
+                )}
+              >
                 {c.code}
-              </span>
+              </NextLink>
               <span className="text-admin-muted">{formatCourseDate(c.startsAt)}</span>
             </p>
             <p className="mt-1 text-[13px] font-semibold">{c.title}</p>
-            <Button asChild size="sm" className={cn("mt-2.5", ADMIN_BTN_PRIMARY)}>
-              <NextLink
-                href={`/admin/courses/${encodeURIComponent(c.id)}`}
-                aria-label={tTrainers("needs.assignLabel", { code: c.code })}
-              >
-                {tTrainers("needs.assign")}
-              </NextLink>
-            </Button>
+            {user && canEditCourse(user.role, c.status) ? (
+              <AssignTrainer
+                course={c}
+                trainers={trainers}
+                onAssigned={(updated, moveFocus) => {
+                  setAssigned(updated);
+                  onAssigned(updated);
+                  if (moveFocus) statusRef.current?.focus();
+                }}
+              />
+            ) : (
+              <p className="mt-1.5 text-[12px] leading-relaxed text-admin-muted">
+                {t("courses.editor.readOnly.coordinatorPublished")}
+              </p>
+            )}
           </li>
         ))}
       </ul>
     </>
+  );
+}
+
+/** Saves the chosen trainer straight away, without opening the full course form. */
+function AssignTrainer({
+  course,
+  trainers,
+  onAssigned,
+}: {
+  course: AdminCourse;
+  trainers: AdminTrainer[];
+  /** `moveFocus` is false when staff have already moved on to something else. */
+  onAssigned: (course: AdminCourse, moveFocus: boolean) => void;
+}) {
+  const tTrainers = useTranslations("Admin.trainers");
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorId = useId();
+  const [trainerId, setTrainerId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Leaving the page drops an unsaved choice: that trainer may be gone on the next visit.
+  useEffect(
+    () => () => {
+      setTrainerId("");
+      setFailed(false);
+    },
+    [],
+  );
+
+  async function assign() {
+    setFailed(false);
+    setSaving(true);
+    try {
+      // PATCH replaces the whole course, so start from the saved one and not this page's copy.
+      const { course: saved } = await getAdminCourse(course.id);
+      const updated = saved.trainerId
+        ? saved // Someone else assigned a trainer first; show theirs.
+        : (await updateAdminCourse(course.id, courseRequestSchema.parse({ ...saved, trainerId })))
+            .course;
+      const active = document.activeElement;
+      onAssigned(updated, active === document.body || Boolean(formRef.current?.contains(active)));
+    } catch (e) {
+      // A 401 is already redirecting to login from apiFetch.
+      if (errorStatus(e) !== 401) setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form
+      ref={formRef}
+      className="mt-2.5 flex flex-col items-start gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void assign();
+      }}
+    >
+      <select
+        aria-label={tTrainers("needs.selectLabel", { code: course.code })}
+        aria-describedby={failed ? errorId : undefined}
+        className={cn(controlClass, "text-[13px]")}
+        value={trainerId}
+        disabled={saving}
+        onChange={(e) => setTrainerId(e.target.value)}
+      >
+        <option value="">{tTrainers("needs.choose")}</option>
+        {trainers.map((tr) => (
+          <option key={tr.id} value={tr.id}>
+            {tr.name} · {tr.category}
+          </option>
+        ))}
+      </select>
+      <Button
+        type="submit"
+        size="sm"
+        className={ADMIN_BTN_PRIMARY}
+        disabled={!trainerId || saving}
+        aria-label={saving ? undefined : tTrainers("needs.assignLabel", { code: course.code })}
+      >
+        {saving ? tTrainers("needs.assigning") : tTrainers("needs.assign")}
+      </Button>
+      {failed && (
+        <p id={errorId} role="alert" className="text-[13px] font-semibold text-destructive">
+          {tTrainers("needs.error")}
+        </p>
+      )}
+    </form>
   );
 }

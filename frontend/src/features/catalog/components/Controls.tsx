@@ -173,7 +173,7 @@ export function Pagination({
   const t = useTranslations("Catalog");
   if (totalPages < 2) return null;
   const item =
-    "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-semibold";
+    "hover-motion inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-semibold";
   return (
     <nav aria-label={t("pagination")} className="mt-10">
       <ul className="flex flex-wrap items-center justify-center gap-2">

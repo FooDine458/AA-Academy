@@ -15,7 +15,7 @@ type PaginationLinkProps = {
 };
 
 const item =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-semibold";
+  "hover-motion inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-sm font-semibold";
 
 function defaultLink({ href, children, ...props }: PaginationLinkProps) {
   return (

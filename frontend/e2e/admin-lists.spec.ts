@@ -59,3 +59,64 @@ test("An abandoned new form opens empty next time", async ({ page }) => {
   await add.click();
   await expect(page.locator("#trainer-name")).toHaveValue("");
 });
+
+test("Assigning a trainer saves it and takes the course off the list", async ({
+  page,
+  request,
+}) => {
+  const snapshot = await (await request.get("/dev/mock-courses")).json();
+  try {
+    await login(page, "admin@example.com", { next: "/admin/trainers" });
+    const select = page.getByLabel("Trainer for TAX2702-201");
+    await select.selectOption({ label: "Dr. KEO Dara · AI" });
+    await page.getByRole("button", { name: "Assign trainer to TAX2702-201" }).click();
+    await expect(page.getByText("Dr. KEO Dara is now the trainer for TAX2702-201.")).toBeFocused();
+    await expect(select).toHaveCount(0);
+
+    // Next keeps the page mounted: an old message or unsaved choice must not come back.
+    const other = page.getByLabel("Trainer for TAX2701-101");
+    await other.selectOption({ index: 1 });
+    const nav = page.getByRole("navigation", { name: "Admin sections" });
+    await nav.getByRole("link", { name: "Events", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible();
+    await nav.getByRole("link", { name: "Trainers", exact: true }).click();
+    await expect(other).toBeVisible();
+    await expect(other).toHaveValue("");
+    await expect(page.getByText("is now the trainer for")).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByLabel("Trainer for TAX2701-101")).toBeVisible();
+    await expect(select).toHaveCount(0);
+    const card = page.getByRole("article").filter({ hasText: "Dr. KEO Dara" });
+    await expect(card.getByRole("link", { name: "TAX2702-201" })).toBeVisible();
+  } finally {
+    await request.put("/dev/mock-courses", { data: snapshot });
+  }
+});
+
+test("Trainer Management assigns trainers to drafts, not to published courses", async ({
+  page,
+}) => {
+  await login(page, "coordinator@example.com", { next: "/admin/trainers" });
+  await expect(page.getByLabel("Trainer for TAX2704-101")).toBeVisible();
+  await expect(page.getByLabel("Trainer for TAX2702-201")).toHaveCount(0);
+});
+
+test("Leaving the course form with unsaved changes asks first", async ({ page }) => {
+  await login(page, "admin@example.com", { next: "/admin/courses/crs-2026-00009" });
+  const trainer = page.getByLabel("Trainer", { exact: true });
+  await expect(trainer.locator("option")).not.toHaveCount(1);
+  await trainer.selectOption({ index: 1 });
+  const events = page
+    .getByRole("navigation", { name: "Admin sections" })
+    .getByRole("link", { name: "Events", exact: true });
+
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await events.click();
+  await expect(page).toHaveURL(/crs-2026-00009$/);
+  await expect(trainer).not.toHaveValue("");
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await events.click();
+  await expect(page).toHaveURL(/\/admin\/events$/);
+});

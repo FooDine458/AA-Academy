@@ -1437,6 +1437,7 @@
         "newLead": "New courses are saved as drafts. The Administrator publishes them to the website.",
         "editLead": "Edit the course details. Students see changes once the course is published.",
         "loading": "Loading course…",
+        "leaveUnsaved": "Your changes are not saved. Leave this page and lose them?",
         "notFoundTitle": "Course not found",
         "saved": {
           "created": "Draft saved with code {code}.",
@@ -1722,7 +1723,12 @@
         "lead": "These courses have no trainer assigned yet.",
         "empty": "Every upcoming course has a trainer.",
         "assign": "Assign trainer",
-        "assignLabel": "Assign trainer to {code}"
+        "assignLabel": "Assign trainer to {code}",
+        "assigning": "Assigning…",
+        "choose": "Choose a trainer",
+        "selectLabel": "Trainer for {code}",
+        "assigned": "{name} is now the trainer for {code}.",
+        "error": "The trainer was not saved. Reload the page and try again."
       }
     },
     "registrations": {

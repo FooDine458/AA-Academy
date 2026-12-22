@@ -2,6 +2,21 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-22 11:00 | Admin Trainers: assigning a trainer saves at once; trainers for TAX and BUS | done on mocks
+
+- Branch: main
+- Done: a chosen trainer was lost when staff left the long course form without "Save changes", so the course stayed under "Needs a trainer". The card now has its own trainer list, and "Assign trainer" saves straight away. Trainer Management sees why a published course cannot be changed instead of a button (D4). Sample trainers added: Ms. PHAN Sreyleak (TRN-2026-00005, TAX) and Mr. NHEM Samnang (TRN-2026-00006, BUS), so every category has one. TAX and BUS sample courses stay unassigned.
+- Done, small fixes: the course form asks before staff leave with unsaved changes (links, reload, closing the tab). After Confirm in Registrations, focus now always reaches the result message (10 of 10 repeats; it used to fail about half the time).
+- Done, header search: opening it or typing in it scrolled the page to the top, because `scroll-pt-28` on `html` counted the sticky header as hidden. The spacing now sits on content inside `main` (`globals.css`). The box slides open and closed, and the button animates on hover; both respect reduced motion. New test: `frontend/e2e/header-search.spec.ts`.
+- Done, hover motion: every button on the site and in the admin portal grows slightly on hover, its leading icon tilts and a trailing arrow moves forward. One rule at the end of `globals.css`; use the `hover-motion` class for a button that is not a pill or the shared Button. Off for reduced motion, touch, disabled buttons, menus and table names.
+- Done, event date tile: the date is centered in the tile (`EventDateBlock.tsx`).
+- Not done: the browser Back button does not ask; Next keeps the form, so Forward brings the edits back. The trainer and event forms have no warning. The enroll page still says no payment is taken online: the KHQR checkout (P2.3-05) is not built.
+- Next step: P2.1-05 batch admin UI, or P2.3-05 KHQR checkout, on mocks (the user chooses).
+- Files touched: frontend/src/features/{admin/trainers/TrainersScreen.tsx,admin/courses/CourseEditor.tsx,admin/registrations/RegistrationActions.tsx,trainers/data.ts}, frontend/src/messages/en.json, frontend/src/app/globals.css, frontend/src/components/{site/HeaderSearch,ui/pagination}.tsx, frontend/src/features/{catalog/components/Controls,account/components/AccountShell}.tsx, frontend/e2e/{admin-lists,header-search}.spec.ts, CLAUDE.md, PLAN.md, docs/{content-needed,progress}.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (208), E2E ✓ (15, Chromium), failed save and 375 px layout ✓.
+- Blockers / questions: none.
+- Requests for backend: `PATCH /api/admin/courses/:id` should refuse a `trainerId` that does not exist. The mock checks only its format.
+
 ## 2026-12-22 10:22 | D57 Staff roles: one Administrator, Trainer Management, Accountant | done on the frontend, backend pending
 
 - Branch: main
