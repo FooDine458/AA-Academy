@@ -1,11 +1,13 @@
 import { z } from "zod";
 
-// T5.2: Admin creates a staff account and assigns Coordinator or Admin.
+import { STAFF_ROLES } from "@/lib/auth/permissions";
+
+// T5.2, P2.0-08: create a staff account with a staff role. The API decides who may assign which.
 // Error `message` values are keys under Admin.users.errors; the form translates them.
 export const createStaffSchema = z.object({
   name: z.string().trim().min(1, "nameRequired").max(100, "nameTooLong"),
   email: z.string().trim().pipe(z.email("emailInvalid")),
-  role: z.enum(["coordinator", "admin"], { error: "roleInvalid" }),
+  role: z.enum(STAFF_ROLES, { error: "roleInvalid" }),
   password: z.string().min(8, "passwordTooShort").max(128, "passwordTooLong"),
 });
 

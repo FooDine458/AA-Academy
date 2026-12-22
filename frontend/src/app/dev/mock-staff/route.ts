@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { STAFF_ROLES, type StaffRole } from "@/lib/auth/permissions";
 import { publicStaffUser, seedStaffAccounts, type MockStaffAccount } from "@/mocks/staff";
 import { dropStoreIfSeedChanged } from "@/mocks/store-seed";
 
@@ -8,7 +9,6 @@ import { dropStoreIfSeedChanged } from "@/mocks/store-seed";
 const enabled =
   process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 
-type StaffRole = "coordinator" | "admin";
 type Store = { accounts: MockStaffAccount[]; deletedEmails: string[]; nextNumber: number };
 const globalStore = globalThis as typeof globalThis & { __aaMockStaff?: Store };
 
@@ -17,7 +17,8 @@ function store(): Store {
   globalStore.__aaMockStaff ??= {
     accounts: seedStaffAccounts.map((account) => ({ ...account })),
     deletedEmails: [],
-    nextNumber: 5,
+    // Highest seeded id + 1: flags can leave gaps, so the count would collide.
+    nextNumber: Math.max(...seedStaffAccounts.map((account) => Number(account.id.slice(-5)))) + 1,
   };
   return globalStore.__aaMockStaff;
 }
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
   }
 
   const email = body.email.trim().toLowerCase();
-  if (body.role !== "coordinator" && body.role !== "admin") {
+  if (!STAFF_ROLES.includes(body.role)) {
     return NextResponse.json({ code: "invalid_body" }, { status: 400 });
   }
   const current = store();

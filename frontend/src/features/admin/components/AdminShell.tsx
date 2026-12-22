@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { ExternalLinkIcon, MenuIcon, ShieldAlertIcon, XIcon } from "lucide-react";
 import NextLink from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,16 +15,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { isStaffRole, type StaffRole } from "@/lib/auth/permissions";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
-import {
-  activeNavItem,
-  canAccessAdminPath,
-  isStaffRole,
-  visibleNavItems,
-  type StaffRole,
-} from "../nav";
+import { activeNavItem, canAccessAdminPath, visibleNavItems } from "../nav";
 import { ADMIN_BTN_PRIMARY } from "./AdminPage";
 
 function CenteredCard({ children }: { children: ReactNode }) {
@@ -34,6 +29,18 @@ function CenteredCard({ children }: { children: ReactNode }) {
         {children}
       </div>
     </div>
+  );
+}
+
+/** Finance, Trainer and Super Admin have no dashboard, so /admin sends them to their first section. */
+function RedirectTo({ href }: { href: string }) {
+  const t = useTranslations("Admin");
+  const router = useRouter();
+  useEffect(() => router.replace(href), [router, href]);
+  return (
+    <p role="status" className="pt-8 text-center text-sm text-admin-muted">
+      {t("loading")}
+    </p>
   );
 }
 
@@ -195,6 +202,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const role = user.role;
   const pathAllowed = canAccessAdminPath(role, pathname);
+  const home = visibleNavItems(role)[0]?.href;
 
   return (
     <div className="min-h-svh bg-admin-bg">
@@ -247,6 +255,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <main id="main-content" className="flex-1 px-4 pt-5 pb-12 md:px-8 md:pt-7 xl:px-9">
           {pathAllowed ? (
             <div className="mx-auto w-full max-w-[1400px]">{children}</div>
+          ) : home && pathname === "/admin" ? (
+            <RedirectTo href={home} />
           ) : (
             <div className="mx-auto w-full max-w-xl pt-8">
               <div className="rounded-2xl border border-admin-border bg-white p-8 text-center">
@@ -258,7 +268,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   {t("pageDenied.text")}
                 </p>
                 <Button asChild className={cn("mt-6", ADMIN_BTN_PRIMARY)}>
-                  <NextLink href="/admin">{t("pageDenied.back")}</NextLink>
+                  <NextLink href={home ?? "/en"}>
+                    {t(home ? "pageDenied.back" : "denied.home")}
+                  </NextLink>
                 </Button>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import type { AdminUser } from "@/lib/api/client";
+import { features } from "@/lib/features";
 
-// T5.2 mock staff accounts. Fake data only; the two seeded logins use password123.
+// T5.2 mock staff accounts. Fake data only; seeded logins use password123.
 export type MockStaffAccount = AdminUser & { password: string };
 
 export const seedStaffAccounts: MockStaffAccount[] = [
@@ -36,6 +37,43 @@ export const seedStaffAccounts: MockStaffAccount[] = [
     createdAt: "2026-12-15T08:45:00+07:00",
     password: "password123",
   },
+  // Phase 2 roles exist only while their flag is on, so flags-off data stays as in Phase 1.
+  ...(features.payments
+    ? [
+        {
+          id: "usr-2026-00005",
+          name: "CHEA Sophea",
+          email: "finance@example.com",
+          role: "finance" as const,
+          createdAt: "2026-12-18T09:00:00+07:00",
+          password: "password123",
+        },
+      ]
+    : []),
+  ...(features.trainerPortal
+    ? [
+        {
+          id: "usr-2026-00006",
+          name: "Dr. KEO Dara",
+          email: "trainer@example.com",
+          role: "trainer" as const,
+          createdAt: "2026-12-18T09:00:00+07:00",
+          password: "password123",
+        },
+      ]
+    : []),
+  ...(features.system
+    ? [
+        {
+          id: "usr-2026-00007",
+          name: "PICH Ratana",
+          email: "superadmin@example.com",
+          role: "super_admin" as const,
+          createdAt: "2026-12-18T09:00:00+07:00",
+          password: "password123",
+        },
+      ]
+    : []),
 ];
 
 export const publicStaffUser = (user: MockStaffAccount): AdminUser => ({

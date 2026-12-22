@@ -22,6 +22,8 @@ import {
 } from "@/features/auth/components/FormParts";
 import { controlClass } from "@/features/admin/courses/CourseParts";
 import { ApiError, createStaffUser, type AdminUser } from "@/lib/api/client";
+import { assignableRoles } from "@/lib/auth/permissions";
+import { useSession } from "@/lib/auth/session";
 
 import { createStaffSchema, type CreateStaffInput } from "./schema";
 
@@ -50,6 +52,8 @@ function StaffAccountForm({
   const tUsers = useTranslations("Admin.users");
   const tErrors = useTranslations("Admin.users.errors");
   const [failure, setFailure] = useState<Failure | null>(null);
+  const currentRole = useSession().user?.role;
+  const roles = currentRole ? assignableRoles(currentRole) : [];
   const {
     register,
     handleSubmit,
@@ -152,8 +156,11 @@ function StaffAccountForm({
             className={controlClass}
             {...register("role")}
           >
-            <option value="coordinator">{t("roles.coordinator")}</option>
-            <option value="admin">{t("roles.admin")}</option>
+            {roles.map((role) => (
+              <option key={role} value={role}>
+                {t(`roles.${role}`)}
+              </option>
+            ))}
           </select>
           <p id="staff-role-hint" className="mt-1.5 text-xs leading-relaxed text-admin-muted">
             {tUsers("form.roleHint")}

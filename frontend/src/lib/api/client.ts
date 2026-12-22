@@ -10,6 +10,7 @@ import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
 import type { EnrollmentInput } from "@/features/enrollment/schema";
+import type { Role, StaffRole } from "@/lib/auth/permissions";
 import { isProtectedPath, loginUrl } from "@/lib/auth/routes";
 
 // Every fetch goes through here (CLAUDE.md). Types are hand-written until backend/openapi.json exists (pnpm api:types).
@@ -110,7 +111,7 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
-  role: "student" | "coordinator" | "admin";
+  role: Role;
 };
 export const getMe = () => apiFetch<{ user: SessionUser }>("/auth/me");
 export const logout = () => post("/auth/logout", {});
@@ -207,12 +208,12 @@ export type StudentEnrollment = {
 export const getMyEnrollments = () =>
   apiFetch<{ enrollments: StudentEnrollment[] }>("/me/enrollments");
 
-// Admin staff accounts (T5.2). Admin only: Coordinators and students get 403.
+// Admin staff accounts (T5.2). Admin and Super Admin only; which roles each may manage is in lib/auth/permissions.
 export type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role: "coordinator" | "admin";
+  role: StaffRole;
   createdAt: string;
 };
 export const getStaffUsers = () => apiFetch<{ users: AdminUser[] }>("/admin/users");

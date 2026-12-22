@@ -58,6 +58,7 @@ import type {
   AdminTrainer,
   StudentEnrollment,
 } from "@/lib/api/client";
+import { assignableRoles, can, removableRoles } from "@/lib/auth/permissions";
 
 import type { StoredAdminCourse } from "./admin-courses";
 import type { StoredAdminEvent } from "./admin-events";
@@ -81,7 +82,7 @@ const ok = (status = 200) => HttpResponse.json(null, { status });
  * Session (T4.4). The real API sets httpOnly cookies; MSW can only mock cookies that JavaScript
  * can read, so in mock mode they are plain cookies. aa_access is short-lived (60 s here, 15 min
  * for real) so the refresh path runs in dev; aa_refresh holds the email for /auth/me.
- * admin@example.com gets the admin role; coordinator@example.com gets the coordinator role.
+ * Staff emails get the role of their account in mocks/staff.ts; any other email is a student.
  */
 function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) {
   const h = new Headers();
@@ -398,20 +399,20 @@ const authHandlers = [
   ),
 ];
 
-// Admin staff accounts (T5.2): Admin only; Coordinators and students get 403.
+// Admin staff accounts (T5.2): accounts.manage only, limited to the roles the caller may manage.
 const adminUsersHandlers = [
   http.get("/api/admin/users", async ({ cookies }) => {
-    if (!(await hasActiveSession(cookies))) return unauthorized();
-    if ((await mockUser(sessionEmail(cookies))).role !== "admin")
-      return HttpResponse.json({ code: "forbidden" }, { status: 403 });
+    const role = await staffRole(cookies);
+    if (role === "signed_out") return unauthorized();
+    if (!can(role, "accounts.manage")) return forbidden();
     await delay(300);
     const accounts = await fetchStaffAccounts();
     return HttpResponse.json({ users: accounts.map(publicStaffUser) });
   }),
   http.post("/api/admin/users", async ({ request, cookies }) => {
     if (!(await hasActiveSession(cookies))) return unauthorized();
-    if ((await mockUser(sessionEmail(cookies))).role !== "admin")
-      return HttpResponse.json({ code: "forbidden" }, { status: 403 });
+    const me = await mockUser(sessionEmail(cookies));
+    if (!can(me.role, "accounts.manage")) return forbidden();
     const body = (await request
       .clone()
       .json()
@@ -419,6 +420,7 @@ const adminUsersHandlers = [
     const bad = await invalid(createStaffSchema, request);
     if (bad) return bad;
     if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    if (!assignableRoles(me.role).includes(body.role)) return roleNotAllowed();
     await delay(500);
     const response = await fetch(STAFF_STORE, {
       method: "POST",
@@ -438,9 +440,11 @@ const adminUsersHandlers = [
   http.delete("/api/admin/users/:id", async ({ params, cookies }) => {
     if (!(await hasActiveSession(cookies))) return unauthorized();
     const me = await mockUser(sessionEmail(cookies));
-    if (me.role !== "admin") return HttpResponse.json({ code: "forbidden" }, { status: 403 });
+    if (!can(me.role, "accounts.manage")) return forbidden();
     const id = String(params.id);
     if (id === me.id) return HttpResponse.json({ code: "cannot_delete_self" }, { status: 409 });
+    const target = (await fetchStaffAccounts()).find((account) => account.id === id);
+    if (target && !removableRoles(me.role).includes(target.role)) return roleNotAllowed();
     await delay(400);
     const response = await fetch(`${STAFF_STORE}?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
@@ -461,6 +465,7 @@ const adminUsersHandlers = [
  */
 const COURSE_STORE = "/dev/mock-courses";
 const forbidden = () => HttpResponse.json({ code: "forbidden" }, { status: 403 });
+const roleNotAllowed = () => HttpResponse.json({ code: "role_not_allowed" }, { status: 403 });
 const courseNotFound = () => HttpResponse.json({ code: "course_not_found" }, { status: 404 });
 
 async function readCourses(): Promise<StoredAdminCourse[]> {
@@ -511,7 +516,7 @@ const adminCoursesHandlers = [
   http.get("/api/admin/courses", async ({ cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     const courses = (await readCourses())
       .filter((course) => !course.deleted)
@@ -523,7 +528,7 @@ const adminCoursesHandlers = [
   http.get("/api/admin/courses/code-preview", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const params = new URL(request.url).searchParams;
     const category = params.get("category") as CourseCategory;
     const level = params.get("level") as CourseLevel;
@@ -546,7 +551,7 @@ const adminCoursesHandlers = [
   http.get("/api/admin/courses/:id", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(250);
     const course = (await readCourses()).find((c) => c.id === params.id && !c.deleted);
     return course ? HttpResponse.json({ course: publicCourse(course) }) : courseNotFound();
@@ -554,7 +559,7 @@ const adminCoursesHandlers = [
   http.post("/api/admin/courses", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request
       .clone()
       .json()
@@ -587,7 +592,7 @@ const adminCoursesHandlers = [
   http.patch("/api/admin/courses/:id", async ({ params, request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request
       .clone()
       .json()
@@ -621,7 +626,7 @@ const adminCoursesHandlers = [
   http.post("/api/admin/courses/:id/publish", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role !== "admin") return forbidden();
+    if (!can(role, "courses.publish")) return forbidden();
     await delay(400);
     return updateCourse(String(params.id), (course) =>
       canPublishCourse(role, course.status)
@@ -632,7 +637,7 @@ const adminCoursesHandlers = [
   http.post("/api/admin/courses/:id/archive", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role !== "admin") return forbidden();
+    if (!can(role, "courses.publish")) return forbidden();
     await delay(400);
     return updateCourse(String(params.id), (course) =>
       canArchiveCourse(role, course.status)
@@ -643,7 +648,7 @@ const adminCoursesHandlers = [
   http.delete("/api/admin/courses/:id", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role !== "admin") return forbidden();
+    if (!can(role, "courses.publish")) return forbidden();
     await delay(400);
     const all = await readCourses();
     const course = all.find((c) => c.id === params.id && !c.deleted);
@@ -689,7 +694,7 @@ const adminTrainersHandlers = [
   http.get("/api/admin/trainers", async ({ cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     const trainers = (await readTrainers())
       .filter((trainer) => !trainer.deleted)
@@ -700,7 +705,7 @@ const adminTrainersHandlers = [
   http.get("/api/admin/trainers/:id", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(250);
     const trainer = (await readTrainers()).find((t) => t.id === params.id && !t.deleted);
     return trainer ? HttpResponse.json({ trainer: publicTrainer(trainer) }) : trainerNotFound();
@@ -708,7 +713,7 @@ const adminTrainersHandlers = [
   http.post("/api/admin/trainers", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request
       .clone()
       .json()
@@ -734,7 +739,7 @@ const adminTrainersHandlers = [
   http.patch("/api/admin/trainers/:id", async ({ params, request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request
       .clone()
       .json()
@@ -753,7 +758,7 @@ const adminTrainersHandlers = [
   http.delete("/api/admin/trainers/:id", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(400);
     const all = await readTrainers();
     const trainer = all.find((t) => t.id === params.id && !t.deleted);
@@ -775,7 +780,7 @@ const adminTrainersHandlers = [
   http.post("/api/admin/uploads/trainer-photo", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request.json().catch(() => null)) as {
       contentType?: string;
       size?: number;
@@ -815,7 +820,7 @@ const adminRegistrationsHandlers = [
   http.get("/api/admin/registrations", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     const filters = parseRegistrationFilters(new URL(request.url).searchParams);
     const registrations = (await readRegistrations())
@@ -826,7 +831,7 @@ const adminRegistrationsHandlers = [
   http.get("/api/admin/registrations/:reference", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(250);
     const registration = (await readRegistrations()).find((r) => r.reference === params.reference);
     return registration ? HttpResponse.json({ registration }) : registrationNotFound();
@@ -834,7 +839,7 @@ const adminRegistrationsHandlers = [
   http.patch("/api/admin/registrations/:reference", async ({ params, request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request.json().catch(() => null)) as { status?: string } | null;
     if (body?.status !== "confirmed" && body?.status !== "cancelled") {
       return HttpResponse.json({ errors: { status: "statusInvalid" } }, { status: 400 });
@@ -861,14 +866,14 @@ const adminStudentsHandlers = [
   http.get("/api/admin/students", async ({ cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     return HttpResponse.json({ students: studentsFromRegistrations(await readRegistrations()) });
   }),
   http.get("/api/admin/students/:studentId", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(250);
     const registrations = await readRegistrations();
     const student = studentsFromRegistrations(registrations).find(
@@ -914,7 +919,7 @@ const adminEventsHandlers = [
   http.get("/api/admin/events", async ({ cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     const events = (await readEvents())
       .filter((e) => !e.deleted)
@@ -925,7 +930,7 @@ const adminEventsHandlers = [
   http.get("/api/admin/events/:id", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(250);
     const event = (await readEvents()).find((e) => e.id === params.id && !e.deleted);
     return event ? HttpResponse.json({ event: publicEvent(event) }) : eventNotFound();
@@ -933,7 +938,7 @@ const adminEventsHandlers = [
   http.post("/api/admin/events", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request
       .clone()
       .json()
@@ -963,7 +968,7 @@ const adminEventsHandlers = [
   http.patch("/api/admin/events/:id", async ({ params, request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request
       .clone()
       .json()
@@ -987,7 +992,7 @@ const adminEventsHandlers = [
   http.delete("/api/admin/events/:id", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(400);
     const all = await readEvents();
     const event = all.find((e) => e.id === params.id && !e.deleted);
@@ -1024,7 +1029,7 @@ const adminInquiriesHandlers = [
   http.get("/api/admin/inquiries", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     const filters = parseInquiryFilters(new URL(request.url).searchParams);
     const inquiries = (await readInquiries())
@@ -1035,7 +1040,7 @@ const adminInquiriesHandlers = [
   http.get("/api/admin/inquiries/:id", async ({ params, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(250);
     const inquiry = (await readInquiries()).find((i) => i.id === params.id);
     return inquiry ? HttpResponse.json({ inquiry }) : inquiryNotFound();
@@ -1043,7 +1048,7 @@ const adminInquiriesHandlers = [
   http.patch("/api/admin/inquiries/:id", async ({ params, request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     const body = (await request.json().catch(() => null)) as { status?: string } | null;
     const next = body?.status as InquiryStatus;
     if (!INQUIRY_STATUSES.includes(next)) {
@@ -1073,7 +1078,7 @@ const adminReportsHandlers = [
   http.get("/api/admin/reports", async ({ request, cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     const filters = parseReportFilters(new URL(request.url).searchParams);
     const [allCourses, allRegistrations] = await Promise.all([readCourses(), readRegistrations()]);
@@ -1091,7 +1096,7 @@ const adminDashboardHandlers = [
   http.get("/api/admin/dashboard", async ({ cookies }) => {
     const role = await staffRole(cookies);
     if (role === "signed_out") return unauthorized();
-    if (role === "student") return forbidden();
+    if (!can(role, "academy.manage")) return forbidden();
     await delay(300);
     const [allCourses, allRegistrations] = await Promise.all([readCourses(), readRegistrations()]);
     return HttpResponse.json(

@@ -9,6 +9,7 @@ Source of truth for every endpoint between `frontend/` and `backend/`. Written i
 - JSON request and response bodies unless noted. Errors are JSON `{ "code": "..." }` or field errors `{ "errors": { "<field>": "<key>" } }`.
 - Session cookies: `aa_access` (15 minutes) and `aa_refresh` (rotating, hashed in DB; `remember` controls lifetime). Both `httpOnly`, `Secure`, `SameSite=Lax`, **`Path=/`** so the frontend proxy and middleware can see a session on `/account` and `/admin`. Tokens never reach JavaScript. Any protected endpoint returns 401 when the access token is expired so the client can refresh once.
 - Field-error keys are the Zod messages in the frontend schema named per endpoint (`Auth.errors`, `Enroll.errors`, `Account.errors`); the frontend maps keys to localized messages.
+- Phase 2 endpoints (P2.0-06) follow the Phase 1 sections. What Phase 2 changes in Phase 1 endpoints is listed once, under "Phase 2 changes to Phase 1 endpoints".
 
 ## Endpoint template
 
@@ -534,6 +535,812 @@ Response: `200`
 where `Counts = { registrations, confirmed, pending, cancelled, newStudents }`.
 Notes: `today` counts registrations enrolled on the current calendar day and `thisMonth` those enrolled since the 1st of the current month, both in Asia/Phnom_Penh. `newStudents` counts `STU-` records whose first enrollment falls in the period (D5). `latestRegistrations` holds the 5 most recent registrations, newest first. `closingSoon` holds up to 5 published (not draft, archived or deleted) offerings whose `deadline` has not passed, soonest deadline first; `confirmedSeats` counts every confirmed registration for that course and `fillRate` is `confirmedSeats / capacity * 100` (1 decimal, `0` when capacity is 0).
 Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students.
+
+---
+
+## Phase 2 batches and sessions endpoints (P2.1-01 to P2.1-07 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. Coordinators and Admins manage batches, sessions, trainers and rosters (Phase 2 permissions). One course code is one offering, so a batch is the operational side of an `AdminCourse`: same record, same `id`, same `code`. Create a batch with `POST /api/admin/courses` and publish it with `POST /api/admin/courses/:id/publish` (Admin only, D4).
+
+`BatchStatus`: `"draft"|"open"|"full"|"closed"|"running"|"completed"|"cancelled"`. `AdminCourse.status` stays the catalog state (draft, published, archived); `BatchStatus` is the operational state.
+
+| From | To | How |
+|---|---|---|
+| draft | open | Publish. Goes to `closed` if the deadline has passed |
+| open | full | Automatic when `seatsLeft` reaches 0 |
+| full | open | Automatic when a seat is freed or capacity grows |
+| open, full | closed | Automatic at `deadline`, or by staff |
+| closed | open | By staff, only while `deadline` is in the future. Goes to `full` if no seats are left |
+| open, full, closed | running | Automatic when the first session starts (`startsAt` if there are no sessions) |
+| running | completed | By staff, once every session has ended |
+| open, full, closed, running | cancelled | By staff, with a reason. Final |
+
+Seats: `confirmedSeats` counts confirmed enrollments. `heldSeats` counts `pending` enrollments that are waiting for payment (`paymentStatus` `pending` with `holdUntil` in the future) or for Finance (`pending_verification` or `under_review`, whatever `holdUntil` says) (proposed, D31). Pending `not_required` and `grandfathered` enrollments hold no seat, as in Phase 1. `seatsLeft = capacity - confirmedSeats - heldSeats`, never below 0. Every change that takes a seat checks this in a database transaction, so the last seat goes to exactly one request.
+
+Every write below, and every automatic status change (`null` actor, as in the audit log), is written to AuditLog (who, when, old and new values).
+
+`BatchTrainer`: `{ id: "TRN-YYYY-NNNNN", name }`.
+
+`AdminBatch`: `{ id, code, courseTitle, category, mode, status: BatchStatus, courseStatus: "draft"|"published"|"archived", startsAt, endsAt, deadline, capacity, confirmedSeats, heldSeats, seatsLeft, venue, meetingUrl: string|null, trainers: BatchTrainer[], sessionCount, completionRules: CompletionRules, updatedAt }`. The first trainer is the lead trainer and equals `AdminCourse.trainerId`.
+
+`Session`: `{ id, startsAt, endsAt, topic, location: string|null, meetingUrl: string|null, attendanceTaken: boolean }`. `topic` may be an empty string. A null `location` or `meetingUrl` means the batch value applies.
+
+`TrainerOverlap`: `{ trainerId, trainerName, sessionId, startsAt, otherBatchCode, otherStartsAt }`. A warning only: the change is saved. Cancelled batches are ignored.
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for student, trainer, finance and super_admin; `404 { "code": "batch_not_found" }` (also for deleted courses). Writes return `409 { "code": "invalid_status" }` when the batch is completed or cancelled, or its course is archived; a batch of an archived course can still be set to `completed` or `cancelled`.
+
+### GET /api/admin/batches
+
+Status: draft
+Auth: coordinator, admin
+Request: optional query `q` (code or title), `status` (`BatchStatus`), `category`, `trainer` (`TRN-YYYY-NNNNN`), `from` and `to` (`YYYY-MM-DD`, inclusive, compared with `startsAt` in Asia/Phnom_Penh), `page`, `pageSize` (default 20, max 100). Unknown or malformed values are ignored; `page` is clamped.
+Response: `200 { "batches": AdminBatch[], "total", "page", "pageSize", "statusCounts": { "draft": n, "open": n, ... } }`, newest `startsAt` first. `statusCounts` applies every filter except `status`.
+
+### GET /api/admin/batches/:id
+
+Status: draft
+Auth: coordinator, admin
+Response: `200 { "batch": AdminBatch, "sessions": Session[], "otherBatches": [{ id, code, startsAt, status, seatsLeft }] }`. Sessions are soonest first. `otherBatches` are the other non-deleted offerings of the same course (same category, level, part and title), for the move dialog.
+
+### PATCH /api/admin/batches/:id
+
+Status: draft
+Auth: coordinator, admin
+Request: `{ startsAt, endsAt, deadline, capacity, venue, meetingUrl }` (all fields). `meetingUrl` is an `https` URL or null. Course content, fee and completion rules stay in `PATCH /api/admin/courses/:id`.
+Response: `200 { "batch": AdminBatch }`. A draft whose start year changes gets a new code (Phase 1 rule); a published batch keeps its code. A capacity change can move the batch between `open` and `full`. Enrollments do not change.
+Errors: `400 { "errors": { field: key } }` with the `CourseInput` keys for these fields, plus `meetingUrlInvalid`; `409 { "code": "capacity_below_seats", "seatsTaken": n }`; `409 { "code": "sessions_outside_dates" }` when an existing session would fall outside the new dates.
+
+### POST /api/admin/batches/:id/status
+
+Status: draft
+Auth: coordinator, admin
+Request: `{ status: "open"|"closed"|"completed"|"cancelled", reason? }`. `reason` is required for `cancelled`, at most 500 characters.
+Response: `200 { "batch": AdminBatch }`.
+Effects:
+- `open`: only from `closed`. A draft opens only through `POST /api/admin/courses/:id/publish` (Admin, D4); sending any status for a draft returns `409 { "code": "invalid_status" }`.
+- `open`, `closed`: start or stop new registrations. Seats and enrollments do not change.
+- `completed`: seats and enrollments do not change; the certificate rules are now evaluated.
+- `cancelled`: every pending and confirmed enrollment becomes `cancelled` and its seat is released. Paid enrollments are due a full refund (proposed, D16), which Finance issues with the refund endpoints. They appear in `GET /api/admin/payments?refundDue=true`. This call moves no money.
+
+Errors: `400 { "errors": { field: key } }` with keys `statusInvalid`, `reasonRequired`, `reasonTooLong`; `409 { "code": "invalid_status" }` for a change not in the table; `409 { "code": "deadline_passed" }` when reopening; `409 { "code": "sessions_remaining" }` when completing early.
+
+### PUT /api/admin/batches/:id/trainers
+
+Status: draft
+Auth: coordinator, admin
+Request: `{ trainerIds: ["TRN-YYYY-NNNNN", ...] }`, lead trainer first, at most 10, no duplicates. An empty list removes every trainer.
+Response: `200 { "batch": AdminBatch, "warnings": TrainerOverlap[] }`. A removed trainer loses access to the batch at once; marks they entered stay. Seats and enrollments do not change.
+Errors: `400 { "errors": { "trainerIds": "trainerInvalid" } }`.
+
+### POST /api/admin/batches/:id/sessions/generate
+
+Status: draft
+Auth: coordinator, admin
+Request: `{ weekdays: number[], startTime, endTime, from, to, topic, location, meetingUrl, replace: boolean }`. `weekdays` uses 1 (Monday) to 7 (Sunday); times are `HH:mm` and dates `YYYY-MM-DD` in Asia/Phnom_Penh, inclusive, inside the batch dates.
+Response: `201 { "sessions": Session[], "warnings": TrainerOverlap[] }` with every session of the batch. `replace: true` removes the existing sessions first, in the same transaction.
+Errors: `400 { "errors": { field: key } }` with keys `weekdaysRequired`, `timeInvalid`, `endsBeforeStart`, `dateInvalid`, `outsideBatch`, `topicTooLong`, `locationTooLong`, `meetingUrlInvalid`; `400 { "code": "no_sessions" }` when the pattern matches no day; `400 { "code": "too_many_sessions" }` above 100; `409 { "code": "sessions_exist" }` without `replace`; `409 { "code": "attendance_exists" }` when `replace` would remove a session with attendance.
+
+### POST /api/admin/batches/:id/sessions
+
+Status: draft
+Auth: coordinator, admin
+Request: `SessionInput`: `{ startsAt, endsAt, topic, location, meetingUrl }`.
+Response: `201 { "session": Session, "warnings": TrainerOverlap[] }`.
+Errors: `400 { "errors": { field: key } }` with keys `startsAtInvalid`, `endsAtInvalid`, `endsBeforeStart`, `outsideBatch`, `topicTooLong`, `locationTooLong`, `meetingUrlInvalid`.
+
+### PATCH /api/admin/batches/:id/sessions/:sessionId
+
+Status: draft
+Auth: coordinator, admin
+Request: `SessionInput` (all fields). Changes this session only.
+Response: `200 { "session": Session, "warnings": TrainerOverlap[] }`.
+Errors: as for `POST`; `404 { "code": "session_not_found" }`; `409 { "code": "attendance_exists" }` when the start or end changes after attendance was taken.
+
+### DELETE /api/admin/batches/:id/sessions/:sessionId
+
+Status: draft
+Auth: coordinator, admin
+Response: `200` empty body.
+Errors: `404 { "code": "session_not_found" }`; `409 { "code": "attendance_exists" }`.
+
+### Roster
+
+The roster is `GET /api/admin/registrations?course=<code>`; CSV export runs in the browser on that list. Cancel an enrollment with `PATCH /api/admin/registrations/:reference`.
+
+### POST /api/admin/registrations/:reference/move
+
+Status: draft
+Auth: coordinator, admin
+Request: `{ batchId }`, one of `otherBatches` with status `open`, `closed` or `running`.
+Response: `200 { "registration": AdminRegistration }` with the new course code and dates. The reference, enrollment status, payment and any seat hold are kept, and the price is not recalculated. One transaction frees the old seat and takes the new one. Attendance and results stay with the old batch and do not count in the new one.
+Errors: `404 { "code": "registration_not_found" }`; `400 { "errors": { "batchId": "batchInvalid" } }` (unknown, same batch or another course); `409 { "code": "course_full" }`; `409 { "code": "already_enrolled" }` when the student already has a place in the target; `409 { "code": "certificate_issued" }` while a valid certificate exists; `409 { "code": "invalid_status" }` for a cancelled enrollment or a target in another status.
+
+---
+
+## Phase 2 trainer access endpoints (P2.1-08, P2.1-09 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. Admins and Super Admins create trainer accounts. A trainer sees only assigned batches: any other batch returns 404.
+
+### GET /api/admin/trainer-accounts
+
+Status: draft
+Auth: admin, super_admin
+Response: `200 { "accounts": [{ trainerId, name, status: "none"|"invited"|"active", email: string|null, invitedAt: string|null, expiresAt: string|null }] }`, one row per non-deleted trainer, sorted by name.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for other roles.
+
+### POST /api/admin/trainers/:id/invitation
+
+Status: draft
+Auth: admin, super_admin
+Request: `{ email, locale: "en"|"km" }`
+Response: `202` empty body. Emails a one-time link that lasts 7 days. Sending again replaces the earlier link, also with a corrected email. The token has at least 128 random bits, is stored only as a hash and never appears in logs or in the response. Written to AuditLog.
+Errors: `400 { "errors": { "email": "emailInvalid" } }`; `401`; `403` for other roles; `404 { "code": "trainer_not_found" }`; `409 { "code": "email_taken" }` when any active account uses the email; `409 { "code": "already_active" }` when the trainer already has an account; `429` rate limited.
+
+### POST /api/auth/accept-invitation
+
+Status: draft
+Auth: public (one-time token from the email)
+Request: `{ token, password }`
+Response: `200` empty body. Creates a `trainer` account linked to the existing `TRN-` profile, with the email verified. The trainer then signs in with `POST /api/auth/login`. Written to AuditLog.
+Errors: `400 { "errors": { "password": key } }` (`passwordTooShort`, `passwordTooLong`); `400 { "code": "token_invalid" }` (expired, replaced, cancelled, already used, unknown, or the trainer was deleted); `409 { "code": "email_taken" }`; `429` rate limited.
+
+### GET /api/trainer/batches
+
+Status: draft
+Auth: trainer
+Response: `200 { "batches": TrainerBatch[] }`, assigned batches except drafts, newest `startsAt` first.
+`TrainerBatch`: `{ id, code, courseTitle, category, mode, status: BatchStatus, startsAt, endsAt, venue, meetingUrl: string|null, confirmedSeats, sessionCount, nextSession: { id, startsAt }|null, assessment: "none"|"pass_fail"|"score" }`.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for other roles.
+
+### GET /api/trainer/batches/:id
+
+Status: draft
+Auth: trainer (assigned batches only)
+Response: `200 { "batch": TrainerBatch, "sessions": Session[], "roster": [{ reference, name, organization }] }`. The roster holds confirmed enrollments only, sorted by name. Email, phone, position, student ID and payment data are never sent to a trainer (proposed, D30).
+Errors: `401`; `403` for other roles; `404 { "code": "batch_not_found" }` (unknown, draft or not assigned).
+
+---
+
+## Phase 2 attendance and assessment endpoints (P2.5-01 to P2.5-05 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. A trainer marks assigned batches only; Coordinators and Admins mark any batch. Trainer marks per session, no QR check-in (proposed, D25).
+
+`AttendanceStatus`: `"present"|"absent"|"late"|"excused"`.
+
+`CompletionRules`: `{ minAttendance: number, assessment: "none"|"pass_fail"|"score", passMark: number|null }`. `minAttendance` is a whole percentage, default 80 (proposed, D26). `passMark` is 0 to 100, required for `score` and null otherwise.
+
+`AssessmentResult`: `{ score: number|null, passed: boolean }`. For `score` the API sets `passed` (`score >= passMark`).
+
+`Eligibility`: `{ eligible: boolean, reasons: ("batch_not_completed"|"no_sessions"|"attendance_unmarked"|"attendance_below_minimum"|"assessment_missing"|"assessment_failed")[] }`. Computed by the API only (`isEligibleForCertificate()`). `reasons` is empty when eligible.
+
+Attendance rate: attended sessions / ended sessions of the batch * 100, where `present` and `late` count as attended, and `absent`, `excused` and unmarked do not. Once a batch is completed every session has ended, so this is attended / scheduled. The API compares the unrounded value with `minAttendance` (exactly 80% passes) and returns 1 decimal, or null before the first session has ended.
+
+Marks and results change no seat and no enrollment status. Every first entry and later edit is written to AuditLog (who, when, old and new value).
+
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for roles not listed; `404 { "code": "batch_not_found" }`, also for a trainer who is not assigned. Rows carry a name and organization but no contact details, for every role.
+
+### GET /api/admin/batches/:id/sessions/:sessionId/attendance
+
+Status: draft
+Auth: trainer (assigned batches only), coordinator, admin
+Response: `200 { "session": Session, "rows": [{ reference, name, organization, status: AttendanceStatus|null }] }`, confirmed enrollments sorted by name; `status` is null until marked.
+Errors: `404 { "code": "session_not_found" }`.
+
+### PATCH /api/admin/batches/:id/sessions/:sessionId/attendance
+
+Status: draft
+Auth: trainer (assigned batches only), coordinator, admin
+Request: `{ marks: [{ reference, status: AttendanceStatus }] }`. Enrollments left out keep their mark. "Mark all present" is one call with every row. All marks are saved or none.
+Response: `200 { "session": Session, "rows": [...] }` as in `GET`.
+Errors: `400 { "errors": { "marks": "marksInvalid" } }` (empty, bad status, or a reference that is not a confirmed enrollment of this batch); `404 { "code": "session_not_found" }`; `409 { "code": "session_not_started" }` before the session's calendar day in Asia/Phnom_Penh; `409 { "code": "invalid_status" }` when the batch is a draft or cancelled. Completed batches can still be corrected.
+
+### GET /api/admin/batches/:id/attendance
+
+Status: draft
+Auth: coordinator, admin
+Response: `200 { "sessions": Session[], "rows": [{ reference, studentId, name, organization, marks: { "<sessionId>": AttendanceStatus|null }, attended, unmarked, attendanceRate: number|null }], "attendanceRate": number|null }`. The top-level rate covers the whole batch. CSV export runs in the browser.
+
+### GET /api/admin/batches/:id/assessments
+
+Status: draft
+Auth: trainer (assigned batches only), coordinator, admin
+Response: `200 { "completionRules": CompletionRules, "rows": [{ reference, name, organization, result: AssessmentResult|null }] }`, confirmed enrollments sorted by name.
+Errors: `409 { "code": "assessment_not_required" }` when `assessment` is `none`.
+
+### PATCH /api/admin/batches/:id/assessments
+
+Status: draft
+Auth: trainer (assigned batches only), coordinator, admin
+Request: `{ results: [{ reference, passed }] }` for `pass_fail`, or `{ results: [{ reference, score }] }` for `score` (whole number 0 to 100). Enrollments left out keep their result. All results are saved or none.
+Response: `200 { "completionRules": CompletionRules, "rows": [...] }` as in `GET`.
+Errors: `400 { "errors": { "results": "resultsInvalid" } }`; `409 { "code": "assessment_not_required" }`; `409 { "code": "invalid_status" }` unless the batch is running or completed.
+
+---
+
+## Phase 2 certificates endpoints (P2.5-06 to P2.5-13 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. Admins issue and revoke; Coordinators are read-only. Certificates are never edited or deleted. The template, signer and language are open (D27); English first (proposed, D27).
+
+`AdminCertificate`: `{ number: "CERT-YYYY-NNNNN", status: "valid"|"revoked", reference, studentId, studentName, courseCode, courseTitle, startsAt, endsAt, issuedAt, issuedBy: { id, name }, revokedAt: string|null, revokedBy: { id, name }|null, revokeReason: string|null }`. Student name, course title, code and dates are a snapshot from the moment of issue.
+
+Each certificate also has a random verification token of at least 128 bits, not derived from the number. It appears only in the QR code, the student's email and `GET /api/me/certificates`.
+
+Issuing, revoking and correcting marks change no seat and no enrollment status. A later attendance or result correction does not revoke a certificate; an Admin does that.
+
+Admin endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for roles not listed.
+
+### GET /api/admin/certificates/candidates
+
+Status: draft
+Auth: coordinator, admin
+Request: optional query `course` (course code), `q` (name, `STU-` or `ENR-`), `eligible` (`true|false`), `page`, `pageSize` (default 20, max 100). Unknown or malformed values are ignored; `page` is clamped.
+Response: `200 { "candidates": [{ reference, studentId, name, courseCode, courseTitle, endsAt, attendanceRate: number|null, assessment: AssessmentResult|null, eligibility: Eligibility }], "total", "page", "pageSize" }`, latest `endsAt` first. Holds confirmed enrollments in completed batches of courses with `certificate: true` that have no valid certificate.
+
+### POST /api/admin/certificates
+
+Status: draft
+Auth: admin
+Request: `{ references: ["ENR-YYYY-NNNNNN", ...] }`, 1 to 100. Sending this request is the Admin's approval, so the screen asks for confirmation first.
+Response: `201 { "certificates": AdminCertificate[] }`. The API checks again that each reference is a candidate (confirmed enrollment, completed batch, course with `certificate: true`) and is eligible, takes numbers from a locked yearly sequence and issues all or none. Each student is emailed the verification link with the PDF attached. Written to AuditLog.
+Errors: `400 { "errors": { "references": "referencesInvalid" } }`; `409 { "code": "not_eligible", "references": [...] }` when any reference fails one of these checks; `409 { "code": "already_issued", "references": [...] }` when a valid certificate exists, so a repeated request never issues twice.
+
+### GET /api/admin/certificates
+
+Status: draft
+Auth: coordinator, admin
+Request: optional query `q` (`CERT-`, `STU-`, `ENR-` or name), `status` (`valid|revoked`), `course` (course code), `from` and `to` (`YYYY-MM-DD`, inclusive, compared with `issuedAt` in Asia/Phnom_Penh), `page`, `pageSize` (default 20, max 100). Unknown or malformed values are ignored; `page` is clamped.
+Response: `200 { "certificates": AdminCertificate[], "total", "page", "pageSize", "statusCounts": { "valid": n, "revoked": n } }`, newest `issuedAt` first. `statusCounts` applies every filter except `status`.
+
+### POST /api/admin/certificates/:number/revoke
+
+Status: draft
+Auth: admin
+Request: `{ reason }`, at most 500 characters.
+Response: `200 { "certificate": AdminCertificate }` with `status: "revoked"`. Verification shows Revoked at once. Revoking is final; the enrollment becomes a candidate again, and a re-issue gets a new number and token. Written to AuditLog.
+Errors: `400 { "errors": { "reason": "reasonRequired"|"reasonTooLong" } }`; `404 { "code": "certificate_not_found" }`; `409 { "code": "invalid_status" }` if already revoked.
+
+### GET /api/me/certificates
+
+Status: draft
+Auth: student
+Request: optional query `page`, `pageSize` (default 20, max 100).
+Response: `200 { "certificates": [{ number, status, courseCode, courseTitle, startsAt, endsAt, issuedAt, revokedAt: string|null, verificationUrl }], "total", "page", "pageSize" }`, own certificates only, newest first. `verificationUrl` is the full `/verify/<token>` link. The revoke reason is not included.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for staff accounts.
+
+### GET /api/certificates/:number/pdf
+
+Status: draft
+Auth: student (own certificates only), coordinator, admin
+Response: `200` with `Content-Type: application/pdf`, `Content-Disposition: attachment` and `Cache-Control: private, no-store`. Read from private storage; there is no public file URL. Shows the student name, course title and code, dates, issue date, signature and QR code.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for trainer, finance and super_admin; `404 { "code": "certificate_not_found" }` (unknown, or another student's); `409 { "code": "certificate_revoked" }`.
+
+### GET /api/verify/:token
+
+Status: draft
+Auth: public
+Response: `200 { "certificate": { status: "valid"|"revoked", studentName, courseTitle, courseCode, startsAt, endsAt, issuedAt, revokedAt: string|null } }` (proposed, D28). `Cache-Control: no-store`, so a revocation shows at once. A successful lookup is counted for reports, without storing who looked.
+Errors: `404 { "code": "certificate_not_found" }`, the same answer for unknown and malformed; `429` rate limited.
+
+### GET /api/verify/number/:number
+
+Status: draft
+Auth: public
+Request: path `number`; case and surrounding spaces are ignored.
+Response: `200 { "certificate": { status: "valid"|"revoked", courseTitle, issuedAt } }` (proposed, D28). No name, course code or token, because numbers are sequential and can be guessed. `Cache-Control: no-store`; counted as above.
+Errors: `404 { "code": "certificate_not_found" }`, the same answer for unknown and malformed; `429` rate limited, stricter than by token.
+
+---
+
+## Phase 2 attendance and certificate reports endpoints (P2.5-03, P2.5-14 draft)
+
+> Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. Enrollments by batch and status are already in `GET /api/admin/reports` (`byCourse`, one code is one batch). CSV export runs in the browser.
+
+Both endpoints: optional query `from` and `to` (`YYYY-MM-DD`, inclusive, compared in Asia/Phnom_Penh) and `category`; unknown or malformed values are ignored. Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for roles not listed.
+
+### GET /api/admin/reports/attendance
+
+Status: draft
+Auth: coordinator, admin
+Response: `200 { "summary": { sessions, attendanceRate: number|null, present, late, absent, excused, unmarked }, "byBatch": [{ batchId, courseCode, courseTitle, category, status: BatchStatus, sessions, participants, attendanceRate: number|null, unmarked }] }`.
+Notes: covers sessions that ended in the period, for confirmed enrollments; cancelled batches are excluded. A rate is all attended marks / (participants * sessions) * 100, 1 decimal.
+
+### GET /api/admin/reports/certificates
+
+Status: draft
+Auth: coordinator, admin
+Request: also `groupBy` (`month|day`, default `month`).
+Response: `200 { "summary": { issued, revoked, lookupsByToken, lookupsByNumber }, "byPeriod": [{ period, issued, revoked }], "byCourse": [{ courseCode, courseTitle, category, issued, revoked }] }`.
+Notes: `issued` counts by `issuedAt` and `revoked` by `revokedAt`, so a certificate can count in both. `period` as in `GET /api/admin/reports`.
+
+---
+
+## Phase 2 money, membership, promotion and system endpoints: shared rules (P2.0-06, P2.0-08 draft)
+
+> Status: all endpoints in the Phase 2 money sections are **draft**. Frontend proposal; backend to review, complete and mark `agreed`/`ready`. "(proposed, Dxx)" marks a default that the business has not agreed yet (`docs/decisions/2026-12-22-phase-2-open-decisions.md`).
+
+- Money is integer US cents in fields ending in `Cents` (proposed, D24). `currency` is always `"USD"`.
+- The client never sends a price, discount, total, membership status or eligibility result. The API works them out from its own data and the session.
+- "Session" roles are `student`, `trainer`, `coordinator`, `finance`, `admin`, `super_admin`. A subscriber is a `student` with an active membership, not a role.
+- Protected endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for a role not listed under Auth. These two are not repeated below. A record that belongs to someone else returns the same `404` as an unknown one.
+- Paged lists take `page` (default 1) and `pageSize` (default 20, at most 100) and return `total`, `page`, `pageSize`. `page` is clamped; unknown or malformed filters are ignored. `from` and `to` are `YYYY-MM-DD`, inclusive, in Asia/Phnom_Penh.
+- A `reason` or `note` is trimmed, 1 to 500 characters: `400 { "errors": { "reason": "reasonRequired" | "reasonTooLong" } }` (or `noteRequired`, `noteTooLong`).
+- Every state change below is written to the audit log with who, when, old and new values, and the reason if there is one. Changes made by a job or by Bakong have a `null` actor.
+- Payments, promotions and group registrations refer to a batch by `courseCode` (the same value as `AdminBatch.code`); the batch endpoints use its `id`.
+
+### What each change does
+
+| Change | Payment | Enrollment `status` / `paymentStatus` | Seat |
+|---|---|---|---|
+| Enroll in a paid course | none yet | `pending` / `pending` | held until `holdUntil` |
+| Choose KHQR | `pending` | no change | no change: the hold set at enrollment (30 minutes) or at group approval (48 hours) goes on (proposed, D31) |
+| Choose bank transfer | `pending` | no change | a single enrollment hold becomes 48 hours from enrollment; a group hold does not change (proposed, D31) |
+| Submit a transfer reference | `pending_verification` | `pending` / `pending_verification` | held until Finance decides |
+| Bakong confirms the exact amount | `paid` | `confirmed` / `paid` | taken |
+| Amount or currency differs, or money arrives after the hold ended | `under_review` | `pending` / `under_review`; after the hold ended it stays `cancelled` | a live hold stays until Finance decides; a released seat is not taken back |
+| Money arrives on an earlier attempt when another payment for the same order is already `paid` | the extra payment becomes `under_review` | no change | no change |
+| Finance approves | `paid` | `confirmed` / `paid` | taken |
+| Finance rejects | `failed` | `cancelled` / `failed` | released |
+| One QR code expires, hold still live | `expired` | no change; the student can start another payment | still held |
+| Hold ends unpaid | `expired` | `cancelled` / `expired`; student is emailed | released |
+| Staff cancel an enrollment or a batch | a `pending` payment becomes `expired`; `pending_verification` and `under_review` become or stay `under_review` so Finance can return the money; a `paid` one stays `paid` until Finance refunds it | `cancelled` / same as the payment | released |
+| Refund | `refunded` or `partially_refunded` | `cancelled` / same as the payment | released |
+
+Choosing or changing a method never shortens a hold. A QR code expires at `payBy` at the latest. The group hold uses `transferHoldHours`.
+
+Confirmed plus held seats (`heldSeats` in the batch section) never exceed capacity; the check runs in one database transaction. Before it releases a hold, the job asks Bakong one last time. A group payment does the same to every enrollment in the group. A Buy 1 Get 1 free enrollment always follows its paid enrollment (proposed, D18).
+
+### Shared types
+
+`PaymentStatus`: `"pending"|"pending_verification"|"paid"|"failed"|"expired"|"under_review"|"refunded"|"partially_refunded"`.
+
+`EnrollmentPaymentStatus`: `"not_required"|"grandfathered"|"pending"|"pending_verification"|"under_review"|"paid"|"failed"|"expired"|"partially_refunded"|"refunded"`. `not_required` is a free course; `grandfathered` is a Phase 1 enrollment in a paid course, with nothing due (proposed, D36).
+
+`Quote`: `{ kind: "enrollment"|"group"|"membership", currency: "USD", lines: QuoteLine[], subtotalCents, discountCents, totalCents, isMember, discounts: QuoteDiscount[], freeCourses: [{ code, title, startsAt, priceCents }] }`. `freeCourses` lists what the student may pick when Buy 1 Get 1 is available, otherwise `[]`.
+
+`QuoteLine`: `{ courseCode: string|null, title, quantity, unitPriceCents, discountCents, totalCents }`. `courseCode` is null for a membership. A free course is a line with `totalCents: 0`.
+
+`QuoteDiscount`: `{ source: "member"|"early_bird"|"fifty_off"|"buy_one_get_one"|"group", promotionId: string|null, name, percentOff: number|null, amountCents, applied: boolean, reason: null|"lower_than_applied"|"not_member"|"course_not_eligible"|"too_few_attendees"|"free_course_not_chosen"|"free_course_not_eligible"|"limit_reached"|"outside_period" }`. One item for the member benefit and one for each running promotion that covers the course. `reason` says why a discount was not used and is null when `applied`. Only the highest eligible discount applies unless stacking is on (proposed, D17); the 10% member benefit is one of the candidates.
+
+---
+
+## Phase 2 checkout and payment endpoints (P2.3-02, P2.3-04 to P2.3-08, P2.4-08 draft)
+
+> Status: **draft**. A paid course enrollment, an approved group or a membership has one pay link: `/checkout/<payToken>`. Students and guests use the same link, so there is one checkout. `payToken` has at least 128 random bits, is not derived from any reference, and never appears in logs. Whoever holds the link can pay and see the order, nothing else. Bakong KHQR confirms by itself (D54). Bank transfer is a fallback that is still open (proposed, D22, D54); cards are not in this draft.
+
+`CheckoutOrder`: `{ type: "enrollment"|"group"|"membership", reference, title, courseCode: string|null, startsAt: string|null, quote: Quote, paymentStatus: EnrollmentPaymentStatus, payBy: string|null, methods: ("khqr"|"bank_transfer")[], payment: CheckoutPayment|null }`. `reference` is the `ENR-` reference, or the group or membership `id`. `quote` is the stored price: later price or promotion changes never alter it. `payBy` is the end of the seat hold, or the last day to pay for a membership; null once paid or closed. `methods` is empty when nothing can be paid. No email or phone is returned.
+
+`CheckoutPayment` (the latest attempt): `{ id: "PAY-YYYY-NNNNNN", method: "khqr"|"bank_transfer", status: PaymentStatus, amountCents, currency, createdAt, khqr: { qrImage, merchantName, deeplink: string|null, expiresAt }|null, bankAccount: { bankName, accountName, accountNumber }|null }`. `qrImage` is a PNG data URL. `deeplink` opens a banking app on the same phone, if Bakong provides one. The student writes the `PAY-` ID in the transfer note.
+
+### POST /api/pricing/quote
+
+Status: draft
+Auth: public, or optional student session
+Request: `{ kind: "enrollment", courseCode, freeCourseCode? }` or `{ kind: "group", courseCode, attendeeCount }`. Attendees 2 to 19; from 20 the price is by quote (proposed, D21).
+Response: `200 { "quote": Quote }`. A preview that holds nothing. The member benefit needs a signed-in student with an active membership; a guest never gets it, whatever email they type.
+Errors: `400 { "errors": { field: key } }` with keys `courseRequired`, `attendeeCountInvalid`; `403 { "code": "forbidden" }` for a staff session; `404 { "code": "course_not_found" }`; `409 { "code": "quote_required" }` from 20 attendees; `429` rate limited.
+
+### GET /api/pay/:payToken
+
+Status: draft
+Auth: public (pay link token)
+Response: `200 { "order": CheckoutOrder }`, `Cache-Control: no-store`. The status page polls this. While a KHQR payment is `pending` the API may check it with Bakong during the call, at most once every few seconds per payment, so polling never replaces the server check.
+Errors: `404 { "code": "pay_link_not_found" }` (unknown or malformed, same answer); `429` rate limited.
+
+### POST /api/payments
+
+Status: draft
+Auth: public (pay link token)
+Request: `{ payToken, method: "khqr"|"bank_transfer" }`
+Response: `201 { "order": CheckoutOrder }` with a new `payment`. The amount comes from the stored quote. `200` with the current payment if one with the same method is still `pending`, so a double click makes no second payment. Also used to retry after a failed or expired attempt while `payBy` has not passed; each attempt has its own `PAY-` ID. Changing method expires the earlier attempt; if that one is paid later it goes to `under_review`.
+Errors: `400 { "errors": { "method": "methodInvalid" } }`; `404 { "code": "pay_link_not_found" }`; `409 { "code": "already_paid" }`; `409 { "code": "payment_in_review" }` while `pending_verification` or `under_review`; `409 { "code": "hold_expired" }` after `payBy` (enroll again); `429`; `502 { "code": "provider_unavailable" }`, nothing is changed.
+
+### POST /api/payments/transfer
+
+Status: draft (proposed, D22)
+Auth: public (pay link token)
+Request: `{ payToken, transferReference, proofKey? }`. `transferReference` is 1 to 60 characters; `proofKey` comes from the upload endpoint.
+Response: `200 { "order": CheckoutOrder }` with payment status `pending_verification`. This never marks a payment paid; only Finance does. The reference only queues the payment for Finance, who can reject it at any time, which releases the seat.
+Errors: `400 { "errors": { field: key } }` with keys `transferReferenceRequired`, `transferReferenceTooLong`, `proofInvalid` (unknown, not uploaded or from another pay link); `404 { "code": "pay_link_not_found" }`; `409 { "code": "invalid_status" }` unless the current payment is a `pending` bank transfer; `409 { "code": "hold_expired" }`; `429` by IP address and by pay link.
+
+### POST /api/uploads/payment-proof
+
+Status: draft (proposed, D22)
+Auth: public (pay link token)
+Request: `{ payToken, contentType: "image/jpeg"|"image/png"|"image/webp"|"application/pdf", size }` (bytes, at most 5 MB)
+Response: `200 { "uploadUrl", "proofKey" }`. The browser `PUT`s the file to `uploadUrl`, as with trainer photos, but into private storage. Only Finance and Admin can open it. The signature enforces content type and size and expires quickly. `proofKey` is random and works only with the same `payToken`.
+Errors: `400 { "code": "proof_invalid" }`; `404 { "code": "pay_link_not_found" }`; `409 { "code": "invalid_status" }`; `429`.
+
+### POST /api/payments/callback/bakong
+
+Status: draft (whether Bakong sends callbacks, and how it signs them, is checked in P2.0-05)
+Auth: provider signature; no session
+Request: the provider's raw body
+Response: `200` empty body, also for a replay or an unknown reference. The raw body is kept as a payment event. The API then confirms the payment through Bakong's status check before it marks anything `paid`; the callback alone never does. Each provider reference is handled once.
+Errors: `401 { "code": "invalid_signature" }`; nothing changes.
+Notes: if Bakong has no callback, this endpoint is dropped. A backend job and the check in `GET /api/pay/:payToken` confirm the payment instead, and the frontend does not change.
+
+---
+
+## Phase 2 payment history and document endpoints (P2.3-09, P2.3-10 draft)
+
+> Status: **draft**. The invoice (`INV-YYYY-NNNNNN`) and receipt (`RCP-YYYY-NNNNNN`) are issued when a payment becomes `paid` and are emailed to the payer (numbering proposed, D23). A refund issues a credit note. Numbers never change. Guests get their PDFs by email.
+
+`PaymentDocument`: `{ id, kind: "invoice"|"receipt"|"credit_note", number, issuedAt, amountCents }`. The credit note number format is not decided (D23).
+
+`MyPayment`: `{ id: "PAY-YYYY-NNNNNN", type: "enrollment"|"group"|"membership", reference, title, method, status: PaymentStatus, amountCents, refundedCents, currency, createdAt, paidAt: string|null, payToken: string|null, documents: PaymentDocument[] }`. `payToken` is set only while the order can still be paid.
+
+### GET /api/me/payments
+
+Status: draft
+Auth: student
+Request: optional `type` (`enrollment|group|membership`), `page`, `pageSize`. The My membership page uses `type=membership`.
+Response: `200 { "payments": MyPayment[], "total", "page", "pageSize" }`, newest first. Includes payments of linked guest enrollments that the student made for themselves. A group payment is listed only for the organizer, never for an attendee.
+
+### GET /api/payments/:id/documents/:documentId
+
+Status: draft
+Auth: student (payments where they are the payer; a group attendee is not the payer), finance, admin
+Response: `200 application/pdf` as an attachment named after the document number, `Cache-Control: private, no-store`.
+Errors: `404 { "code": "document_not_found" }` (also for another student's payment); `409 { "code": "document_not_ready" }` while the PDF is being made.
+
+---
+
+## Phase 2 Finance endpoints (P2.3-08, P2.3-11 to P2.3-14 draft)
+
+> Status: **draft**. Finance reads and acts; Admin only reads (D29). Coordinators, Trainers and Super Admins have no access.
+
+`AdminPayment`: `{ id: "PAY-YYYY-NNNNNN", type: "enrollment"|"group"|"membership", reference, title, courseCode: string|null, status: PaymentStatus, method, amountCents, refundedCents, currency, payerName, payerEmail, studentId: string|null, refundDue: boolean, createdAt, paidAt: string|null }`. `refundDue` is true when the payment is `paid` or `partially_refunded`, at least one of its enrollments is cancelled and `policyRefundCents` is above 0.
+
+`AdminPaymentDetail`: `AdminPayment` plus `{ quote: Quote, enrollments: [{ reference, name, status }], providerReference: string|null, transferReference: string|null, proofUrl: string|null, received: { amount: string, currency }|null, refundableCents, policyRefundCents, providerRefundAvailable: boolean, documents: PaymentDocument[], refunds: Refund[], events: PaymentEvent[] }`. `received` is what the provider reported, for display. `proofUrl` is a signed link that expires in a few minutes. `refundableCents` is the most that can still be refunded; `policyRefundCents` is what the refund policy gives today (proposed, D16).
+
+`Refund`: `{ id, amountCents, reason, method: "provider"|"manual", manualReference: string|null, createdAt, createdBy: { id, name } }`.
+
+`PaymentEvent`: `{ id, at, type: "created"|"callback"|"status_check"|"transfer_submitted"|"paid"|"failed"|"expired"|"under_review"|"approved"|"rejected"|"refunded", actor: { id, name }|null, note: string|null }`, oldest first. Events are never edited or deleted; raw provider data stays on the server.
+
+### GET /api/admin/payments
+
+Status: draft
+Auth: finance, admin
+Request: optional `status` (repeatable), `method` (`khqr|bank_transfer`), `type`, `course` (course code), `from`, `to` (on `createdAt`), `q` (`PAY-`, `INV-` or `RCP-` number, enrollment reference, payer name or email), `refundDue` (`true`), `sort` (`newest|oldest`, default `newest`), `page`, `pageSize`.
+Response: `200 { "payments": AdminPayment[], "total", "page", "pageSize", "statusCounts": { "<PaymentStatus>": n } }`. `statusCounts` follows every filter except `status`. The verification queue is `status=pending_verification&status=under_review&sort=oldest`.
+
+### GET /api/admin/payments/:id
+
+Status: draft
+Auth: finance, admin
+Response: `200 { "payment": AdminPaymentDetail }`.
+Errors: `404 { "code": "payment_not_found" }`.
+
+### POST /api/admin/payments/:id/verify
+
+Status: draft
+Auth: finance
+Request: `{ decision: "approve" }` or `{ decision: "reject", reason, returnReference? }`. `returnReference` is the bank reference of money already sent back by hand.
+Response: `200 { "payment": AdminPaymentDetail }`. Approve marks the payment `paid`, confirms the enrollments or membership and issues the invoice and receipt. Reject marks it `failed`, cancels the enrollments, releases the seats and emails the reason to the payer. If another payment for the same order is already `paid`, reject changes only this payment: enrollments, seats and membership stay as they are, and `returnReference` is still required.
+Errors: `400` for `reason`; `400 { "errors": { "returnReference": "returnReferenceRequired" } }` when rejecting an `under_review` payment for which money was received; `404 { "code": "payment_not_found" }`; `409 { "code": "invalid_status" }` unless `pending_verification` or `under_review`; `409 { "code": "course_full" }` when the hold has ended and no seat is free; `409 { "code": "already_paid" }` when approving an extra payment for an order that is already paid; `409 { "code": "batch_cancelled" }` when approving a payment for a cancelled batch (reject it with `returnReference`).
+
+### POST /api/admin/payments/:id/refunds
+
+Status: draft
+Auth: finance
+Request: header `Idempotency-Key` (UUID); body `{ amountCents, reason, method: "provider"|"manual", manualReference?, cancelReferences?: string[] }`. `amountCents` is Finance's decision, not a price; the API checks it. `cancelReferences` is needed only for a partial refund of a group: the `ENR-` references to cancel.
+Response: `201 { "payment": AdminPaymentDetail }`. A full refund cancels every enrollment on the payment, a partial one the single enrollment or `cancelReferences`. Seats are released, a credit note is issued and the payer is emailed. A refund of a membership payment ends the membership now. Repeating the same key returns the first result and refunds nothing more. An amount other than `policyRefundCents` is allowed; the reason explains it (proposed, D16).
+Errors: `400 { "errors": { field: key } }` with keys `amountInvalid`, `amountTooHigh`, `reasonRequired`, `reasonTooLong`, `methodInvalid`, `manualReferenceRequired`, `cancelReferencesInvalid`; `400 { "code": "idempotency_key_required" }`; `404 { "code": "payment_not_found" }`; `409 { "code": "invalid_status" }` unless `paid` or `partially_refunded`; `409 { "code": "provider_refund_unavailable" }`; `502 { "code": "provider_unavailable" }`, nothing is changed.
+
+### GET /api/admin/reconciliations
+
+Status: draft
+Auth: finance, admin
+Request: `page`, `pageSize`.
+Response: `200 { "reconciliations": Reconciliation[], "total", "page", "pageSize" }`, newest first. `Reconciliation`: `{ id, from, to, fileName, uploadedAt, uploadedBy: { id, name }, matchedCount, mismatchCount, openCount, providerTotalCents, ourTotalCents }`. `openCount` is the mismatches not yet resolved.
+
+### POST /api/admin/reconciliations
+
+Status: draft
+Auth: finance
+Request: `multipart/form-data` with `file` (the provider's settlement report, CSV, at most 5 MB), `from`, `to`.
+Response: `201 { "reconciliation": Reconciliation, "mismatches": Mismatch[] }`. Compares every payment and refund in the period by provider reference and changes none of them. `Mismatch`: `{ id, kind: "missing_at_provider"|"missing_here"|"amount_differs", paymentId: string|null, providerReference: string|null, ourAmountCents: number|null, providerAmountCents: number|null, occurredAt, note: string|null, resolvedAt: string|null, resolvedBy: { id, name }|null }`.
+Errors: `400 { "errors": { field: key } }` with keys `fileRequired`, `fileTooLarge`, `periodInvalid`; `400 { "code": "csv_invalid", "row": n }`, nothing is stored.
+
+### GET /api/admin/reconciliations/:id
+
+Status: draft
+Auth: finance, admin
+Response: `200 { "reconciliation": Reconciliation, "mismatches": Mismatch[] }`, open mismatches first.
+Errors: `404 { "code": "reconciliation_not_found" }`.
+
+### POST /api/admin/reconciliations/:id/mismatches/:mismatchId/resolve
+
+Status: draft
+Auth: finance
+Request: `{ note }`
+Response: `200 { "mismatch": Mismatch }`. Records the note only; a refund or approval is done on the payment.
+Errors: `400` for `note`; `404 { "code": "mismatch_not_found" }`; `409 { "code": "already_resolved" }`.
+
+### GET /api/admin/reports/finance
+
+Status: draft
+Auth: finance, admin
+Request: optional `from`, `to`, `category`, `course`, `method`, `type`, `groupBy` (`month|day`, default `month`).
+Response: `200 { "summary": { grossCents, refundedCents, netCents, paidCount, refundCount, pendingCents, pendingCount, discountCents }, "byPeriod": [{ period, grossCents, refundedCents, netCents }], "byCourse": [{ courseCode, courseTitle, category, paidCount, grossCents, refundedCents, netCents }], "byMethod": [{ method, paidCount, grossCents, refundedCents, netCents }], "byType": [{ type, paidCount, grossCents, refundedCents, netCents }], "byDiscount": [{ source, promotionId: string|null, name, usedCount, discountCents }] }`.
+Notes: covers P2.3-14 and the revenue and discount parts of P2.5-14. Gross counts `paidAt`, refunds count the refund date, both in Cambodia time; `net = gross - refunded`. `pendingCents` is `pending`, `pending_verification` and `under_review` now, ignoring the dates. Discounts count paid orders only. CSV export runs in the browser.
+
+---
+
+## Phase 2 membership endpoints (P2.2 and the subscription part of P2.5-14 draft)
+
+> Status: **draft**. States: `pending_payment`, `active`, `grace`, `cancelled` (benefits until the period ends), `expired`. Renewal is manual with a pay link (proposed, D55); 3 days of grace, no refund of the current period on cancel (proposed, D15). The API decides who is a member; the frontend shows `benefitActive`. `payBy` for a join is 48 hours after it is started; for a renewal it is `graceUntil`, or `currentPeriodEnd` for a `cancelled` member (proposed, D55). Money that arrives later goes to `under_review`. Cancelling closes an open renewal order, and `payToken` becomes null.
+
+`Membership`: `{ id, status: "pending_payment"|"active"|"grace"|"cancelled"|"expired", benefitActive: boolean, priceCents, startedAt: string|null, currentPeriodEnd: string|null, graceUntil: string|null, cancelledAt: string|null, renewalPriceCents: number|null, canRenew: boolean, canCancel: boolean, payToken: string|null }`. `payToken` is set while a join or renewal payment is open. `benefitActive` is true for `active`, `grace` and `cancelled` before `currentPeriodEnd`.
+
+### GET /api/membership/plan
+
+Status: draft
+Auth: public
+Response: `200 { "plan": { name, priceCents, currency, interval: "month", discountPercent: 10 }|null }`. `null` until a price is set (D55): the page shows "coming soon".
+
+### GET /api/me/membership
+
+Status: draft
+Auth: student
+Response: `200 { "membership": Membership|null }`, the latest one, or null if the student never joined.
+
+### POST /api/me/membership
+
+Status: draft
+Auth: student
+Request: `{}`
+Response: `201 { "membership": Membership }` with status `pending_payment` and a `payToken`; becomes `active` for one month when the payment is verified, `expired` if it is never paid. `200` with the current one if a join is already waiting for payment. No seat is involved.
+Errors: `409 { "code": "already_member" }` for `active`, `grace` or `cancelled` (renew instead); `409 { "code": "plan_unavailable" }`.
+
+### POST /api/me/membership/renew
+
+Status: draft
+Auth: student
+Request: `{}`
+Response: `200 { "membership": Membership }` with a `payToken`. When paid, the period grows by one month from the old `currentPeriodEnd`, also from `grace` or `cancelled`, and the status is `active`. Calling it again returns the same open order.
+Errors: `409 { "code": "invalid_status" }` unless `canRenew`; `409 { "code": "plan_unavailable" }`.
+
+### POST /api/me/membership/cancel
+
+Status: draft
+Auth: student
+Request: `{}`
+Response: `200 { "membership": Membership }` with status `cancelled`. Benefits stay until `currentPeriodEnd`, then `expired`; no refund (proposed, D15).
+Errors: `409 { "code": "invalid_status" }` unless `canCancel`.
+
+### GET /api/admin/memberships
+
+Status: draft
+Auth: admin
+Request: optional `status` (repeatable), `q` (name, email or `STU-`), `page`, `pageSize`.
+Response: `200 { "memberships": AdminMembership[], "total", "page", "pageSize", "statusCounts": { "<status>": n } }`, newest first. `AdminMembership`: `{ id, studentId: string|null, name, email, status, benefitActive, priceCents, startedAt, currentPeriodEnd, graceUntil, cancelledAt }`. `studentId` is null for a member who has not enrolled yet (D5).
+
+### POST /api/admin/memberships/:id/extend
+
+Status: draft
+Auth: admin
+Request: `{ until: "YYYY-MM-DD", reason }`
+Response: `200 { "membership": AdminMembership }` with the new `currentPeriodEnd` and status `active`. No payment is made.
+Errors: `400 { "errors": { "until": "untilInvalid" } }` unless later than the current end and today; `400` for `reason`; `404 { "code": "membership_not_found" }`; `409 { "code": "invalid_status" }` for `pending_payment`.
+
+### POST /api/admin/memberships/:id/cancel
+
+Status: draft
+Auth: admin
+Request: `{ reason }`
+Response: `200 { "membership": AdminMembership }` with status `cancelled`; benefits stay until the period ends, as when the student cancels.
+Errors: `400` for `reason`; `404 { "code": "membership_not_found" }`; `409 { "code": "invalid_status" }` unless `active` or `grace`.
+
+### GET /api/admin/membership-plan
+
+Status: draft
+Auth: admin
+Response: `200 { "plan": { name, interval: "month", prices: [{ priceCents, effectiveFrom, createdBy: { id, name } }] } }`, newest `effectiveFrom` first, including scheduled prices.
+
+### POST /api/admin/membership-plan/prices
+
+Status: draft
+Auth: admin
+Request: `{ priceCents, effectiveFrom: "YYYY-MM-DD" }`. This is an Admin setting a price, not a customer sending one.
+Response: `201` with the same body as `GET /api/admin/membership-plan`. A price for the same date replaces the scheduled one. Paid periods and open orders never change; a renewal uses the price of the day it is started.
+Errors: `400 { "errors": { field: key } }` with keys `priceInvalid`, `effectiveFromInvalid` (malformed or before today).
+
+### GET /api/admin/reports/memberships
+
+Status: draft
+Auth: admin
+Request: optional `from`, `to`, `groupBy` (`month|day`, default `month`).
+Response: `200 { "summary": { active, new, renewed, cancelled, expired, expiringIn30Days }, "byPeriod": [{ period, new, renewed, cancelled, expired }] }`. `active` (every member with `benefitActive`) and `expiringIn30Days` are as of now; the rest follow the dates.
+
+---
+
+## Phase 2 promotion endpoints (P2.4-02 to P2.4-07 draft)
+
+> Status: **draft**. Admin only (D29). Four types; the server rules decide which one applies.
+
+`Promotion`: `{ id, type: "early_bird"|"fifty_off"|"buy_one_get_one"|"group", name, percentOff: number|null, tiers: [{ minAttendees, maxAttendees, percentOff }]|null, startsAt, endsAt, courseCodes: string[], categories: ("AI"|"LAW"|"TAX"|"HR"|"IT"|"BUS")[], freeCourseCodes: string[], maxUses: number|null, enabled, state: "scheduled"|"running"|"ended"|"disabled", usedCount, createdAt, updatedAt }`. A course is eligible if its code or its category is listed.
+
+- `early_bird`: `percentOff` 1 to 99, default 20; `endsAt` is the early bird deadline and is compared with the time of enrollment (proposed, D20).
+- `fifty_off`: `percentOff` is always 50 (proposed, D19).
+- `buy_one_get_one`: `freeCourseCodes` can be picked by the student and must not be worth more than the paid course (proposed, D18); `percentOff` null.
+- `group`: `tiers`, default 2 to 4: 5%, 5 to 9: 10%, 10 to 19: 15% (proposed, D21); `percentOff` null.
+
+`PromotionInput`: every `Promotion` field except `id`, `state`, `usedCount`, `createdAt`, `updatedAt`. Validation errors: `400 { "errors": { field: key } }` with keys `typeInvalid`, `nameRequired`, `nameTooLong`, `percentInvalid`, `tiersInvalid`, `startsAtInvalid`, `endsAtInvalid`, `endsBeforeStart`, `coursesRequired`, `coursesInvalid`, `freeCoursesRequired`, `maxUsesInvalid`.
+
+### GET /api/admin/promotions
+
+Status: draft
+Auth: admin
+Response: `200 { "promotions": Promotion[] }`, newest first, deleted ones excluded. Filters run in the browser.
+
+### GET /api/admin/promotions/:id
+
+Status: draft
+Auth: admin
+Response: `200 { "promotion": Promotion }`.
+Errors: `404 { "code": "promotion_not_found" }`.
+
+### POST /api/admin/promotions
+
+Status: draft
+Auth: admin
+Request: `PromotionInput`
+Response: `201 { "promotion": Promotion }`.
+
+### PATCH /api/admin/promotions/:id
+
+Status: draft
+Auth: admin
+Request: `PromotionInput` (full replacement; `type` cannot change)
+Response: `200 { "promotion": Promotion }`. Affects new enrollments only; stored quotes and invoices keep their price.
+Errors: `404 { "code": "promotion_not_found" }`; `409 { "code": "type_locked" }`.
+
+### DELETE /api/admin/promotions/:id
+
+Status: draft
+Auth: admin
+Response: `200` empty body. Soft delete: it stops applying, and past orders and reports keep it.
+Errors: `404 { "code": "promotion_not_found" }`.
+
+### POST /api/admin/promotions/simulate
+
+Status: draft
+Auth: admin
+Request: `{ courseCode, attendeeCount, freeCourseCode?, asMember: boolean, at }`. `at` is the enrollment time to test. `attendeeCount` 1 is a single student.
+Response: `200 { "quote": Quote }` from the same pricing function as checkout. Lists every enabled promotion for the course, so `reason` can be `outside_period`. Nothing is stored.
+Errors: `400 { "errors": { field: key } }` with keys `courseRequired`, `attendeeCountInvalid`, `atInvalid`; `404 { "code": "course_not_found" }`; `409 { "code": "quote_required" }` from 20 attendees.
+
+---
+
+## Phase 2 group registration endpoints (P2.4-06 draft)
+
+> Status: **draft**. One organizer registers and pays for everyone; an Admin approves before payment; 20 or more attendees become a quote request without a price (proposed, D21). Only Admins see these lists (D29).
+
+`Attendee`: `{ name, email, phone, organization, position }`, same rules as `POST /api/enrollments`.
+
+`AdminGroupRegistration`: `{ id, status: "pending_approval"|"quote_requested"|"awaiting_payment"|"paid"|"rejected"|"expired", courseCode, courseTitle, startsAt, organizer: { name, email, phone, organization }, attendeeCount, totalCents: number|null, createdAt, decidedAt: string|null, decidedBy: { id, name }|null, reason: string|null }`.
+
+### POST /api/group-registrations
+
+Status: draft
+Auth: public, or optional student session
+Request: `{ courseCode, organizer: { name, email, phone, organization }, attendees: Attendee[], attendeeCount, locale }`. `attendees` must have `attendeeCount` items, except from 20, where it may be empty.
+Response: `201 { "id", "status": "pending_approval"|"quote_requested", "quote": Quote|null }`. The price shown is stored and is the price paid. No seat is held and no enrollment exists yet. The organizer is emailed.
+Errors: `400 { "errors": { field: key } }` with the enrollment keys (fields such as `attendees.3.email`) plus `attendeeCountInvalid`, `attendeeEmailDuplicate`; `403 { "code": "forbidden" }` for a staff session; `404 { "code": "course_not_found" }`; `409 { "code": "course_full" }` when fewer seats are free than attendees; `409 { "code": "registration_closed" }`; `429` rate limited.
+
+### GET /api/admin/group-registrations
+
+Status: draft
+Auth: admin
+Request: optional `status` (repeatable), `course`, `page`, `pageSize`.
+Response: `200 { "groupRegistrations": AdminGroupRegistration[], "total", "page", "pageSize", "statusCounts": { "<status>": n } }`, newest first.
+
+### GET /api/admin/group-registrations/:id
+
+Status: draft
+Auth: admin
+Response: `200 { "groupRegistration": AdminGroupRegistration, "attendees": [{ ...Attendee, "reference": "ENR-YYYY-NNNNNN"|null, "alreadyEnrolled": boolean }], "quote": Quote|null, "seatsLeft", "paymentId": string|null }`.
+Errors: `404 { "code": "group_not_found" }`.
+
+### POST /api/admin/group-registrations/:id/approve
+
+Status: draft
+Auth: admin
+Request: `{}`
+Response: `200 { "groupRegistration": AdminGroupRegistration }` with status `awaiting_payment`. In one transaction it creates one `pending` enrollment per attendee and holds all the seats for 48 hours (proposed, D31), then emails the pay link to the organizer. Payment confirms them all; an unpaid hold cancels them all and sets `expired`. When the stored total is 0 there is no payment, hold or pay link: the enrollments are created as `confirmed` with `paymentStatus: "not_required"`, and the group status becomes `paid`.
+Errors: `404 { "code": "group_not_found" }`; `409 { "code": "invalid_status" }` unless `pending_approval`; `409 { "code": "course_full", "seatsLeft": n }`; `409 { "code": "already_enrolled", "emails": string[] }`; `409 { "code": "registration_closed" }`.
+
+### POST /api/admin/group-registrations/:id/reject
+
+Status: draft
+Auth: admin
+Request: `{ reason }`
+Response: `200 { "groupRegistration": AdminGroupRegistration }` with status `rejected`; the organizer is emailed. Also closes a `quote_requested` item.
+Errors: `400` for `reason`; `404 { "code": "group_not_found" }`; `409 { "code": "invalid_status" }` unless `pending_approval` or `quote_requested`.
+
+---
+
+## Phase 2 system endpoints (P2.5-15, P2.5-16 draft)
+
+> Status: **draft**. Super Admin only (D29).
+
+### GET /api/admin/settings
+
+Status: draft
+Auth: super_admin
+Response: `200 { "settings": Settings, "updatedAt": string|null, "updatedBy": { id, name }|null }`. `Settings`: `{ discountStacking: boolean, khqrHoldMinutes, transferHoldHours, membershipGraceDays, defaultCompletionRules: CompletionRules }`. `CompletionRules` is the type in the batch section. Defaults: `false` (proposed, D17), `30`, `48` (proposed, D31), `3` (proposed, D15), `{ minAttendance: 80, assessment: "none", passMark: null }` (proposed, D26).
+
+### PATCH /api/admin/settings
+
+Status: draft
+Auth: super_admin
+Request: any of the `Settings` fields.
+Response: `200` with the same body as `GET`. New values apply to new enrollments, payments and courses; running holds, stored quotes and existing course rules do not change.
+Errors: `400 { "errors": { field: key } }` with key `settingInvalid`. Whole numbers: `khqrHoldMinutes` 5 to 120, `transferHoldHours` 1 to 168, `membershipGraceDays` 0 to 30. `defaultCompletionRules` uses the course error keys (`minAttendanceInvalid`, `assessmentInvalid`, `passMarkInvalid`).
+
+### GET /api/admin/audit-log
+
+Status: draft
+Auth: super_admin
+Request: optional `actorId`, `objectType` (`enrollment|payment|refund|membership|plan_price|promotion|group_registration|reconciliation|course|batch|attendance|assessment|certificate|trainer|event|inquiry|user|settings`), `objectId`, `from`, `to`, `page`, `pageSize`.
+Response: `200 { "entries": [{ id, at, actor: { id, name, role }|null, action, objectType, objectId, changes: [{ field, from, to }], reason: string|null }], "total", "page", "pageSize" }`, newest first. `actor` is null for jobs and Bakong, and keeps the name of a deleted account. Passwords, tokens and student contact details are never stored in `changes`.
+Notes: read-only. There is no endpoint to edit or delete an entry. The user filter reads its options from `GET /api/admin/users`.
+
+---
+
+## Phase 2 changes to Phase 1 endpoints (P2.0-08, P2.0-10, P2.1, P2.2, P2.4, P2.5 draft)
+
+> Status: **draft**. When these rules and a Phase 1 entry above differ, these apply once the backend releases them. Every new request field is optional; one left out keeps the stored value, or the default on create. Every new response field is an addition, so Phase 1 screens keep working. Until payments are switched on in the backend, all enrollments follow the Phase 1 rules.
+
+### Staff roles
+
+- Every Phase 1 `/api/admin/*` endpoint returns `403 { "code": "forbidden" }` for any role not named in its Auth line, including `trainer`, `finance` and `super_admin`. `/api/me/*`, `POST /api/enrollments`, `POST /api/pricing/quote` and `POST /api/group-registrations` return the same for every staff role.
+- `POST /api/auth/login` and `GET /api/auth/me`: `role` is `student|trainer|coordinator|finance|admin|super_admin`. Clients treat an unknown role as having no access.
+- `GET /api/admin/users`: Auth becomes admin, super_admin. `role` may be any staff role; both see every staff account.
+- `POST /api/admin/users`: Auth becomes admin, super_admin. `role` accepts `coordinator`, `finance`, `admin` and `super_admin`. Admin may create `coordinator` only; Super Admin may create any of them. New error `403 { "code": "role_not_allowed" }`. `trainer` returns `roleInvalid` here: Admins and Super Admins create trainer accounts with `POST /api/admin/trainers/:id/invitation` (P2.1-08), which links the `TRN-` profile.
+- `DELETE /api/admin/users/:id`: Deleting a trainer account ends the trainer's sessions; the `TRN-` profile, assignments and past marks stay. Auth becomes admin, super_admin, by the role of the account being deleted: Admin may delete `coordinator` and `trainer`, Super Admin any: `403 { "code": "role_not_allowed" }`. Nobody deletes their own account, so one Super Admin always remains; check this in one transaction, so two Super Admins cannot delete each other at the same moment.
+- These rules start with the Super Admin release (`NEXT_PUBLIC_FEATURE_SYSTEM` in the frontend). Until then an Admin creates and deletes every staff role except `super_admin`, as an extension of the Phase 1 rule, so no account is left that nobody can manage.
+- The first Super Admin is created by a one-time command on the server, never by an endpoint: it takes a name and email, sends a set-password email, refuses to run if a Super Admin exists, and is written to the audit log. Run it before the Super Admin release.
+
+### Enrolling (`POST /api/enrollments`)
+
+- Request adds optional `freeCourseCode`, a pick from `freeCourses` in the quote. It is used only if Buy 1 Get 1 is the discount that applies.
+- Response adds `status`, `paymentStatus`, `holdUntil: string|null`, `payToken: string|null`, `quote: Quote|null` and `freeReference: "ENR-YYYY-NNNNNN"|null`.
+- Paid course: `status: "pending"`, `paymentStatus: "pending"`. The price is worked out and stored now, and a seat is held until `holdUntil`, 30 minutes for KHQR (proposed, D31). The email has the pay link. The enrollment confirms by itself when the backend has verified the payment with Bakong (D54); no staff action is needed. `freeCourseCode` creates a second enrollment with a zero line that holds its own seat.
+- Free course, or a total of 0: as in Phase 1, with `paymentStatus: "not_required"` and null `holdUntil`, `payToken`.
+- New errors: `409 { "code": "payment_pending" }` when this person already has an unpaid enrollment with a live hold in this course. A signed-in student also gets its `payToken`, except for a group enrollment; for a guest the API only emails the link again to that address, at most once every 10 minutes per enrollment. New `429` rate limited, by IP address and by email. `409 { "code": "free_course_unavailable" }` when the free course is full, closed or not eligible. `course_full` now counts held seats.
+- After a hold expires the person can enroll again: a new reference and today's price.
+
+### Enrollments and registrations
+
+- `GET /api/me/enrollments`: each item adds `paymentStatus`, `holdUntil: string|null`, `payToken: string|null` and `totalCents: number|null` (null when `not_required` or `grandfathered`). For an enrollment made by a group registration, `payToken` and `totalCents` are always null: only the organizer pays and sees amounts.
+- `AdminRegistration` and `AdminStudentEnrollment` add `paymentStatus` and `holdUntil: string|null`. No amounts: Coordinators have no payment access.
+- `GET /api/admin/registrations`: optional filter `paymentStatus` (an `EnrollmentPaymentStatus`).
+- `PATCH /api/admin/registrations/:reference`: confirming is allowed only when `paymentStatus` is `not_required`, `grandfathered` or `paid`. Any other value, including `refunded`, `partially_refunded`, `failed` and `expired`, returns `409 { "code": "payment_required" }`; the student enrolls again. Cancelling releases the seat, expires a `pending` payment and sends a submitted one to `under_review`, but returns no money: Finance makes the refund.
+- Cancelling one enrollment of a group releases only that seat and leaves the group payment open; the stored total does not change. If it was the last active enrollment, the payment is closed as for a single enrollment and the group becomes `expired`. For a paid group, Finance makes a partial refund, and `cancelReferences` may name enrollments that are already cancelled.
+- Phase 1 enrollments (proposed, D36): the backfill sets `grandfathered` for paid courses and `not_required` for free ones. `status` does not change, there is no hold, pay link or email, and nobody is asked to pay.
+
+### Courses
+
+- `CourseItem` adds `priceCents`, `memberPriceCents: number|null` (null if the course has no member discount), `yourPriceCents` (for this visitor: member or public, with the promotion that applies) and `promotion: { type, name, percentOff: number|null, endsAt, priceCents: number|null }|null` for the badge. `fee` stays in dollars. A signed-in response is not cached publicly.
+- `seatsLeft` and `status` count held seats as taken.
+- `AdminCourse` and `CourseInput` add `memberDiscountEligible: boolean` (default `true` when missing). A changed `fee` never alters a stored quote.
+
+### Batches, trainers and certificates
+
+- `GET /api/courses`, `GET /api/courses/:code`: `CourseItem` and each item in `batches` gain `batchStatus: BatchStatus`. The Phase 1 `status` stays: open maps to `open` or `few`; full maps to `waitlist` with `seatsLeft: 0`; closed, running, completed and cancelled map to `closed`. `seatsLeft` now also subtracts held seats (proposed, D31). Cancelled batches leave the catalog and `batches`; their detail page still answers, with `batchStatus: "cancelled"`. The meeting link is never in a public response.
+- `POST /api/enrollments`: a held seat (`heldSeats`) counts as taken (proposed, D31), and `registration_closed` also covers closed, running, completed and cancelled batches. A full batch returns the existing `course_full`.
+- `GET /api/me/enrollments`: items gain `batchStatus`, `meetingUrl: string|null` and `sessions: [{ startsAt, endsAt, topic, location, meetingUrl }]`. For any status other than `confirmed`, or a cancelled batch, `meetingUrl` is null and `sessions` is empty. Confirmed guests get the link in the confirmation email.
+- `AdminCourse` and `CourseInput` gain `completionRules: CompletionRules`, default on create: `defaultCompletionRules` from system settings, which starts as `{ minAttendance: 80, assessment: "none", passMark: null }` (proposed, D26). The create form leaves the field out to use the default; the response returns the stored rules. Same edit rights as the rest of the course (D4). New error keys: `minAttendanceInvalid`, `assessmentInvalid`, `passMarkInvalid`. A change applies to later eligibility checks and never touches issued certificates.
+- `AdminCourse` gains `batchStatus: BatchStatus`. `trainerId` stays as the lead trainer; writing it replaces only the lead and keeps the other assigned trainers. Writing null removes the lead; the next assigned trainer, if any, becomes the lead and is returned as `trainerId`.
+- `PATCH /api/admin/courses/:id` can also return `409 capacity_below_seats` and `409 sessions_outside_dates`, as in `PATCH /api/admin/batches/:id`, because both edit the same record.
+- `POST /api/admin/courses/:id/publish` sets `batchStatus` to `open`, or `closed` if the deadline has passed.
+- `POST /api/admin/courses/:id/archive` does not change `batchStatus`, seats or enrollments. Attendance, results and certificates still work on an archived course.
+- `PATCH /api/admin/registrations/:reference`: cancelling frees the seat and can move the batch from `full` to `open`. Confirming takes a seat and checks held seats too. Confirming in a batch that is completed or cancelled returns `409 { "code": "invalid_status" }`. Cancelling moves no money.
+- `GET /api/admin/students/:studentId`: `AdminStudentEnrollment` gains `attendanceRate: number|null` (attendance per student, P2.5-03).
+- `DELETE /api/admin/trainers/:id`: `trainer_in_use` covers every assigned trainer, not only the lead. New `409 { "code": "trainer_has_account" }` while the trainer has a login; an Admin removes the account first. Deleting a trainer cancels any open invitation.
+- `DELETE /api/admin/courses/:id`: new `409 { "code": "course_in_use" }` while the batch has a pending or confirmed enrollment and is not completed or cancelled. Cancel the batch first, which starts the refunds. Payments, invoices and issued certificates of a deleted course stay readable.
 
 ---
 

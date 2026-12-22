@@ -1171,8 +1171,11 @@
     "logout": "Log out",
     "loading": "Checking your access…",
     "roles": {
+      "trainer": "Trainer",
       "coordinator": "Training Coordinator",
+      "finance": "Finance Officer",
       "admin": "Administrator",
+      "super_admin": "Super Admin",
       "student": "Student"
     },
     "signedOut": {
@@ -1188,8 +1191,8 @@
     },
     "pageDenied": {
       "title": "You cannot open this page",
-      "text": "Only an Admin can manage staff accounts. Contact an Admin if you need access.",
-      "back": "Back to dashboard"
+      "text": "This page is not available for your account. Contact an Admin if you need it.",
+      "back": "Back to admin home"
     },
     "nav": {
       "dashboard": "Dashboard",
@@ -1200,7 +1203,14 @@
       "events": "Events",
       "inquiries": "Inquiries",
       "reports": "Reports",
-      "users": "Users"
+      "my-batches": "My batches",
+      "payments": "Payments",
+      "memberships": "Memberships",
+      "promotions": "Promotions",
+      "certificates": "Certificates",
+      "users": "Users",
+      "settings": "Settings",
+      "audit-log": "Audit log"
     },
     "sections": {
       "dashboard": "Today’s numbers, latest registrations and courses closing soon.",
@@ -1211,6 +1221,13 @@
       "events": "Manage events.",
       "inquiries": "Read and close messages from the contact form.",
       "reports": "Registrations, seats and fill rates across courses",
+      "my-batches": "Sessions, rosters and attendance for assigned batches",
+      "payments": "Payments, refunds and reconciliation",
+      "memberships": "Subscribers, renewals and the membership price",
+      "promotions": "Discounts, eligible courses and active dates",
+      "certificates": "Issue, search and revoke certificates",
+      "settings": "Rules that apply to the whole system",
+      "audit-log": "Who changed what, and when",
       "users": "Create staff accounts and assign roles."
     },
     "comingSoon": "Coming soon",
@@ -1295,7 +1312,7 @@
         "email": "Email",
         "emailPlaceholder": "name@example.com",
         "role": "Role",
-        "roleHint": "Admins can manage staff accounts and publish courses. Coordinators can manage every other admin section.",
+        "roleHint": "Admins can publish courses and manage staff accounts. Coordinators manage courses, registrations and students.",
         "password": "Initial password",
         "passwordPlaceholder": "At least 8 characters",
         "cancel": "Cancel",
@@ -1306,11 +1323,11 @@
         "nameRequired": "Enter the staff member's full name.",
         "nameTooLong": "Use 100 characters or fewer.",
         "emailInvalid": "Enter a valid email address, like name@example.com.",
-        "roleInvalid": "Choose Coordinator or Admin.",
+        "roleInvalid": "Choose a role from the list.",
         "passwordTooShort": "Use at least 8 characters.",
         "passwordTooLong": "Use 128 characters or fewer.",
         "emailTaken": "A staff account with this email already exists.",
-        "forbidden": "Only an Admin can create staff accounts.",
+        "forbidden": "Your role cannot create this account.",
         "genericTitle": "Something went wrong",
         "genericText": "We could not create the account. Check your connection and try again.",
         "invalid": "Check this field and try again."
@@ -1327,18 +1344,18 @@
         "deleting": "Deleting…",
         "errors": {
           "cannotDeleteSelf": "You cannot delete your own account.",
-          "forbidden": "Only an Admin can delete staff accounts.",
+          "forbidden": "Your role cannot delete this account.",
           "genericTitle": "Could not delete the account",
           "genericText": "Check your connection and try again."
         }
       },
       "stats": {
         "total": "Staff accounts",
-        "totalHint": "Admins and Coordinators",
+        "totalHint": "Everyone with admin portal access",
         "admins": "Admins",
         "adminsHint": "Can manage staff and publish",
         "coordinators": "Coordinators",
-        "coordinatorsHint": "Manage every other admin section"
+        "coordinatorsHint": "Manage courses, registrations and students"
       }
     },
     "table": {

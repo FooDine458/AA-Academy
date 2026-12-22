@@ -1,34 +1,60 @@
 import { describe, expect, it } from "vitest";
 
-import { activeNavItem, canAccessAdminPath, isStaffRole, visibleNavItems } from "./nav";
+import { STAFF_ROLES, type Role } from "@/lib/auth/permissions";
+import type { Features } from "@/lib/features";
+
+import { activeNavItem, adminNav, canAccessAdminPath, visibleNavItems } from "./nav";
+
+const flags = (on: boolean): Features => ({
+  trainerPortal: on,
+  payments: on,
+  membership: on,
+  promotions: on,
+  certificates: on,
+  system: on,
+});
+const off = flags(false);
+const on = flags(true);
+
+const keys = (role: Role, features: Features) =>
+  visibleNavItems(role, features).map((item) => item.key);
+
+const academy = [
+  "dashboard",
+  "registrations",
+  "courses",
+  "students",
+  "trainers",
+  "events",
+  "inquiries",
+  "reports",
+];
 
 describe("admin nav", () => {
-  it("shows every section to an Admin, including Users", () => {
-    const keys = visibleNavItems("admin").map((item) => item.key);
-    expect(keys).toEqual([
-      "dashboard",
-      "registrations",
-      "courses",
-      "students",
-      "trainers",
-      "events",
-      "inquiries",
-      "reports",
-      "users",
-    ]);
+  it.each([
+    ["admin", [...academy, "users"]],
+    ["coordinator", academy],
+    ["finance", []],
+    ["trainer", []],
+    ["super_admin", ["users"]],
+  ] as const)("shows the Phase 1 menu to %s with every flag off", (role, expected) => {
+    expect(keys(role, off)).toEqual(expected);
   });
 
-  it("hides Users from a Coordinator", () => {
-    const keys = visibleNavItems("coordinator").map((item) => item.key);
-    expect(keys).not.toContain("users");
-    expect(keys).toHaveLength(8);
+  it.each([
+    ["admin", [...academy, "payments", "memberships", "promotions", "certificates", "users"]],
+    ["coordinator", [...academy, "certificates"]],
+    ["finance", ["payments"]],
+    ["trainer", ["my-batches"]],
+    ["super_admin", ["users", "settings", "audit-log"]],
+  ] as const)("shows %s its sections with every flag on", (role, expected) => {
+    expect(keys(role, on)).toEqual(expected);
   });
 
-  it("treats only coordinator and admin as staff", () => {
-    expect(isStaffRole("admin")).toBe(true);
-    expect(isStaffRole("coordinator")).toBe(true);
-    expect(isStaffRole("student")).toBe(false);
-    expect(visibleNavItems("student")).toEqual([]);
+  it.each<Role>(["student", "visitor" as Role])("gives %s nothing", (role) => {
+    expect(keys(role, on)).toEqual([]);
+    for (const { href } of adminNav) expect(canAccessAdminPath(role, href, on)).toBe(false);
+    expect(canAccessAdminPath(role, "/admin/unknown", on)).toBe(false);
   });
 
   it("matches the active section for list, detail and unknown paths", () => {
@@ -38,10 +64,25 @@ describe("admin nav", () => {
     expect(activeNavItem("/admin/unknown")).toBeNull();
   });
 
-  it("blocks Coordinators from /admin/users and allows Admins", () => {
-    expect(canAccessAdminPath("coordinator", "/admin/users")).toBe(false);
-    expect(canAccessAdminPath("coordinator", "/admin/registrations/ENR-1")).toBe(true);
-    expect(canAccessAdminPath("admin", "/admin/users")).toBe(true);
-    expect(canAccessAdminPath("student", "/admin")).toBe(false);
+  it("allows a typed URL only for the sections in the role's menu", () => {
+    for (const features of [off, on]) {
+      for (const role of STAFF_ROLES) {
+        const menu = keys(role, features);
+        for (const { key, href } of adminNav) {
+          expect(canAccessAdminPath(role, href, features), `${role} ${href}`).toBe(
+            menu.includes(key),
+          );
+        }
+      }
+    }
+  });
+
+  it("blocks a typed URL without the permission or with the flag off", () => {
+    expect(canAccessAdminPath("coordinator", "/admin/users", off)).toBe(false);
+    expect(canAccessAdminPath("coordinator", "/admin/payments", on)).toBe(false);
+    expect(canAccessAdminPath("finance", "/admin/payments/1", off)).toBe(false);
+    expect(canAccessAdminPath("finance", "/admin/payments/1", on)).toBe(true);
+    expect(canAccessAdminPath("admin", "/admin/settings", on)).toBe(false);
+    expect(canAccessAdminPath("super_admin", "/admin/audit-log", off)).toBe(false);
   });
 });

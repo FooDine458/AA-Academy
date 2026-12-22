@@ -22,6 +22,7 @@ The main session does the work itself by default. Delegate only when it clearly 
 - **advisor:**
   - before changing the data model, API contract, auth, roles or permissions, course code or ID generation
   - before merging auth, enrollment, permissions or other security-related code
+  - always, before merging payments, pricing, discounts, entitlements (membership access) or certificates, including their mocks and contract entries
   - a bug that two attempts have not fixed
   - the user asks for a second opinion
 
@@ -29,11 +30,11 @@ When delegating:
 
 - At most 4 subagents at once.
 - Give each coder its own list of files; two coders never share a file. The main session edits shared files (`messages/*.json`, `lib/api/client.ts`, layout files, `package.json`).
-- Only the main session commits, pushes, installs packages, or edits `PLAN.md`, `AGENT.md`, `CLAUDE.md` and `docs/api-contract.md`.
+- Only the main session commits, pushes, installs packages, or edits `PLAN.md`, `PLAN-PHASES-2-4.md`, `AGENT.md`, `CLAUDE.md` and `docs/api-contract.md`.
 
 ## Checkpoints
 
-Work on one task at a time. Before starting the next, commit, tick the task in `PLAN.md` and add a `docs/progress.md` entry. If a task will clearly take more than one session, split it in `PLAN.md` first.
+Work on one task at a time. Before starting the next, commit, tick the task in its plan file and add a `docs/progress.md` entry. If a task will clearly take more than one session, split it in the plan file first.
 
 If the user says "wrap up", "stop" or "save progress", or a usage limit warning appears:
 
@@ -58,7 +59,7 @@ If the user says "wrap up", "stop" or "save progress", or a usage limit warning 
 
 ## Hard rules
 
-- Phase 1 scope only. Anything in "Out of scope" in `PLAN.md` gets a question, not code.
+- Phase 1 and Phase 2 scope only. Anything listed under "Do not build" in `CLAUDE.md` gets a question, not code. Phase 2 work stays behind its feature flag.
 - `docs/api-contract.md` is the source of truth. If the frontend needs a change, propose it in `docs/progress.md` under "Requests for backend"; do not invent fields.
 - Do not edit `backend/` unless the user explicitly asks.
 - No secrets, real personal data or real contact details in code, seeds, tests or commits.

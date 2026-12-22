@@ -1,16 +1,16 @@
 # CLAUDE.md: A&A-AMS
 
 A&A Academy Management System (A&A-AMS): the public website and registration platform for Ann & Associates Academy.
-**Current scope: Phase 1 only (website and core registration).** See `PLAN.md` for tasks and `AGENT.md` for how to work.
+**Current scope: Phase 2 (Operations and Payments), frontend on mocks.** Tasks are in `PLAN-PHASES-2-4.md`. Phase 1 (`PLAN.md`) still has open backend, staging and sign-off tasks, and Phase 2 stays behind feature flags until it is signed off (D56). See `AGENT.md` for how to work.
 
 @AGENT.md
 
 ## Start of every session
 
 1. Read `docs/progress.md` (latest entry first) to see where the last session stopped.
-2. Open `PLAN.md` and find the task you are working on. Read only the sections you need.
+2. Open `PLAN-PHASES-2-4.md` (Phase 2, IDs like `P2.1-05`) or `PLAN.md` (Phase 1, IDs like `T5.14`) and find the task you are working on. Read only the sections you need.
 3. Check `docs/decisions/` for any decision that affects the task.
-4. If the task is not in `PLAN.md`, ask before building it.
+4. If the task is in neither plan, ask before building it.
 
 ## Team
 
@@ -50,7 +50,8 @@ cd frontend && pnpm test:e2e         # Playwright
 - `docs/api-contract.md`: source of truth for every endpoint. `docs/sitemap.md`: pages, routes, access, APIs.
 - `frontend/src/features/<feature>/`: components, hooks, schema and API calls for one feature.
 - `frontend/src/components/ui/`: shadcn/ui primitives (edit sparingly). `components/site/` and `components/admin/`: shared parts.
-- `frontend/src/app/admin/`: admin portal, English only in Phase 1. Public, auth and account pages live under `app/[locale]/`.
+- `frontend/src/app/admin/`: admin portal, English only. Public, auth and account pages live under `app/[locale]/`.
+- `frontend/src/lib/features.ts`: feature flags. `frontend/src/lib/auth/permissions.ts`: who may do what, for menus, route guards and mocks.
 - Unit tests sit next to the code; Playwright tests are in `frontend/e2e/`.
 
 ## Frontend rules
@@ -78,16 +79,24 @@ cd frontend && pnpm test:e2e         # Playwright
 
 - Seed and test data are fake: people, emails (`@example.com`), phones (`012-000-xxx`), addresses, venues, dates and prices. Never use real names or contacts from the live website.
 - Fake trainers: Dr. KEO Dara (TRN-2026-00001, AI), Mr. CHAN Rithy (TRN-2026-00002, LAW), Ms. LIM Sopheap (TRN-2026-00003, HR), Mr. SOK Vannak (TRN-2026-00004, IT).
-- Course code, ID formats, categories, roles and permissions: see "Domain rules" and the permissions table in `PLAN.md`. Do not change them without a decision file.
+- Course code, ID formats, categories, roles and permissions: see "Domain rules" and the permissions table in `PLAN.md`, plus "Phase 2 permissions" in `PLAN-PHASES-2-4.md`. Do not change them without a decision file.
 
-## Phase 1 boundaries
+## Phase 2 boundaries
 
-Do not build: payments, membership purchase, discounts or promotions, batch scheduling tools, attendance, certificates or QR verification, video learning, trainer login, Finance, Super Admin or Management dashboards. Data fields for later phases (for example `paymentStatus`) may exist but have no UI.
+In scope: batches and sessions, trainer portal, membership, payments, invoices, refunds, promotions, group registration, attendance, certificates and QR verification, Finance and Super Admin screens.
+
+Do not build: video courses, lessons, quizzes or the learning pass (Phase 3); Management dashboards, corporate portal, marketing automation or recommendations (Phase 4); native apps.
+
+- **Feature flags:** every Phase 2 screen and menu item sits behind a flag in `frontend/src/lib/features.ts` (`NEXT_PUBLIC_FEATURE_*=enabled`, off by default, read at build time). With every flag off, the site behaves as in Phase 1. A flag hides screens; the API still enforces access.
+- **The server decides** prices, discounts, seats, eligibility and payment status. The frontend sends choices and shows what the API returns. It never calculates a total to charge or marks a payment as paid.
+- **Money** is integer US cents in new Phase 2 fields, named `...Cents`. Phase 1 `fee` fields stay in dollars until the backend agrees a change.
+- **Payment:** Bakong KHQR, confirmed automatically after the backend verifies it with Bakong (D54). A screenshot never confirms a payment.
+- Follow "Standing rules for Phases 2 to 4" in `PLAN-PHASES-2-4.md`. Open business answers use the plan's proposed defaults (`docs/decisions/2026-12-22-phase-2-open-decisions.md`).
 
 ## Skills
 
 - `dataviz`: before writing any chart code.
-- `claude-security:claude-security`: scan the auth and enrollment code before staging (T5.14).
+- `claude-security:claude-security`: scan the auth and enrollment code before staging (T5.14), and payments and certificates before release (P2.3-15, P2.6-03).
 - `engineering:deploy-checklist`: before staging and production deploys.
 - `humanizer`: when rewriting page copy.
 
@@ -100,8 +109,8 @@ Do not build: payments, membership purchase, discounts or promotions, batch sche
 
 ## Definition of done (per task)
 
-- Matches the task's "done when" line in `PLAN.md` and follows the frontend rules above
+- Matches the task's "done when" line in its plan file and follows the frontend rules above
 - `pnpm lint`, `pnpm typecheck` and `pnpm test` pass
 - UI changes checked in a browser at 375 and 1280 px, with keyboard
 - API calls match `docs/api-contract.md`
-- Task ticked in `PLAN.md`, entry added to `docs/progress.md`
+- Task ticked in its plan file, entry added to `docs/progress.md`

@@ -16,6 +16,7 @@ import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/admin/button";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { getStaffUsers, type AdminUser } from "@/lib/api/client";
+import { removableRoles } from "@/lib/auth/permissions";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
@@ -70,14 +71,15 @@ function RoleBadge({ role }: { role: AdminUser["role"] }) {
   );
 }
 
-// T5.2: Admin-only staff accounts screen. Lists staff from GET /api/admin/users, creates
-// Coordinator or Admin accounts with POST /api/admin/users, and deletes other staff accounts
-// with DELETE /api/admin/users/:id (an Admin cannot delete their own account).
+// T5.2, P2.0-08: staff accounts screen. Lists staff from GET /api/admin/users, creates accounts
+// with POST /api/admin/users and deletes them with DELETE /api/admin/users/:id, limited to the
+// roles the current user may manage. Nobody can delete their own account.
 export function UsersScreen() {
   const t = useTranslations("Admin");
   const tUsers = useTranslations("Admin.users");
   const session = useSession();
   const currentUserId = session.user?.id;
+  const currentUserRole = session.user?.role;
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -190,6 +192,9 @@ export function UsersScreen() {
                 </span>
               );
             }
+            if (!currentUserRole || !removableRoles(currentUserRole).includes(user.role)) {
+              return null;
+            }
             return (
               <Button
                 type="button"
@@ -210,7 +215,7 @@ export function UsersScreen() {
           },
         }),
       ]),
-    [currentUserId, t, tUsers],
+    [currentUserId, currentUserRole, t, tUsers],
   );
 
   const csvColumns = useMemo<CsvColumn<AdminUser>[]>(

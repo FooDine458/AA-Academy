@@ -19,7 +19,7 @@ Do not start a phase until the previous phase's acceptance gate has passed. The 
 - Owners: **FE** = Saifudine (`frontend/`), **BE** = coworker (`backend/`), **BOTH** = both developers, **BIZ** = the business side (Sponsor, Product Owner, Finance Officer, Training Coordinator, Academic Team, Content Team). BIZ tasks block developer tasks, so they have dates in the lead-time table.
 - Tick a box when the task is merged to `main`, not when the code is written. Log progress in `docs/progress.md`, decisions in `docs/decisions/`.
 - Tasks are sized for half a day to one day. If one grows, split it here first.
-- Decisions continue from Phase 1: `D13` onward. Each has a proposed default so work can start. A proposal is not an agreement; confirm it and record the answer.
+- Decisions continue from Phase 1: `D15` onward. `D13` and `D14` were already used for other decisions (`docs/decisions/`), so payment provider and membership price are `D54` and `D55`. Each has a proposed default so work can start. A proposal is not an agreement; confirm it and record the answer.
 
 ## Honest read on the timeline
 
@@ -46,9 +46,9 @@ These have waiting time that no developer can shorten. If they start only when t
 
 | Item | Owner | Start by | Needed for |
 |---|---|---|---|
-| Choose a payment provider and apply for a sandbox account (D13) | BIZ + BE | Phase 1 week 2 | P2.0-05, all of P2.3 |
+| Choose a payment provider and apply for a sandbox account (D54) | BIZ + BE | Phase 1 week 2 | P2.0-05, all of P2.3 |
 | Finance inputs: invoice format, refund policy, discount policy (PDF section 15) | BIZ (Finance) | Phase 1 week 4 | P2.3, P2.4 |
-| Answers to D14 to D24 | BIZ | Phase 1 week 5 | P2.0-02 |
+| Answers to D15 to D24 and D55 | BIZ | Phase 1 week 5 | P2.0-02 |
 | Certificate template, signer, completion thresholds (D26, D27) | BIZ (Academic Team) | Phase 1 week 6 | P2.5 |
 | Choose video hosting and open a trial account (D33) | BIZ + BE | End of Phase 2 week 2 | P3.0-02 |
 | Pilot online course: 5 or more recorded lessons, slides, quiz drafts, usage rights | BIZ (Content Team) | End of Phase 2 week 4 | P3.0-05 |
@@ -140,8 +140,8 @@ All of these block specific tasks. Defaults are proposals.
 
 | ID | Question | Proposed default | Blocks |
 |---|---|---|---|
-| D13 | Payment provider and methods (PDF: KHQR-supported provider, bank transfer, card gateway) | Evaluate one provider that covers KHQR and cards, plus manual bank transfer. Verify its sandbox, callback signing, status-check API, refund API and fees before choosing | P2.0-05, P2.3 |
-| D14 | Membership price `$X`/month and billing style | Price set by Management. Monthly manual renewal with a pay link, unless the provider supports recurring charges reliably | P2.2 |
+| D54 | Payment provider and methods (PDF: KHQR-supported provider, bank transfer, card gateway) | **Bakong KHQR chosen on 2026-12-22**, confirmed automatically once the backend verifies the payment. Still open: cards, and manual bank transfer as a fallback. Verify its sandbox, callback signing, status-check API, refund API and fees before choosing | P2.0-05, P2.3 |
+| D55 | Membership price `$X`/month and billing style | Price set by Management. Monthly manual renewal with a pay link, unless the provider supports recurring charges reliably | P2.2 |
 | D15 | Membership rules: grace period, cancel (access until period end?), refund on cancel | 3 days grace; cancel keeps access to period end; no refund for the current period | P2.2-02 |
 | D16 | Refund policy: window, full or partial, to which method, batch cancelled by the Academy | Full refund if the Academy cancels. Student cancel: full before the registration deadline, none after. Finance can override with a reason | P2.3-11 |
 | D17 | Discount precedence (PDF: highest eligible discount only; stacking needs an admin setting). Does the 10% member discount compete with promotions? | Member 10% counts as one candidate; highest wins; stacking off by default | P2.4-01 |
@@ -166,7 +166,7 @@ All of these block specific tasks. Defaults are proposals.
 
 Weeks overlap, so build in this order to avoid waiting on yourselves:
 
-1. Decisions, managed database, queue, roles, money utility (P2.0).
+1. Decisions, production database, queue, roles, money utility (P2.0).
 2. Batches, sessions, seat rules (P2.1). Roster and trainer portal can follow later.
 3. **Pricing engine** (P2.4-01) as a pure function, early, with its tests. Everything that charges money depends on it.
 4. Payments core: model, provider adapter, create payment, callback, checkout (P2.3-01 to 06).
@@ -189,17 +189,17 @@ Weeks overlap, so build in this order to avoid waiting on yourselves:
 
 ## P2.0 Preparation (Week 1)
 
-- [ ] **P2.0-01 Entry gate review** (BOTH). Phase 1 signed off (M1); managed PostgreSQL in place (P2.0-03); payment sandbox account active; D13 to D36 answered; Phase 1 known issues triaged. Done when: each item is ticked in `docs/progress.md`.
-- [ ] **P2.0-02 Decision workshop** (BOTH + BIZ). Walk through D13 to D36 and the "departs from the PDF" list with the Sponsor, Finance and the Academic Team. Done when: each answer is saved in `docs/decisions/`, and unanswered ones list an owner and a date.
-- [ ] **P2.0-03 Managed PostgreSQL** (BE). Move staging and production to a managed database in the same region (the Phase 1 handoff says to do this before payments). Automated backups on, one test restore done. Done when: apps run against it and the restore is timed.
+- [ ] **P2.0-01 Entry gate review** (BOTH). Phase 1 signed off (M1); production PostgreSQL ready (P2.0-03); payment sandbox account active; D15 to D36, D54 and D55 answered; Phase 1 known issues triaged. Done when: each item is ticked in `docs/progress.md`.
+- [ ] **P2.0-02 Decision workshop** (BOTH + BIZ; open questions and proposed owners listed in `docs/decisions/2026-12-22-phase-2-open-decisions.md`, workshop not held). Walk through D15 to D36, D54, D55 and the "departs from the PDF" list with the Sponsor, Finance and the Academic Team. Done when: each answer is saved in `docs/decisions/`, and unanswered ones list an owner and a date.
+- [ ] **P2.0-03 Production-ready PostgreSQL** (BE). Changed on 2026-12-22 from a managed database, because D14 keeps PostgreSQL self-hosted. Before real payments: automated backups copied off the server, point-in-time recovery (WAL archiving), disk and backup-failure alerts, one timed test restore. Done when: staging and production run on it and the restore is timed.
 - [ ] **P2.0-04 Queue** (BE). Redis and BullMQ (D32). Move email sending to the queue with retries and a failed-job list. Done when: a forced email failure retries and shows in the log.
-- [ ] **P2.0-05 Payment sandbox** (BE). Provider credentials in server env only; a hello-world charge in sandbox. Depends: D13.
-- [ ] **P2.0-06 API contract v2** (BOTH). Extend `docs/api-contract.md` for batches, memberships, payments, promotions, attendance, certificates. Done when: both approve in a PR.
+- [ ] **P2.0-05 Payment sandbox** (BE). Provider credentials in server env only; a hello-world charge in sandbox. Depends: D54.
+- [ ] **P2.0-06 API contract v2** (BOTH; frontend draft added 2026-12-22, backend approval pending). Extend `docs/api-contract.md` for batches, memberships, payments, promotions, attendance, certificates. Done when: both approve in a PR.
 - [ ] **P2.0-07 Schema v2** (BE). Add: Batch fields, Session, TrainerAssignment, Attendance, MembershipPlan, Subscription, Payment, PaymentEvent, OrderLine, Invoice, Receipt, Refund, Promotion, GroupRegistration, Certificate. Back up first (rule 8). Done when: migration runs on a copy of production data with no change to existing codes.
-- [ ] **P2.0-08 Role expansion** (BOTH). Add Subscriber, Trainer, Finance, Super Admin permissions per the table (D29). Write the permissions table as automated tests. FE: navigation and route guards by role. Done when: every cell of the table is a test.
+- [ ] **P2.0-08 Role expansion** (BOTH; frontend done on mocks 2026-12-22, backend pending). Add Subscriber, Trainer, Finance, Super Admin permissions per the table (D29). Write the permissions table as automated tests. FE: navigation and route guards by role. Done when: every cell of the table is a test.
 - [ ] **P2.0-09 Money utility** (BE). Integer cents, USD, one rounding rule, add and percent functions. Done when: tests include 5% of $33.33 and 10% of $0.99.
 - [ ] **P2.0-10 Phase 1 enrollment backfill** (BE). Apply D36 to existing enrollments. Done when: every old enrollment has an explicit payment status and no student is asked to pay for an old enrollment by mistake.
-- [ ] **P2.0-11 Docs and flags** (FE). Update `CLAUDE.md` and `AGENT.md` for Phase 2 (scope, boundaries, advisor routing from standing rule 7). Add the feature flags (rule 9). Done when: a new Claude Code session reads the updated files and describes Phase 2 scope correctly.
+- [x] **P2.0-11 Docs and flags** (FE). Update `CLAUDE.md` and `AGENT.md` for Phase 2 (scope, boundaries, advisor routing from standing rule 7). Add the feature flags (rule 9). Done when: a new Claude Code session reads the updated files and describes Phase 2 scope correctly.
 
 ## P2.1 Batch, schedule, capacity and trainer assignment (Weeks 1 to 3)
 
@@ -218,7 +218,7 @@ PDF WBS P2.1. Extends the Phase 1 Offering (D2).
 
 ## P2.2 Membership lifecycle and 10% benefit (Weeks 3 to 5)
 
-PDF WBS P2.2. Depends: D14, D15. Needs the payments core (P2.3-01 to 06) before purchase works.
+PDF WBS P2.2. Depends: D55, D15. Needs the payments core (P2.3-01 to 06) before purchase works.
 
 - [ ] **P2.2-01 Plan model** (BE). MembershipPlan: name, price in cents, monthly interval, active. Admin sets price with an effective date; a price change never alters a running subscription.
 - [ ] **P2.2-02 State machine** (BE). States: pending_payment, active, grace, cancelled (access until period end), expired. Write `docs/membership-states.md` with a diagram. Done when: every transition has a test, including invalid ones.
@@ -232,7 +232,7 @@ PDF WBS P2.2. Depends: D14, D15. Needs the payments core (P2.3-01 to 06) before 
 
 ## P2.3 Payments, invoices, refunds and reconciliation (Weeks 3 to 6)
 
-PDF WBS P2.3. Depends: D13, D16, D22, D23. The PDF rule: payment is confirmed by a provider callback or by authorized finance staff, never by a student-uploaded screenshot alone.
+PDF WBS P2.3. Depends: D54, D16, D22, D23. The PDF rule: payment is confirmed by a provider callback or by authorized finance staff, never by a student-uploaded screenshot alone.
 
 - [ ] **P2.3-01 Payment model** (BE). Payment (`PAY-2026-000001`, type, amount, currency, status, method, provider reference, links to enrollment or subscription) and PaymentEvent (immutable log of every callback and status check, raw payload kept). Statuses: pending, pending_verification, paid, failed, expired, under_review, refunded, partially_refunded.
 - [ ] **P2.3-02 Order and price snapshot** (BE). At checkout store line items: list price, each discount applied, total, member status, promotion IDs. Later price changes never alter old invoices. Depends: P2.0-09.
@@ -260,7 +260,7 @@ PDF WBS P2.4. Depends: D17 to D21.
 - [ ] **P2.4-04 50% off** (BE). Admin selects eligible courses and period (D19).
 - [ ] **P2.4-05 Buy 1 Get 1** (BE). A qualifying paid course gives one eligible free course within the value limit (D18). The free enrollment is created with a zero-amount line.
 - [ ] **P2.4-06 Group registration** (BOTH). Organizer enters N attendees for one batch; tier discount by N (D21); 20+ creates a quote request instead of a price; status pending_approval until an Admin approves; then payment. Done when: tiers at 2, 4, 5, 9, 10, 19 and 20 attendees give the agreed result.
-- [ ] **P2.4-07 Promotion admin UI** (FE). Create and edit promotions, eligible course picker, period, and a "what would a student pay" simulator for a sample cart.
+- [ ] **P2.4-07 Promotion admin UI** (FE). Also add the group registrations list and approval screen here or in P2.4-06: it has a contract entry but no menu item yet. Create and edit promotions, eligible course picker, period, and a "what would a student pay" simulator for a sample cart.
 - [ ] **P2.4-08 Checkout wiring** (BOTH). Checkout uses the engine, shows which discount applied and why others did not, stores the snapshot (P2.3-02).
 - [ ] **P2.4-09 Discount test matrix** (BOTH + BIZ). Cases: member only, early bird only, 50% only, group only, member plus early bird (highest wins), stacking on, expired promotion, ineligible course, buy 1 get 1 with a member. Done when: every case passes automatically **and** Finance has signed the expected totals.
 - [ ] **P2.4-10 Public promotion display** (FE). Badges on cards ("Early bird until ..."), price breakdown on course detail.
@@ -511,7 +511,7 @@ Phase 4 is done when all of these pass on staging, then on production:
 - [ ] **P4.0-01 Entry gate** (BOTH). Phase 3 signed off (M3); D44 to D53 answered; realistic data to build against (seed a year of fake history so dashboards are not empty).
 - [ ] **P4.0-02 KPI definitions** (BOTH + BIZ). Write `docs/kpi-definitions.md` for the 9 KPIs in PDF section 16: formula, source tables, inclusions and exclusions, refunds, time zone. Management signs it (D44). Done when: signed.
 - [ ] **P4.0-03 API contract v4 and schema v4** (BOTH). Add: ReminderRule, MessageLog, ConsentRecord, Segment, Campaign, Company, CompanyMember, CompanyBooking, Survey, SurveyResponse, Pathway, PathwayStep, WebhookEndpoint, WebhookDelivery. Back up first.
-- [ ] **P4.0-04 Reporting layer decision** (BE). Use database views or materialized views on a read replica if the managed database offers one; no separate data warehouse. Done when: written in `docs/decisions/`.
+- [ ] **P4.0-04 Reporting layer decision** (BE). Use database views or materialized views on a read replica if one exists by then (PostgreSQL is self-hosted, D14); no separate data warehouse. Done when: written in `docs/decisions/`.
 - [ ] **P4.0-05 Docs and flags** (FE). Update `CLAUDE.md` and `AGENT.md` for Phase 4; add flags for reminders, campaigns, corporate portal.
 
 ## P4.1 Management KPI dashboards and export reports (Weeks 1 to 4)

@@ -2,7 +2,7 @@
 
 A&A Academy Management System: the public website and registration platform for Ann & Associates Academy.
 
-Current scope: **Phase 1** (public website, course catalog, guest and account enrollment, basic admin portal). See `PLAN.md`.
+Current scope: **Phase 2** (batches, payments, membership, promotions, attendance and certificates), built on mocks behind feature flags. See `PLAN-PHASES-2-4.md`. Phase 1 (public website, course catalog, enrollment, basic admin portal) is in `PLAN.md`.
 
 ## Repository layout
 
@@ -18,6 +18,7 @@ docs/
 docker-compose.yml   PostgreSQL 16 and Mailpit for local development
 .env.example     environment variables, copy to .env
 PLAN.md          Phase 1 tasks
+PLAN-PHASES-2-4.md  Phase 2 to 4 tasks
 CLAUDE.md        project rules for Claude Code
 AGENT.md         how Claude Code agents work on this repo
 ```

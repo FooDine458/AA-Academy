@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { STAFF_ROLES } from "@/lib/auth/permissions";
+
 import { createStaffSchema } from "./schema";
 
 const valid = {
@@ -16,7 +18,7 @@ const errorOf = (input: Partial<typeof valid>, field: keyof typeof valid) => {
 };
 
 describe("createStaffSchema", () => {
-  it("accepts and trims a complete staff account with either staff role", () => {
+  it("accepts and trims a complete staff account", () => {
     expect(
       createStaffSchema.parse({
         ...valid,
@@ -24,7 +26,6 @@ describe("createStaffSchema", () => {
         email: "  sokha.meas@example.com  ",
       }),
     ).toMatchObject({ name: "MEAS Sokha", email: "sokha.meas@example.com", role: "coordinator" });
-    expect(createStaffSchema.safeParse({ ...valid, role: "admin" }).success).toBe(true);
   });
 
   it("rejects missing or over-long names", () => {
@@ -37,9 +38,11 @@ describe("createStaffSchema", () => {
     expect(errorOf({ email: "" }, "email")).toBe("emailInvalid");
   });
 
-  it("only allows Coordinator or Admin roles", () => {
+  it("accepts every staff role and rejects student", () => {
+    for (const role of STAFF_ROLES) {
+      expect(createStaffSchema.safeParse({ ...valid, role }).success).toBe(true);
+    }
     expect(errorOf({ role: "student" as typeof valid.role }, "role")).toBe("roleInvalid");
-    expect(errorOf({ role: "trainer" as typeof valid.role }, "role")).toBe("roleInvalid");
   });
 
   it("requires a password of 8 to 128 characters", () => {

@@ -1,20 +1,27 @@
 import {
+  AwardIcon,
+  BadgePercentIcon,
   BarChart3Icon,
   BookOpenIcon,
+  CalendarCheckIcon,
   CalendarDaysIcon,
   ClipboardListIcon,
+  CreditCardIcon,
   GraduationCapIcon,
+  IdCardIcon,
   InboxIcon,
   LayoutDashboardIcon,
   PresentationIcon,
+  ScrollTextIcon,
+  SettingsIcon,
   UserCogIcon,
   type LucideIcon,
 } from "lucide-react";
 
-import type { SessionUser } from "@/lib/api/client";
+import { can, isStaffRole, type Permission, type Role } from "@/lib/auth/permissions";
+import { features, type Feature, type Features } from "@/lib/features";
 
-// T5.1: admin sidebar. Phase 1 roles: Admin sees every item; Coordinator sees all except Users.
-export type StaffRole = Exclude<SessionUser["role"], "student">;
+// T5.1, P2.0-08: admin sidebar. Each item names the permission it needs and, for Phase 2, its flag.
 
 export type AdminNavKey =
   | "dashboard"
@@ -25,36 +32,105 @@ export type AdminNavKey =
   | "events"
   | "inquiries"
   | "reports"
-  | "users";
+  | "my-batches"
+  | "payments"
+  | "memberships"
+  | "promotions"
+  | "certificates"
+  | "users"
+  | "settings"
+  | "audit-log";
 
 export type AdminNavItem = {
   key: AdminNavKey;
   href: string;
   Icon: LucideIcon;
-  adminOnly?: boolean;
+  permission: Permission;
+  feature?: Feature;
 };
 
 export const adminNav: readonly AdminNavItem[] = [
-  { key: "dashboard", href: "/admin", Icon: LayoutDashboardIcon },
-  { key: "registrations", href: "/admin/registrations", Icon: ClipboardListIcon },
-  { key: "courses", href: "/admin/courses", Icon: BookOpenIcon },
-  { key: "students", href: "/admin/students", Icon: GraduationCapIcon },
-  { key: "trainers", href: "/admin/trainers", Icon: PresentationIcon },
-  { key: "events", href: "/admin/events", Icon: CalendarDaysIcon },
-  { key: "inquiries", href: "/admin/inquiries", Icon: InboxIcon },
-  { key: "reports", href: "/admin/reports", Icon: BarChart3Icon },
-  { key: "users", href: "/admin/users", Icon: UserCogIcon, adminOnly: true },
-] as const;
+  { key: "dashboard", href: "/admin", Icon: LayoutDashboardIcon, permission: "academy.manage" },
+  {
+    key: "registrations",
+    href: "/admin/registrations",
+    Icon: ClipboardListIcon,
+    permission: "academy.manage",
+  },
+  { key: "courses", href: "/admin/courses", Icon: BookOpenIcon, permission: "academy.manage" },
+  {
+    key: "students",
+    href: "/admin/students",
+    Icon: GraduationCapIcon,
+    permission: "academy.manage",
+  },
+  {
+    key: "trainers",
+    href: "/admin/trainers",
+    Icon: PresentationIcon,
+    permission: "academy.manage",
+  },
+  { key: "events", href: "/admin/events", Icon: CalendarDaysIcon, permission: "academy.manage" },
+  { key: "inquiries", href: "/admin/inquiries", Icon: InboxIcon, permission: "academy.manage" },
+  { key: "reports", href: "/admin/reports", Icon: BarChart3Icon, permission: "academy.manage" },
+  {
+    key: "my-batches",
+    href: "/admin/my-batches",
+    Icon: CalendarCheckIcon,
+    permission: "own.batches",
+    feature: "trainerPortal",
+  },
+  {
+    key: "payments",
+    href: "/admin/payments",
+    Icon: CreditCardIcon,
+    permission: "finance.view",
+    feature: "payments",
+  },
+  {
+    key: "memberships",
+    href: "/admin/memberships",
+    Icon: IdCardIcon,
+    permission: "memberships.manage",
+    feature: "membership",
+  },
+  {
+    key: "promotions",
+    href: "/admin/promotions",
+    Icon: BadgePercentIcon,
+    permission: "promotions.manage",
+    feature: "promotions",
+  },
+  {
+    key: "certificates",
+    href: "/admin/certificates",
+    Icon: AwardIcon,
+    permission: "certificates.view",
+    feature: "certificates",
+  },
+  { key: "users", href: "/admin/users", Icon: UserCogIcon, permission: "accounts.manage" },
+  {
+    key: "settings",
+    href: "/admin/settings",
+    Icon: SettingsIcon,
+    permission: "system.manage",
+    feature: "system",
+  },
+  {
+    key: "audit-log",
+    href: "/admin/audit-log",
+    Icon: ScrollTextIcon,
+    permission: "system.manage",
+    feature: "system",
+  },
+];
 
-/** Only staff roles may enter /admin; students are rejected even with a valid session. */
-export function isStaffRole(role: SessionUser["role"]): role is StaffRole {
-  return role === "coordinator" || role === "admin";
-}
+const canOpen = (item: AdminNavItem, role: Role, flags: Features) =>
+  can(role, item.permission) && (!item.feature || flags[item.feature]);
 
 /** Sidebar items visible to a role. */
-export function visibleNavItems(role: StaffRole | SessionUser["role"]) {
-  if (!isStaffRole(role)) return [];
-  return adminNav.filter((item) => !item.adminOnly || role === "admin");
+export function visibleNavItems(role: Role, flags: Features = features) {
+  return adminNav.filter((item) => canOpen(item, role, flags));
 }
 
 /** Matched sidebar item for a pathname, including future detail routes (e.g. /admin/courses/123). */
@@ -68,10 +144,9 @@ export function activeNavItem(pathname: string) {
   );
 }
 
-/** Admin-only routes (currently Users) are blocked for Coordinators even by typing the URL. */
-export function canAccessAdminPath(role: SessionUser["role"], pathname: string) {
+/** Blocks a section the role may not use, or whose feature is off, even by typing the URL. */
+export function canAccessAdminPath(role: Role, pathname: string, flags: Features = features) {
   if (!isStaffRole(role)) return false;
   const item = activeNavItem(pathname);
-  if (!item) return true;
-  return !item.adminOnly || role === "admin";
+  return !item || canOpen(item, role, flags);
 }

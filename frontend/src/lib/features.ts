@@ -1,0 +1,15 @@
+// P2.0-11: Phase 2 screens stay hidden until their flag is "enabled". Next.js inlines these at build
+// time, so each variable is written out in full and a change needs a rebuild. A flag only hides
+// screens; the API still decides access.
+export const features = {
+  trainerPortal: process.env.NEXT_PUBLIC_FEATURE_TRAINER_PORTAL === "enabled",
+  payments: process.env.NEXT_PUBLIC_FEATURE_PAYMENTS === "enabled",
+  membership: process.env.NEXT_PUBLIC_FEATURE_MEMBERSHIP === "enabled",
+  promotions: process.env.NEXT_PUBLIC_FEATURE_PROMOTIONS === "enabled",
+  certificates: process.env.NEXT_PUBLIC_FEATURE_CERTIFICATES === "enabled",
+  /** Super Admin: role assignment, system settings and audit log. */
+  system: process.env.NEXT_PUBLIC_FEATURE_SYSTEM === "enabled",
+};
+
+export type Features = typeof features;
+export type Feature = keyof Features;
