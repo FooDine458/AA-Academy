@@ -7,7 +7,7 @@ export const features = {
   membership: process.env.NEXT_PUBLIC_FEATURE_MEMBERSHIP === "enabled",
   promotions: process.env.NEXT_PUBLIC_FEATURE_PROMOTIONS === "enabled",
   certificates: process.env.NEXT_PUBLIC_FEATURE_CERTIFICATES === "enabled",
-  /** Super Admin: role assignment, system settings and audit log. */
+  /** System settings and audit log. */
   system: process.env.NEXT_PUBLIC_FEATURE_SYSTEM === "enabled",
 };
 

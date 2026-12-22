@@ -222,23 +222,23 @@ Errors: `400 { "errors": { code: "codeInvalid" } }`; `400 { "code": "otp_invalid
 Status: draft
 Auth: admin
 Request: none
-Response: `200 { "users": [{ "id", "name", "email", "role": "coordinator" | "admin", "createdAt" }] }`. Staff accounts only (Coordinators and Admins), newest first; students are not listed.
+Response: `200 { "users": [{ "id", "name", "email", "role": "coordinator" | "admin", "createdAt" }] }`. Staff accounts only (Coordinators and the one Admin, D57), newest first; students are not listed.
 Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators.
 
 ### POST /api/admin/users
 
 Status: draft
 Auth: admin
-Request: `{ name, email, role: "coordinator" | "admin", password }`
+Request: `{ name, email, role: "coordinator", password }`. There is exactly one `admin` account from Phase 1 on (D57), so `admin` is refused.
 Response: `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Creates a staff account that can log in with the email and password. Email is stored lower-case and must be unique across active accounts (staff and students); an email freed by `DELETE /api/admin/users/:id` can be reused.
-Errors: `400 { "errors": { field: key } }` with keys `nameRequired`, `nameTooLong`, `emailInvalid`, `roleInvalid`, `passwordTooShort`, `passwordTooLong`; `409 { "code": "email_taken" }`; `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators.
+Errors: `400 { "errors": { field: key } }` with keys `nameRequired`, `nameTooLong`, `emailInvalid`, `roleInvalid`, `passwordTooShort`, `passwordTooLong`; `409 { "code": "email_taken" }`; `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators; `403 { "code": "role_not_allowed" }` for any role this endpoint may not create.
 
 ### DELETE /api/admin/users/:id
 
 Status: draft
 Auth: admin
 Request: path `id`
-Response: `200` empty body; deletes the staff account and revokes their sessions so they can no longer sign in. Admins cannot delete their own account.
+Response: `200` empty body; deletes the staff account and revokes their sessions so they can no longer sign in. The Admin account cannot be deleted.
 Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators; `404 { "code": "user_not_found" }`; `409 { "code": "cannot_delete_self" }`.
 
 ---
@@ -567,7 +567,7 @@ Every write below, and every automatic status change (`null` actor, as in the au
 
 `TrainerOverlap`: `{ trainerId, trainerName, sessionId, startsAt, otherBatchCode, otherStartsAt }`. A warning only: the change is saved. Cancelled batches are ignored.
 
-All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for student, trainer, finance and super_admin; `404 { "code": "batch_not_found" }` (also for deleted courses). Writes return `409 { "code": "invalid_status" }` when the batch is completed or cancelled, or its course is archived; a batch of an archived course can still be set to `completed` or `cancelled`.
+All endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for student, trainer and finance; `404 { "code": "batch_not_found" }` (also for deleted courses). Writes return `409 { "code": "invalid_status" }` when the batch is completed or cancelled, or its course is archived; a batch of an archived course can still be set to `completed` or `cancelled`.
 
 ### GET /api/admin/batches
 
@@ -659,19 +659,19 @@ Errors: `404 { "code": "registration_not_found" }`; `400 { "errors": { "batchId"
 
 ## Phase 2 trainer access endpoints (P2.1-08, P2.1-09 draft)
 
-> Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. Admins and Super Admins create trainer accounts. A trainer sees only assigned batches: any other batch returns 404.
+> Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. The Admin creates trainer accounts. A trainer sees only assigned batches: any other batch returns 404.
 
 ### GET /api/admin/trainer-accounts
 
 Status: draft
-Auth: admin, super_admin
+Auth: admin
 Response: `200 { "accounts": [{ trainerId, name, status: "none"|"invited"|"active", email: string|null, invitedAt: string|null, expiresAt: string|null }] }`, one row per non-deleted trainer, sorted by name.
 Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for other roles.
 
 ### POST /api/admin/trainers/:id/invitation
 
 Status: draft
-Auth: admin, super_admin
+Auth: admin
 Request: `{ email, locale: "en"|"km" }`
 Response: `202` empty body. Emails a one-time link that lasts 7 days. Sending again replaces the earlier link, also with a corrected email. The token has at least 128 random bits, is stored only as a hash and never appears in logs or in the response. Written to AuditLog.
 Errors: `400 { "errors": { "email": "emailInvalid" } }`; `401`; `403` for other roles; `404 { "code": "trainer_not_found" }`; `409 { "code": "email_taken" }` when any active account uses the email; `409 { "code": "already_active" }` when the trainer already has an account; `429` rate limited.
@@ -812,7 +812,7 @@ Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for staf
 Status: draft
 Auth: student (own certificates only), coordinator, admin
 Response: `200` with `Content-Type: application/pdf`, `Content-Disposition: attachment` and `Cache-Control: private, no-store`. Read from private storage; there is no public file URL. Shows the student name, course title and code, dates, issue date, signature and QR code.
-Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for trainer, finance and super_admin; `404 { "code": "certificate_not_found" }` (unknown, or another student's); `409 { "code": "certificate_revoked" }`.
+Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for trainer and finance; `404 { "code": "certificate_not_found" }` (unknown, or another student's); `409 { "code": "certificate_revoked" }`.
 
 ### GET /api/verify/:token
 
@@ -860,7 +860,7 @@ Notes: `issued` counts by `issuedAt` and `revoked` by `revokedAt`, so a certific
 
 - Money is integer US cents in fields ending in `Cents` (proposed, D24). `currency` is always `"USD"`.
 - The client never sends a price, discount, total, membership status or eligibility result. The API works them out from its own data and the session.
-- "Session" roles are `student`, `trainer`, `coordinator`, `finance`, `admin`, `super_admin`. A subscriber is a `student` with an active membership, not a role.
+- "Session" roles are `student`, `trainer`, `coordinator`, `finance`, `admin`. On screen, `coordinator` is Trainer Management, `finance` is Accountant and `admin` is Administrator (D57). A subscriber is a `student` with an active membership, not a role.
 - Protected endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "forbidden" }` for a role not listed under Auth. These two are not repeated below. A record that belongs to someone else returns the same `404` as an unknown one.
 - Paged lists take `page` (default 1) and `pageSize` (default 20, at most 100) and return `total`, `page`, `pageSize`. `page` is clamped; unknown or malformed filters are ignored. `from` and `to` are `YYYY-MM-DD`, inclusive, in Asia/Phnom_Penh.
 - A `reason` or `note` is trimmed, 1 to 500 characters: `400 { "errors": { "reason": "reasonRequired" | "reasonTooLong" } }` (or `noteRequired`, `noteTooLong`).
@@ -987,7 +987,7 @@ Errors: `404 { "code": "document_not_found" }` (also for another student's payme
 
 ## Phase 2 Finance endpoints (P2.3-08, P2.3-11 to P2.3-14 draft)
 
-> Status: **draft**. Finance reads and acts; Admin only reads (D29). Coordinators, Trainers and Super Admins have no access.
+> Status: **draft**. Finance reads and acts; Admin only reads (D29). Coordinators and Trainers have no access.
 
 `AdminPayment`: `{ id: "PAY-YYYY-NNNNNN", type: "enrollment"|"group"|"membership", reference, title, courseCode: string|null, status: PaymentStatus, method, amountCents, refundedCents, currency, payerName, payerEmail, studentId: string|null, refundDue: boolean, createdAt, paidAt: string|null }`. `refundDue` is true when the payment is `paid` or `partially_refunded`, at least one of its enrollments is cancelled and `policyRefundCents` is above 0.
 
@@ -1263,18 +1263,18 @@ Errors: `400` for `reason`; `404 { "code": "group_not_found" }`; `409 { "code": 
 
 ## Phase 2 system endpoints (P2.5-15, P2.5-16 draft)
 
-> Status: **draft**. Super Admin only (D29).
+> Status: **draft**. Admin only (D57).
 
 ### GET /api/admin/settings
 
 Status: draft
-Auth: super_admin
+Auth: admin
 Response: `200 { "settings": Settings, "updatedAt": string|null, "updatedBy": { id, name }|null }`. `Settings`: `{ discountStacking: boolean, khqrHoldMinutes, transferHoldHours, membershipGraceDays, defaultCompletionRules: CompletionRules }`. `CompletionRules` is the type in the batch section. Defaults: `false` (proposed, D17), `30`, `48` (proposed, D31), `3` (proposed, D15), `{ minAttendance: 80, assessment: "none", passMark: null }` (proposed, D26).
 
 ### PATCH /api/admin/settings
 
 Status: draft
-Auth: super_admin
+Auth: admin
 Request: any of the `Settings` fields.
 Response: `200` with the same body as `GET`. New values apply to new enrollments, payments and courses; running holds, stored quotes and existing course rules do not change.
 Errors: `400 { "errors": { field: key } }` with key `settingInvalid`. Whole numbers: `khqrHoldMinutes` 5 to 120, `transferHoldHours` 1 to 168, `membershipGraceDays` 0 to 30. `defaultCompletionRules` uses the course error keys (`minAttendanceInvalid`, `assessmentInvalid`, `passMarkInvalid`).
@@ -1282,7 +1282,7 @@ Errors: `400 { "errors": { field: key } }` with key `settingInvalid`. Whole numb
 ### GET /api/admin/audit-log
 
 Status: draft
-Auth: super_admin
+Auth: admin
 Request: optional `actorId`, `objectType` (`enrollment|payment|refund|membership|plan_price|promotion|group_registration|reconciliation|course|batch|attendance|assessment|certificate|trainer|event|inquiry|user|settings`), `objectId`, `from`, `to`, `page`, `pageSize`.
 Response: `200 { "entries": [{ id, at, actor: { id, name, role }|null, action, objectType, objectId, changes: [{ field, from, to }], reason: string|null }], "total", "page", "pageSize" }`, newest first. `actor` is null for jobs and Bakong, and keeps the name of a deleted account. Passwords, tokens and student contact details are never stored in `changes`.
 Notes: read-only. There is no endpoint to edit or delete an entry. The user filter reads its options from `GET /api/admin/users`.
@@ -1295,13 +1295,12 @@ Notes: read-only. There is no endpoint to edit or delete an entry. The user filt
 
 ### Staff roles
 
-- Every Phase 1 `/api/admin/*` endpoint returns `403 { "code": "forbidden" }` for any role not named in its Auth line, including `trainer`, `finance` and `super_admin`. `/api/me/*`, `POST /api/enrollments`, `POST /api/pricing/quote` and `POST /api/group-registrations` return the same for every staff role.
-- `POST /api/auth/login` and `GET /api/auth/me`: `role` is `student|trainer|coordinator|finance|admin|super_admin`. Clients treat an unknown role as having no access.
-- `GET /api/admin/users`: Auth becomes admin, super_admin. `role` may be any staff role; both see every staff account.
-- `POST /api/admin/users`: Auth becomes admin, super_admin. `role` accepts `coordinator`, `finance`, `admin` and `super_admin`. Admin may create `coordinator` only; Super Admin may create any of them. New error `403 { "code": "role_not_allowed" }`. `trainer` returns `roleInvalid` here: Admins and Super Admins create trainer accounts with `POST /api/admin/trainers/:id/invitation` (P2.1-08), which links the `TRN-` profile.
-- `DELETE /api/admin/users/:id`: Deleting a trainer account ends the trainer's sessions; the `TRN-` profile, assignments and past marks stay. Auth becomes admin, super_admin, by the role of the account being deleted: Admin may delete `coordinator` and `trainer`, Super Admin any: `403 { "code": "role_not_allowed" }`. Nobody deletes their own account, so one Super Admin always remains; check this in one transaction, so two Super Admins cannot delete each other at the same moment.
-- These rules start with the Super Admin release (`NEXT_PUBLIC_FEATURE_SYSTEM` in the frontend). Until then an Admin creates and deletes every staff role except `super_admin`, as an extension of the Phase 1 rule, so no account is left that nobody can manage.
-- The first Super Admin is created by a one-time command on the server, never by an endpoint: it takes a name and email, sends a set-password email, refuses to run if a Super Admin exists, and is written to the audit log. Run it before the Super Admin release.
+- Every Phase 1 `/api/admin/*` endpoint returns `403 { "code": "forbidden" }` for any role not named in its Auth line, including `trainer` and `finance`. `/api/me/*`, `POST /api/enrollments`, `POST /api/pricing/quote` and `POST /api/group-registrations` return the same for every staff role.
+- `POST /api/auth/login` and `GET /api/auth/me`: `role` is `student|trainer|coordinator|finance|admin`. Clients treat an unknown role as having no access.
+- There is exactly one `admin` account (D57). This rule applies from Phase 1. The database enforces it. It is created, and handed over to another person, by a server command that is written to the audit log, never by an endpoint.
+- `GET /api/admin/users`: `role` may be any staff role.
+- `POST /api/admin/users`: `role` accepts `coordinator` and `finance`. `admin` and `trainer` return `403 { "code": "role_not_allowed" }`: the Admin creates trainer accounts with `POST /api/admin/trainers/:id/invitation` (P2.1-08), which links the `TRN-` profile.
+- `DELETE /api/admin/users/:id`: accepts `coordinator`, `finance` and `trainer`. The Admin account cannot be deleted. Deleting a trainer account ends the trainer's sessions; the `TRN-` profile, assignments and past marks stay.
 
 ### Enrolling (`POST /api/enrollments`)
 

@@ -63,7 +63,7 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | Inquiries inbox | `/admin/inquiries` (`?status, topic, q`) | Admin, Coordinator | `GET /api/admin/inquiries`; search and CSV export in the browser |
 | Inquiry detail | `/admin/inquiries/[id]` | Admin, Coordinator | `GET /api/admin/inquiries/:id`, `PATCH /api/admin/inquiries/:id` (`open` / `closed`) |
 | Reports | `/admin/reports` (`?from, to, category, groupBy, q`) | Admin, Coordinator | `GET /api/admin/reports`; CSV exports in the browser |
-| Users | `/admin/users` | Admin, Super Admin (others blocked by sidebar + path guard + API 403) | `GET/POST /api/admin/users`, `DELETE /api/admin/users/:id` |
+| Users | `/admin/users` | Admin only (others blocked by sidebar + path guard + API 403) | `GET/POST /api/admin/users`, `DELETE /api/admin/users/:id` |
 
 ### Phase 2 admin sections (P2.0-08)
 
@@ -76,8 +76,8 @@ Placeholders from `/admin/[section]` until each screen is built. Each needs its 
 | Memberships | `/admin/memberships` | Admin | `MEMBERSHIP` |
 | Promotions | `/admin/promotions` | Admin | `PROMOTIONS` |
 | Certificates | `/admin/certificates` | Admin, Coordinator (read-only) | `CERTIFICATES` |
-| Settings | `/admin/settings` | Super Admin | `SYSTEM` |
-| Audit log | `/admin/audit-log` | Super Admin | `SYSTEM` |
+| Settings | `/admin/settings` | Admin | `SYSTEM` |
+| Audit log | `/admin/audit-log` | Admin | `SYSTEM` |
 
 ## Developer pages (`/dev/..., development only)
 

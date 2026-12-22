@@ -1172,10 +1172,9 @@
     "loading": "Checking your access…",
     "roles": {
       "trainer": "Trainer",
-      "coordinator": "Training Coordinator",
-      "finance": "Finance Officer",
+      "coordinator": "Trainer Management",
+      "finance": "Accountant",
       "admin": "Administrator",
-      "super_admin": "Super Admin",
       "student": "Student"
     },
     "signedOut": {
@@ -1191,7 +1190,7 @@
     },
     "pageDenied": {
       "title": "You cannot open this page",
-      "text": "This page is not available for your account. Contact an Admin if you need it.",
+      "text": "This page is not available for your account. Contact the Administrator if you need it.",
       "back": "Back to admin home"
     },
     "nav": {
@@ -1312,7 +1311,8 @@
         "email": "Email",
         "emailPlaceholder": "name@example.com",
         "role": "Role",
-        "roleHint": "Admins can publish courses and manage staff accounts. Coordinators manage courses, registrations and students.",
+        "roleHint": "Trainer Management handles courses, trainers, registrations and students.",
+        "roleHintAccountant": "Accountants handle payments and refunds.",
         "password": "Initial password",
         "passwordPlaceholder": "At least 8 characters",
         "cancel": "Cancel",
@@ -1352,9 +1352,9 @@
       "stats": {
         "total": "Staff accounts",
         "totalHint": "Everyone with admin portal access",
-        "admins": "Admins",
-        "adminsHint": "Can manage staff and publish",
-        "coordinators": "Coordinators",
+        "accountants": "Accountants",
+        "accountantsHint": "Handle payments and refunds",
+        "coordinators": "Trainer Management",
         "coordinatorsHint": "Manage courses, registrations and students"
       }
     },
@@ -1434,7 +1434,7 @@
       "editor": {
         "back": "All courses",
         "newTitle": "New course or webinar",
-        "newLead": "New courses are saved as drafts. An Admin publishes them to the website.",
+        "newLead": "New courses are saved as drafts. The Administrator publishes them to the website.",
         "editLead": "Edit the course details. Students see changes once the course is published.",
         "loading": "Loading course…",
         "notFoundTitle": "Course not found",
@@ -1447,7 +1447,7 @@
         "readOnly": {
           "archived": "This course is archived, so it can no longer be edited.",
           "coordinatorArchived": "This course is archived, so it can no longer be edited.",
-          "coordinatorPublished": "This course is published. Only an Admin can change it."
+          "coordinatorPublished": "This course is published. Only the Administrator can change it."
         },
         "identityLocked": "Category, level and part are locked because the course code is published."
       },
@@ -1525,7 +1525,7 @@
           "venueRequired": "Enter a venue, or the online platform for a webinar.",
           "venueTooLong": "Keep the venue under 200 characters.",
           "invalid": "Check this field.",
-          "forbidden": "You do not have permission to do this. An Admin publishes, archives and deletes courses.",
+          "forbidden": "You do not have permission to do this. The Administrator publishes, archives and deletes courses.",
           "codeLocked": "Category, level and part cannot change after a course is published.",
           "notFound": "This course no longer exists. It may have been deleted.",
           "genericTitle": "Something went wrong",
@@ -1534,7 +1534,7 @@
       },
       "actions": {
         "title": "Status",
-        "coordinatorHint": "Only an Admin can publish, archive or delete a course.",
+        "coordinatorHint": "Only the Administrator can publish, archive or delete a course.",
         "saveFirst": "Save your changes before publishing or archiving.",
         "publish": "Publish",
         "archive": "Archive",

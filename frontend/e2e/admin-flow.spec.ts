@@ -35,7 +35,7 @@ test("Coordinator creates a draft and Admin publishes it", async ({ page, reques
 
     // Coordinators can edit drafts but cannot publish.
     await expect(
-      page.getByText("Only an Admin can publish, archive or delete a course."),
+      page.getByText("Only the Administrator can publish, archive or delete a course."),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
 
@@ -83,7 +83,7 @@ test("Coordinator is blocked from Users and from publishing", async ({ page }) =
   await page.goto("/admin/courses/crs-2026-00020");
   await expect(page.getByRole("heading", { name: "Tax Essentials for Freelancers" })).toBeVisible();
   await expect(
-    page.getByText("Only an Admin can publish, archive or delete a course."),
+    page.getByText("Only the Administrator can publish, archive or delete a course."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
 });

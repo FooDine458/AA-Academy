@@ -9,14 +9,11 @@ const account = (role: StaffRole) => ({
   email: `${role}@example.com`,
   role,
 });
-const accounts = (["trainer", "coordinator", "finance", "admin", "super_admin"] as const).map(
-  account,
-);
+const accounts = (["trainer", "coordinator", "finance", "admin"] as const).map(account);
 
 let writes: string[];
 
 beforeEach(() => {
-  vi.stubEnv("NEXT_PUBLIC_FEATURE_SYSTEM", "enabled");
   vi.stubEnv("NEXT_PUBLIC_FEATURE_PAYMENTS", "enabled");
   vi.resetModules();
   writes = [];
@@ -53,24 +50,22 @@ async function call(as: StaffRole, method: "POST" | "DELETE", target: StaffRole)
 }
 
 it.each([
-  ["admin", "POST", "admin"],
-  ["admin", "POST", "finance"],
-  ["admin", "POST", "super_admin"],
-  ["admin", "DELETE", "finance"],
-  ["admin", "DELETE", "super_admin"],
-  ["coordinator", "POST", "coordinator"],
-  ["coordinator", "DELETE", "trainer"],
-  ["finance", "DELETE", "coordinator"],
-] as const)("%s cannot %s a %s account", async (as, method, target) => {
-  expect(await call(as, method, target)).toBe(403);
+  ["admin", "POST", "admin", 403],
+  ["admin", "DELETE", "admin", 409],
+  ["admin", "POST", "trainer", 403],
+  ["coordinator", "POST", "coordinator", 403],
+  ["coordinator", "DELETE", "trainer", 403],
+  ["finance", "DELETE", "coordinator", 403],
+] as const)("%s cannot %s a %s account", async (as, method, target, status) => {
+  expect(await call(as, method, target)).toBe(status);
   expect(writes).toEqual([]);
 });
 
 it.each([
   ["admin", "POST", "coordinator", 201],
+  ["admin", "POST", "finance", 201],
   ["admin", "DELETE", "trainer", 200],
-  ["super_admin", "POST", "admin", 201],
-  ["super_admin", "DELETE", "finance", 200],
+  ["admin", "DELETE", "finance", 200],
 ] as const)("%s can %s a %s account", async (as, method, target, status) => {
   expect(await call(as, method, target)).toBe(status);
   expect(writes).toEqual([method]);

@@ -36,17 +36,27 @@ describe("admin nav", () => {
     ["coordinator", academy],
     ["finance", []],
     ["trainer", []],
-    ["super_admin", ["users"]],
   ] as const)("shows the Phase 1 menu to %s with every flag off", (role, expected) => {
     expect(keys(role, off)).toEqual(expected);
   });
 
   it.each([
-    ["admin", [...academy, "payments", "memberships", "promotions", "certificates", "users"]],
+    [
+      "admin",
+      [
+        ...academy,
+        "payments",
+        "memberships",
+        "promotions",
+        "certificates",
+        "users",
+        "settings",
+        "audit-log",
+      ],
+    ],
     ["coordinator", [...academy, "certificates"]],
     ["finance", ["payments"]],
     ["trainer", ["my-batches"]],
-    ["super_admin", ["users", "settings", "audit-log"]],
   ] as const)("shows %s its sections with every flag on", (role, expected) => {
     expect(keys(role, on)).toEqual(expected);
   });
@@ -82,7 +92,7 @@ describe("admin nav", () => {
     expect(canAccessAdminPath("coordinator", "/admin/payments", on)).toBe(false);
     expect(canAccessAdminPath("finance", "/admin/payments/1", off)).toBe(false);
     expect(canAccessAdminPath("finance", "/admin/payments/1", on)).toBe(true);
-    expect(canAccessAdminPath("admin", "/admin/settings", on)).toBe(false);
-    expect(canAccessAdminPath("super_admin", "/admin/audit-log", off)).toBe(false);
+    expect(canAccessAdminPath("admin", "/admin/settings", on)).toBe(true);
+    expect(canAccessAdminPath("admin", "/admin/audit-log", off)).toBe(false);
   });
 });

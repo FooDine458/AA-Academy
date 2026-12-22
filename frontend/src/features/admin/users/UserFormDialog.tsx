@@ -164,6 +164,7 @@ function StaffAccountForm({
           </select>
           <p id="staff-role-hint" className="mt-1.5 text-xs leading-relaxed text-admin-muted">
             {tUsers("form.roleHint")}
+            {roles.includes("finance") && ` ${tUsers("form.roleHintAccountant")}`}
           </p>
           {roleError && (
             <p id="staff-role-error" className="mt-1.5 text-sm text-destructive">

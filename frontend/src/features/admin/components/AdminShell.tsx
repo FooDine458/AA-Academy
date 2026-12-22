@@ -32,7 +32,7 @@ function CenteredCard({ children }: { children: ReactNode }) {
   );
 }
 
-/** Finance, Trainer and Super Admin have no dashboard, so /admin sends them to their first section. */
+/** Accountant and Trainer have no dashboard, so /admin sends them to their first section. */
 function RedirectTo({ href }: { href: string }) {
   const t = useTranslations("Admin");
   const router = useRouter();

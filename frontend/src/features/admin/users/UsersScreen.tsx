@@ -18,6 +18,7 @@ import { errorStatus } from "@/features/auth/components/FormParts";
 import { getStaffUsers, type AdminUser } from "@/lib/api/client";
 import { removableRoles } from "@/lib/auth/permissions";
 import { useSession } from "@/lib/auth/session";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import {
@@ -137,7 +138,7 @@ export function UsersScreen() {
   const stats = useMemo(
     () => ({
       total: users.length,
-      admins: users.filter((user) => user.role === "admin").length,
+      accountants: users.filter((user) => user.role === "finance").length,
       coordinators: users.filter((user) => user.role === "coordinator").length,
     }),
     [users],
@@ -265,17 +266,19 @@ export function UsersScreen() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+      <div className={cn("grid grid-cols-2 gap-3 sm:gap-4", features.payments && "lg:grid-cols-3")}>
         <AdminStatCard
           label={tUsers("stats.total")}
           value={state.status !== "ready" ? "—" : stats.total}
           hint={tUsers("stats.totalHint")}
         />
-        <AdminStatCard
-          label={tUsers("stats.admins")}
-          value={state.status !== "ready" ? "—" : stats.admins}
-          hint={tUsers("stats.adminsHint")}
-        />
+        {features.payments && (
+          <AdminStatCard
+            label={tUsers("stats.accountants")}
+            value={state.status !== "ready" ? "—" : stats.accountants}
+            hint={tUsers("stats.accountantsHint")}
+          />
+        )}
         <AdminStatCard
           label={tUsers("stats.coordinators")}
           value={state.status !== "ready" ? "—" : stats.coordinators}

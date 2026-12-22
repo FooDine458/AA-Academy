@@ -34,30 +34,22 @@ const phase1: [string, Permission, string][] = [
 ];
 
 // PLAN-PHASES-2-4.md, "Phase 2 permissions". Columns: Student, Subscriber, Trainer, Coordinator,
-// Finance, Admin, Super Admin. Subscriber is a student with an active membership, so it is checked
+// Finance, Admin. Subscriber is a student with an active membership, so it is checked
 // as role "student".
-const phase2Roles = [
-  "student",
-  "student",
-  "trainer",
-  "coordinator",
-  "finance",
-  "admin",
-  "super_admin",
-] as const;
+const phase2Roles = ["student", "student", "trainer", "coordinator", "finance", "admin"] as const;
 // [action, manage permission, view permission for rows with an R cell, cells]
 const phase2: [string, Permission, Permission | null, string][] = [
-  ["Pay for enrollment, join membership", "own.pay", null, "y y - - - - -"],
-  ["View own payments, certificates, membership", "own.records", null, "y y - - - - -"],
-  ["Mark attendance, enter results", "attendance.mark", null, "- - y y - y -"],
-  ["Batches, sessions, trainers, rosters", "batches.manage", null, "- - - y - y -"],
-  ["Create and edit promotions", "promotions.manage", null, "- - - - - y -"],
-  ["Set membership price", "memberships.manage", null, "- - - - - y -"],
-  ["Approve group registrations", "groups.approve", null, "- - - - - y -"],
-  ["Transfers, refunds, reconcile, reports", "finance.manage", "finance.view", "- - - - y R -"],
-  ["Issue and revoke certificates", "certificates.manage", "certificates.view", "- - - R - y -"],
-  ["Create Coordinator and Trainer accounts", "accounts.manage", null, "- - - - - y y"],
-  ["System settings, audit log", "system.manage", null, "- - - - - - y"],
+  ["Pay for enrollment, join membership", "own.pay", null, "y y - - - -"],
+  ["View own payments, certificates, membership", "own.records", null, "y y - - - -"],
+  ["Mark attendance, enter results", "attendance.mark", null, "- - y y - y"],
+  ["Batches, sessions, trainers, rosters", "batches.manage", null, "- - - y - y"],
+  ["Create and edit promotions", "promotions.manage", null, "- - - - - y"],
+  ["Set membership price", "memberships.manage", null, "- - - - - y"],
+  ["Approve group registrations", "groups.approve", null, "- - - - - y"],
+  ["Transfers, refunds, reconcile, reports", "finance.manage", "finance.view", "- - - - y R"],
+  ["Issue and revoke certificates", "certificates.manage", "certificates.view", "- - - R - y"],
+  ["Create Coordinator and Trainer accounts", "accounts.manage", null, "- - - - - y"],
+  ["System settings, audit log", "system.manage", null, "- - - - - y"],
 ];
 
 const cells = (row: string) => row.split(" ") as Cell[];
@@ -79,58 +71,21 @@ describe("Phase 2 permissions table", () => {
     });
   });
 
-  it("Assign Admin, Finance, Super Admin roles", () => {
-    cells("- - - - - - y").forEach((cell, i) => {
-      for (const target of ["admin", "finance", "super_admin"] as const) {
-        const allowed = assignableRoles(phase2Roles[i], flags());
-        expect(allowed.includes(target), `${phase2Roles[i]} ${target}`).toBe(cell === "y");
-      }
-    });
+  it.each(["trainer", "finance"] as const)("keeps %s out of Phase 1 work", (role) => {
+    expect(can(role, "academy.manage")).toBe(false);
+    expect(can(role, "courses.publish")).toBe(false);
   });
-
-  it.each(["trainer", "finance", "super_admin"] as const)(
-    "keeps %s out of Phase 1 work",
-    (role) => {
-      expect(can(role, "academy.manage")).toBe(false);
-      expect(can(role, "courses.publish")).toBe(false);
-    },
-  );
 });
 
-describe("staff accounts", () => {
-  it("lets an Admin manage only Coordinators and Trainers once system is on", () => {
-    expect(assignableRoles("admin", flags())).toEqual(["coordinator"]);
-    expect(removableRoles("admin", flags())).toEqual(["trainer", "coordinator"]);
-  });
-
-  it("lets a Super Admin remove every role, whatever the other flags are", () => {
-    const only = { ...flags(false), system: true };
-    expect(assignableRoles("super_admin", flags())).toEqual([
-      "coordinator",
-      "finance",
-      "admin",
-      "super_admin",
-    ]);
-    expect(assignableRoles("super_admin", only)).not.toContain("finance");
-    expect(removableRoles("super_admin", only)).toHaveLength(5);
-  });
-
-  it("leaves no account without a manager while system is off", () => {
-    expect(assignableRoles("admin", flags(false))).toEqual(["coordinator", "admin"]);
-    const payments = { ...flags(false), payments: true };
-    expect(assignableRoles("admin", payments)).toEqual(["coordinator", "finance", "admin"]);
-    expect(removableRoles("admin", flags(false))).toEqual([
-      "trainer",
-      "coordinator",
-      "finance",
-      "admin",
-    ]);
+describe("staff accounts (D57)", () => {
+  it("lets the Administrator manage every other role, but never a second Administrator", () => {
+    expect(assignableRoles("admin", flags())).toEqual(["coordinator", "finance"]);
+    expect(assignableRoles("admin", flags(false))).toEqual(["coordinator"]);
+    expect(removableRoles("admin")).toEqual(["trainer", "coordinator", "finance"]);
   });
 
   it.each<Role>(["student", "trainer", "coordinator", "finance"])("gives %s nothing", (role) => {
-    for (const on of [true, false]) {
-      expect(assignableRoles(role, flags(on))).toEqual([]);
-      expect(removableRoles(role, flags(on))).toEqual([]);
-    }
+    expect(assignableRoles(role, flags())).toEqual([]);
+    expect(removableRoles(role)).toEqual([]);
   });
 });

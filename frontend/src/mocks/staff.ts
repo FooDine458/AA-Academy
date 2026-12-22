@@ -25,7 +25,7 @@ export const seedStaffAccounts: MockStaffAccount[] = [
     id: "usr-2026-00003",
     name: "HENG Vibol",
     email: "vibol.heng@example.com",
-    role: "admin",
+    role: "coordinator",
     createdAt: "2026-12-12T14:15:00+07:00",
     password: "password123",
   },
@@ -57,18 +57,6 @@ export const seedStaffAccounts: MockStaffAccount[] = [
           name: "Dr. KEO Dara",
           email: "trainer@example.com",
           role: "trainer" as const,
-          createdAt: "2026-12-18T09:00:00+07:00",
-          password: "password123",
-        },
-      ]
-    : []),
-  ...(features.system
-    ? [
-        {
-          id: "usr-2026-00007",
-          name: "PICH Ratana",
-          email: "superadmin@example.com",
-          role: "super_admin" as const,
           createdAt: "2026-12-18T09:00:00+07:00",
           password: "password123",
         },

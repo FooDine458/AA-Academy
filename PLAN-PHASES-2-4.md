@@ -71,15 +71,14 @@ These have waiting time that no developer can shorten. If they start only when t
 
 ## Roles by phase
 
-The role system stores all 9 PDF roles from Phase 1. Roles become active like this:
+Changed on 2026-12-22 (D57): Super Admin is merged into Administrator, and there is one Administrator account. On screen, Coordinator is "Trainer Management" and Finance is "Accountant". Roles become active like this:
 
 | Role | Active from | What turns on |
 |---|---|---|
-| Visitor, Student, Coordinator, Administrator | Phase 1 | See `PLAN.md` |
+| Visitor, Student, Coordinator, Administrator | Phase 1 | See `PLAN.md`. The Administrator also gets system settings and the audit log in Phase 2 |
 | Subscriber | Phase 2 | Membership benefits (Phase 3 adds the learning pass) |
 | Trainer | Phase 2 | Trainer portal: assigned batches, attendance, assessments. Phase 3 adds content publishing |
 | Finance | Phase 2 | Payments, invoices, refunds, reconciliation |
-| Super Admin | Phase 2 | System settings, roles, audit log |
 | Management | Phase 4 | Read-only dashboards and exports |
 | Corporate Admin (new, D47) | Phase 4 | Company seat booking and reports. **Not in the PDF**, needs sign-off |
 
@@ -88,7 +87,7 @@ The role system stores all 9 PDF roles from Phase 1. Roles become active like th
 Each needs the Sponsor's approval through change control (PDF section 13). Raise them at the Phase 2 decision workshop.
 
 1. **Corporate Admin role** (Phase 4). The PDF's corporate portal (P4.3) needs a company user, but section 5 has no such role.
-2. **Admin can no longer assign every role.** The PDF gives "roles" to Super Admin and "users" to Administrator. Proposal: Admin creates Coordinator and Trainer accounts; only Super Admin assigns Admin, Finance and Super Admin.
+2. **One Administrator** (D57). The PDF has a Super Admin and an Administrator. They are one role with one account, which creates every other staff account.
 3. **Seat hold** for unpaid enrollments (D31). The PDF has capacity and payment but not what happens in between.
 4. **Manual bank transfer** with Finance verification (D22). The PDF lists bank transfer as a method to evaluate and requires staff verification, but gives no flow.
 5. **Certificate lookup by number** (D28). The PDF allows lookup by "QR link or certificate reference". Sequential numbers (`CERT-2026-00001`) can be enumerated, so lookup by number shows less than lookup by token.
@@ -120,19 +119,18 @@ Phase 2 is done when all of these pass on staging with the payment provider's sa
 
 R means read-only.
 
-| Action | Student | Subscriber | Trainer | Coordinator | Finance | Admin | Super Admin |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Pay for enrollment, join membership | ✓ | ✓ | | | | | |
-| View own payments, invoices, certificates, membership | ✓ | ✓ | | | | | |
-| Mark attendance, enter assessment results (assigned batches only) | | | ✓ | ✓ | | ✓ | |
-| Create and edit batches, sessions; assign trainers; manage rosters | | | | ✓ | | ✓ | |
-| Create and edit promotions; set membership price | | | | | | ✓ | |
-| Approve group registrations | | | | | | ✓ | |
-| Verify bank transfers, issue refunds, reconcile, finance reports | | | | | ✓ | R | |
-| Issue and revoke certificates | | | | R | | ✓ | |
-| Create Coordinator and Trainer accounts | | | | | | ✓ | ✓ |
-| Assign Admin, Finance, Super Admin roles | | | | | | | ✓ |
-| System settings, audit log | | | | | | | ✓ |
+| Action | Student | Subscriber | Trainer | Coordinator | Finance | Admin |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Pay for enrollment, join membership | ✓ | ✓ | | | | |
+| View own payments, invoices, certificates, membership | ✓ | ✓ | | | | |
+| Mark attendance, enter assessment results (assigned batches only) | | | ✓ | ✓ | | ✓ |
+| Create and edit batches, sessions; assign trainers; manage rosters | | | | ✓ | | ✓ |
+| Create and edit promotions; set membership price | | | | | | ✓ |
+| Approve group registrations | | | | | | ✓ |
+| Verify bank transfers, issue refunds, reconcile, finance reports | | | | | ✓ | R |
+| Issue and revoke certificates | | | | R | | ✓ |
+| Create Coordinator, Finance and Trainer accounts | | | | | | ✓ |
+| System settings, audit log | | | | | | ✓ |
 
 ## Phase 2 decisions
 
@@ -196,7 +194,7 @@ Weeks overlap, so build in this order to avoid waiting on yourselves:
 - [ ] **P2.0-05 Payment sandbox** (BE). Provider credentials in server env only; a hello-world charge in sandbox. Depends: D54.
 - [ ] **P2.0-06 API contract v2** (BOTH; frontend draft added 2026-12-22, backend approval pending). Extend `docs/api-contract.md` for batches, memberships, payments, promotions, attendance, certificates. Done when: both approve in a PR.
 - [ ] **P2.0-07 Schema v2** (BE). Add: Batch fields, Session, TrainerAssignment, Attendance, MembershipPlan, Subscription, Payment, PaymentEvent, OrderLine, Invoice, Receipt, Refund, Promotion, GroupRegistration, Certificate. Back up first (rule 8). Done when: migration runs on a copy of production data with no change to existing codes.
-- [ ] **P2.0-08 Role expansion** (BOTH; frontend done on mocks 2026-12-22, backend pending). Add Subscriber, Trainer, Finance, Super Admin permissions per the table (D29). Write the permissions table as automated tests. FE: navigation and route guards by role. Done when: every cell of the table is a test.
+- [ ] **P2.0-08 Role expansion** (BOTH; frontend done on mocks 2026-12-22, backend pending). Add Subscriber, Trainer, Finance and settings permissions per the table (D29). Write the permissions table as automated tests. FE: navigation and route guards by role. Done when: every cell of the table is a test.
 - [ ] **P2.0-09 Money utility** (BE). Integer cents, USD, one rounding rule, add and percent functions. Done when: tests include 5% of $33.33 and 10% of $0.99.
 - [ ] **P2.0-10 Phase 1 enrollment backfill** (BE). Apply D36 to existing enrollments. Done when: every old enrollment has an explicit payment status and no student is asked to pay for an old enrollment by mistake.
 - [x] **P2.0-11 Docs and flags** (FE). Update `CLAUDE.md` and `AGENT.md` for Phase 2 (scope, boundaries, advisor routing from standing rule 7). Add the feature flags (rule 9). Done when: a new Claude Code session reads the updated files and describes Phase 2 scope correctly.
@@ -283,8 +281,8 @@ PDF WBS P2.5 and PDF section 10. Depends: D25 to D28.
 - [ ] **P2.5-12 My certificates** (FE). List, download PDF, copy verification link.
 - [ ] **P2.5-13 Admin certificates page** (FE). List, search, filter by status, issue, revoke.
 - [ ] **P2.5-14 Phase 2 reports** (BOTH). Enrollments by batch and status, attendance, subscriptions (active, new, expiring), revenue, discounts given by promotion, certificates issued and revoked. Count verification lookups for the later "verified" KPI.
-- [ ] **P2.5-15 Audit log viewer** (BOTH). Super Admin: who, what, when, filters by user, object and date. Read-only.
-- [ ] **P2.5-16 System settings** (BOTH). Super Admin: stacking on or off, hold times, grace days, default completion values.
+- [ ] **P2.5-15 Audit log viewer** (BOTH). Admin: who, what, when, filters by user, object and date. Read-only.
+- [ ] **P2.5-16 System settings** (BOTH). Admin: stacking on or off, hold times, grace days, default completion values.
 
 ## P2.6 Hardening, release and UAT (Weeks 7 to 8)
 
@@ -492,7 +490,7 @@ Phase 4 is done when all of these pass on staging, then on production:
 | D49 | Pathways, prerequisites and recommendations | Admin-defined ordered pathways; prerequisites enforced only on courses flagged; recommendations from rules (next level, same category, popular), no machine learning | P4.4 |
 | D50 | Approved integrations (the PDF puts unapproved third-party integrations out of scope) | Calendar files (`.ics`), signed outbound webhooks, accounting CSV export, privacy-friendly analytics. Anything else needs approval | P4.4-06 |
 | D51 | Backup and load targets | Placeholders to confirm with the Sponsor: recovery point of 1 hour or better and recovery time of 4 hours or less; load targets from the Academy's expected launch campaigns | P4.5-01, P4.5-03 |
-| D52 | Security scope | 2FA for Admin, Finance and Super Admin; staff session timeouts; external penetration test only if the Sponsor funds it | P4.5-05, P4.5-06 |
+| D52 | Security scope | 2FA for Admin and Finance; staff session timeouts; external penetration test only if the Sponsor funds it | P4.5-05, P4.5-06 |
 | D53 | Data retention and deletion | Retention periods and a request process written with IT and Management; guest data purge schedule; payment records kept per Finance's requirement | P4.5-07 |
 
 ## Weekly outline

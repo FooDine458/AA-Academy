@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-22 10:22 | D57 Staff roles: one Administrator, Trainer Management, Accountant | done on the frontend, backend pending
+
+- Branch: main
+- Done: Super Admin merged into Administrator (`admin`), one account only. Coordinator is shown as Trainer Management and Finance as Accountant; role codes in code and API are unchanged. The Administrator creates and deletes every other staff account and gets Settings and Audit log. Sample data has one Administrator; `superadmin@example.com` is gone and HENG Vibol is now Trainer Management. Contract, sitemap and both plans updated. Advisor review: 7 findings, all applied.
+- Not done: the names in the plans' tables stay Coordinator, Finance and Admin. The dev-only store behind the mock API does not enforce one Administrator itself; the mock API does.
+- Next step: P2.1-05 batch admin UI on mocks.
+- Files touched: CLAUDE.md, PLAN.md, PLAN-PHASES-2-4.md, docs/{api-contract,sitemap,progress}.md, docs/decisions/2026-12-22-D57-staff-roles.md, frontend/e2e/admin-flow.spec.ts, frontend/src/{lib/{features,auth/permissions,api/client},mocks/{staff,admin-users.test},features/admin/{nav.test,users/**,components/AdminShell}}, frontend/src/messages/en.json.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (208), role checks in Chromium with flags on ✓ (4/4, includes 375 px), E2E with flags off ✗ (10/11). The failure is intermittent (4 of 8 repeats) and outside this change: after Confirm in Registrations, keyboard focus does not always reach the result message (`RegistrationActions.tsx`, one `requestAnimationFrame` can run before React draws the message).
+- Blockers / questions: should Accountants be invited by email, so the Administrator never knows their password? Needed before payments go live.
+- Requests for backend: drop `super_admin`. Allow exactly one `admin` row with a database constraint, from Phase 1. Add a server command that creates the Administrator and hands the account to another person, ends the old sessions and writes the audit log; name it in `docs/runbook.md`.
+
 ## 2026-12-22 10:02 | P2.0 Phase 2 preparation (P2.0-11, frontend parts of P2.0-06 and P2.0-08) | done on the frontend, backend pending
 
 - Branch: main

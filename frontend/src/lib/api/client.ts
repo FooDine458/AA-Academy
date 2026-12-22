@@ -208,7 +208,7 @@ export type StudentEnrollment = {
 export const getMyEnrollments = () =>
   apiFetch<{ enrollments: StudentEnrollment[] }>("/me/enrollments");
 
-// Admin staff accounts (T5.2). Admin and Super Admin only; which roles each may manage is in lib/auth/permissions.
+// Admin staff accounts (T5.2). Administrator only; the roles they may manage are in lib/auth/permissions.
 export type AdminUser = {
   id: string;
   name: string;
