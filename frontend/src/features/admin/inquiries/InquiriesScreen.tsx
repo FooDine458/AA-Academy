@@ -1,312 +1,397 @@
 "use client";
 
-import { AlertTriangleIcon, RefreshCwIcon, XIcon } from "lucide-react";
-import NextLink from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { DataTable, type CsvColumn } from "@/components/admin/DataTable";
-import { adminTable } from "@/components/admin/table";
 import { Button } from "@/components/admin/button";
-import { StatusBadge as BaseStatusBadge } from "@/components/ui/status-badge";
-import { controlClass, formatCourseDate } from "@/features/admin/courses/CourseParts";
+import { buildCsv, downloadCsv } from "@/components/admin/csv";
 import { setQuery } from "@/components/admin/query";
+import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
-import { getAdminInquiries, type AdminInquiry } from "@/lib/api/client";
+import {
+  ApiError,
+  getAdminInquiries,
+  setAdminInquiryStatus,
+  type AdminInquiry,
+} from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 import {
   ADMIN_BTN_OUTLINE,
-  ADMIN_BTN_PRIMARY,
   ADMIN_PANEL,
   AdminPageHeader,
   AdminStatCard,
-  DetailRow,
   FilterPill,
 } from "../components/AdminPage";
+import { SearchBox } from "../components/SearchBox";
+import { InquiryDetail, type Failure } from "./InquiryDetail";
 import {
+  answeredInTime,
   INQUIRY_STATUSES,
-  INQUIRY_TOPICS,
+  isOverdue,
   parseInquiryFilters,
-  type InquiryFilters,
-  type InquiryStatus,
+  receivedAt,
+  subjectOf,
 } from "./rules";
 
 type LoadState =
-  { key: string; status: "error" } | { key: string; status: "ready"; inquiries: AdminInquiry[] };
+  | { attempt: number; status: "error" }
+  | { attempt: number; status: "ready"; inquiries: AdminInquiry[]; now: number };
 
-const STATUS_TONE = {
-  open: "success",
-  closed: "neutral",
-} as const satisfies Record<InquiryStatus, "success" | "neutral">;
-
-export function InquiryStatusBadge({ status }: { status: InquiryStatus }) {
-  const t = useTranslations("Admin.inquiries.status");
-  return <BaseStatusBadge tone={STATUS_TONE[status]}>{t(status)}</BaseStatusBadge>;
+function failureOf(e: unknown): Failure {
+  const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : undefined;
+  if (code === "invalid_status") return "invalidStatus";
+  return errorStatus(e) === 403 ? "forbidden" : "generic";
 }
 
-const columnHelper = adminTable.createAppColumnHelper<AdminInquiry>();
-const smallControl = cn(controlClass, "h-9 w-auto rounded-[10px] bg-white px-3 text-[13px]");
+/** Stacked layout (phones): the message sits under the list, so move to it. */
+function moveToMessage(list: HTMLElement | null, card: HTMLElement | null) {
+  if (!list || !card || card.offsetTop <= list.offsetTop) return;
+  card.scrollIntoView({ block: "start" });
+  card.focus({ preventScroll: true });
+}
 
-// T5.8b: inquiries inbox for Admins and Coordinators (GET /api/admin/inquiries).
+// T5.8b: inquiries inbox for Admins and Coordinators. ?status=, ?q= and ?id= live in the URL.
 export function InquiriesScreen() {
-  const t = useTranslations("Admin");
-  const tInq = useTranslations("Admin.inquiries");
+  const tAdmin = useTranslations("Admin");
+  const t = useTranslations("Admin.inquiries");
   const searchParams = useSearchParams();
-  const filters = parseInquiryFilters(searchParams);
-  // Status is filtered here, not by the API, so the cards and pills can count every status.
-  const filterKey = JSON.stringify({ ...filters, status: "" });
-  const [loaded, setLoaded] = useState<LoadState | null>(null);
+  const { status } = parseInquiryFilters(searchParams);
+  const query = searchParams.get("q") ?? "";
+  const id = searchParams.get("id");
+
   const [attempt, setAttempt] = useState(0);
-  const requestKey = `${filterKey}#${attempt}`;
-  const state = loaded?.key === requestKey ? loaded : { status: "loading" as const };
+  const [loaded, setLoaded] = useState<LoadState | null>(null);
+  const state = loaded?.attempt === attempt ? loaded : { status: "loading" as const };
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ id: string; failure: Failure } | null>(null);
+  const [notice, setNotice] = useState("");
+  const listRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const moveOnSelect = useRef(false);
+  const saves = useRef(0);
 
   useEffect(() => {
     let active = true;
-    getAdminInquiries(JSON.parse(requestKey.split("#")[0]) as InquiryFilters).then(
+    getAdminInquiries({}).then(
       ({ inquiries }) => {
-        if (active) setLoaded({ key: requestKey, status: "ready", inquiries });
+        if (active) setLoaded({ attempt, status: "ready", inquiries, now: Date.now() });
       },
       (e) => {
         // A 401 is already redirecting to login from apiFetch; keep the loading state until then.
-        if (active && errorStatus(e) !== 401) setLoaded({ key: requestKey, status: "error" });
+        if (active && errorStatus(e) !== 401) setLoaded({ attempt, status: "error" });
       },
     );
     return () => {
       active = false;
     };
-  }, [requestKey]);
+  }, [attempt]);
 
-  const hasFilters = Object.values(filters).some(Boolean);
-  const inquiries = useMemo(
-    () => (loaded?.key === requestKey && loaded.status === "ready" ? loaded.inquiries : []),
-    [loaded, requestKey],
-  );
-  const visible = useMemo(
-    () => inquiries.filter((i) => !filters.status || i.status === filters.status),
-    [inquiries, filters.status],
-  );
-  const stats = useMemo(
-    () => ({
-      total: inquiries.length,
-      open: inquiries.filter((inquiry) => inquiry.status === "open").length,
-      closed: inquiries.filter((inquiry) => inquiry.status === "closed").length,
-    }),
-    [inquiries],
-  );
-
-  const columns = useMemo(
-    () =>
-      columnHelper.columns([
-        // Name, email, ID and message feed global search so staff can find any sender or keyword.
-        columnHelper.accessor((i) => `${i.name} ${i.email} ${i.id} ${i.message}`, {
-          id: "sender",
-          header: tInq("columns.sender"),
-          cell: ({ row }) => (
-            <button
-              type="button"
-              className="cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
-            >
-              <span className="block font-semibold text-admin-ink transition-colors group-hover/row:text-admin-brand">
-                {row.original.name}
-              </span>
-              <span className="mt-0.5 block text-[12px] whitespace-nowrap text-admin-muted">
-                {row.original.email}
-              </span>
-            </button>
-          ),
-        }),
-        columnHelper.accessor("topic", {
-          header: tInq("columns.topic"),
-          enableGlobalFilter: false,
-          cell: (info) => (
-            <span className="whitespace-nowrap">{tInq(`topics.${info.getValue()}`)}</span>
-          ),
-        }),
-        columnHelper.accessor("createdAt", {
-          header: tInq("columns.received"),
-          enableGlobalFilter: false,
-          cell: (info) => (
-            <span className="whitespace-nowrap text-admin-muted">
-              {formatCourseDate(info.getValue())}
-            </span>
-          ),
-        }),
-        columnHelper.accessor("status", {
-          header: tInq("columns.status"),
-          enableGlobalFilter: false,
-          cell: (info) => <InquiryStatusBadge status={info.getValue()} />,
-        }),
-      ]),
-    [tInq],
-  );
-
-  const csvColumns = useMemo<CsvColumn<AdminInquiry>[]>(
-    () => [
-      { header: tInq("csv.id"), value: (i) => i.id },
-      { header: tInq("csv.name"), value: (i) => i.name },
-      { header: tInq("csv.email"), value: (i) => i.email },
-      { header: tInq("csv.phone"), value: (i) => i.phone },
-      { header: tInq("columns.topic"), value: (i) => tInq(`topics.${i.topic}`) },
-      { header: tInq("csv.locale"), value: (i) => tInq(`locales.${i.locale}`) },
-      { header: tInq("columns.message"), value: (i) => i.message },
-      { header: tInq("columns.received"), value: (i) => formatCourseDate(i.createdAt) },
-      { header: tInq("columns.status"), value: (i) => tInq(`status.${i.status}`) },
-      {
-        header: tInq("csv.closedAt"),
-        value: (i) => (i.closedAt ? formatCourseDate(i.closedAt) : ""),
+  // Reloads behind the current rows and keeps them if it fails.
+  const refresh = useCallback(() => {
+    const before = saves.current;
+    getAdminInquiries({}).then(
+      ({ inquiries }) => {
+        // A status saved meanwhile is newer than this answer.
+        if (before !== saves.current) return;
+        setLoaded((prev) =>
+          prev?.status === "ready" ? { ...prev, inquiries, now: Date.now() } : prev,
+        );
       },
-    ],
-    [tInq],
-  );
+      () => {},
+    );
+  }, []);
 
-  // Rendered by the table so its search box and export button sit in the page header.
-  const header = (controls?: ReactNode) => (
-    <>
-      <AdminPageHeader
-        title={t("nav.inquiries")}
-        subtitle={t("sections.inquiries")}
-        actions={controls}
-      />
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [refresh]);
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <AdminStatCard
-          label={tInq("stats.total")}
-          value={state.status !== "ready" ? "—" : stats.total}
-          hint={tInq("stats.totalHint")}
-        />
-        <AdminStatCard
-          label={tInq("stats.open")}
-          value={state.status !== "ready" ? "—" : stats.open}
-          hint={tInq("stats.openHint")}
-          tone="success"
-        />
-        <AdminStatCard
-          label={tInq("stats.closed")}
-          value={state.status !== "ready" ? "—" : stats.closed}
-          hint={tInq("stats.closedHint")}
-          tone="muted"
-        />
-      </div>
-    </>
+  const ready = state.status === "ready" ? state : null;
+  const all = ready?.inquiries ?? [];
+  const now = ready?.now ?? 0;
+  const needle = query.trim().toLowerCase();
+  const rows = all.filter(
+    (i) =>
+      (!status || i.status === status) &&
+      `${i.name} ${i.email} ${i.id} ${i.message}`.toLowerCase().includes(needle),
   );
+  const selected = id ? all.find((i) => i.id === id) : rows[0];
+  const open = all.filter((i) => i.status === "open");
+  const late = open.filter((i) => isOverdue(i, now)).length;
+  const inTime = answeredInTime(all, now);
+  const counts = { open: open.length, closed: all.length - open.length };
+  const stat = (value: number | string) => (ready ? value : "–");
+
+  useEffect(() => {
+    if (!moveOnSelect.current) return;
+    moveOnSelect.current = false;
+    moveToMessage(listRef.current, cardRef.current);
+  }, [selected?.id]);
+
+  function when(iso: string) {
+    const { today, text } = receivedAt(iso, now);
+    return today ? t("today", { time: text }) : text;
+  }
+
+  function select(next: string) {
+    // A new selection renders later, so the effect above moves to it once it is on screen.
+    if (next === selected?.id) moveToMessage(listRef.current, cardRef.current);
+    else moveOnSelect.current = true;
+    setQuery({ id: next });
+    setFailed(null);
+  }
+
+  async function toggleStatus(inquiry: AdminInquiry) {
+    if (saving) return;
+    const next = inquiry.status === "open" ? "closed" : "open";
+    setSaving(inquiry.id);
+    setFailed(null);
+    setNotice("");
+    // Pin the selection so the card stays when this row leaves the current filter.
+    setQuery({ id: inquiry.id });
+    try {
+      const { inquiry: saved } = await setAdminInquiryStatus(inquiry.id, next);
+      saves.current += 1;
+      setLoaded((prev) =>
+        prev?.status === "ready"
+          ? {
+              ...prev,
+              inquiries: prev.inquiries.map((i) => (i.id === saved.id ? saved : i)),
+              now: Date.now(),
+            }
+          : prev,
+      );
+      setNotice(t(`changed.${next}`));
+    } catch (e) {
+      if (errorStatus(e) === 401) return;
+      const failure = failureOf(e);
+      setFailed({ id: inquiry.id, failure });
+      if (failure === "invalidStatus") refresh();
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  function exportCsv() {
+    const headers = [
+      ...(["id", "name", "email", "phone", "topic", "locale", "message"] as const),
+      ...(["received", "status", "closedAt"] as const),
+    ];
+    downloadCsv(
+      "inquiries.csv",
+      buildCsv(
+        headers.map((key) => t(`csv.${key}`)),
+        rows.map((i) => [
+          i.id,
+          i.name,
+          i.email,
+          i.phone,
+          t(`topics.${i.topic}`),
+          t(`locales.${i.locale}`),
+          i.message,
+          formatCourseDate(i.createdAt),
+          t(`status.${i.status}`),
+          i.closedAt ? formatCourseDate(i.closedAt) : "",
+        ]),
+      ),
+    );
+  }
 
   return (
-    <section className="flex flex-col gap-5">
-      {state.status === "error" ? header() : null}
+    <section className="flex flex-col">
+      <AdminPageHeader
+        title={tAdmin("nav.inquiries")}
+        subtitle={t("subtitle")}
+        actions={
+          <>
+            <SearchBox
+              value={query}
+              onSearch={(q) => setQuery({ q })}
+              label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!rows.length}
+              onClick={exportCsv}
+              className={ADMIN_BTN_OUTLINE}
+            >
+              {t("exportCsv")}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mt-7 grid grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))] gap-4">
+        <AdminStatCard label={t("stats.new")} value={stat(counts.open)} hint={t("stats.newHint")} />
+        <AdminStatCard
+          label={t("stats.late")}
+          value={stat(late)}
+          hint={t("stats.lateHint")}
+          tone={!ready ? "default" : late ? "warn" : "success"}
+        />
+        <AdminStatCard
+          label={t("stats.group")}
+          value={stat(open.filter((i) => i.topic === "corporate").length)}
+          hint={t("stats.groupHint")}
+        />
+        <AdminStatCard
+          label={t("stats.inTime")}
+          value={stat(inTime === null ? "–" : `${inTime}%`)}
+          hint={t("stats.inTimeHint")}
+        />
+      </div>
+
+      <p role="status" className="sr-only">
+        {notice}
+      </p>
+
       {state.status === "error" ? (
-        <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
-          <div className="flex items-start gap-3">
-            <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
-            <div>
-              <h2 className="text-lg font-bold">{tInq("loadErrorTitle")}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
-                {tInq("loadErrorText")}
-              </p>
-            </div>
-          </div>
+        <div role="alert" className={cn(ADMIN_PANEL, "mt-5 p-6")}>
+          <h2 className="text-lg font-bold">{t("loadErrorTitle")}</h2>
+          <p className="mt-1 text-sm text-admin-muted">{t("loadErrorText")}</p>
           <Button
             type="button"
             variant="outline"
-            className={cn("mt-5", ADMIN_BTN_OUTLINE)}
+            className={cn("mt-4", ADMIN_BTN_OUTLINE)}
             onClick={() => setAttempt((n) => n + 1)}
           >
-            <RefreshCwIcon aria-hidden="true" />
-            {tInq("retry")}
+            {t("retry")}
           </Button>
         </div>
       ) : (
-        <DataTable
-          header={header}
-          detail={(inquiry) => <InquiryPanel inquiry={inquiry} />}
-          toolbar={
-            <fieldset className="flex flex-wrap items-center gap-2">
-              <legend className="sr-only">{tInq("filters.legend")}</legend>
+        <div className="mt-5 flex flex-wrap items-start gap-5">
+          <section
+            ref={listRef}
+            aria-label={t("caption")}
+            aria-busy={!ready}
+            className="min-w-0 grow basis-[340px] overflow-hidden rounded-[20px] border border-admin-border bg-white max-sm:basis-full"
+          >
+            <div
+              role="group"
+              aria-label={t("filters.legend")}
+              className="flex flex-wrap gap-1.5 px-5 pt-5 pb-3.5"
+            >
               <FilterPill
-                active={!filters.status}
-                count={stats.total}
+                active={!status}
+                count={ready ? all.length : undefined}
                 onClick={() => setQuery({ status: "" })}
               >
-                {tInq("filters.all")}
+                {t("filters.all")}
               </FilterPill>
-              {INQUIRY_STATUSES.map((status) => (
+              {INQUIRY_STATUSES.map((s) => (
                 <FilterPill
-                  key={status}
-                  count={stats[status]}
-                  active={filters.status === status}
-                  onClick={() => setQuery({ status: filters.status === status ? "" : status })}
+                  key={s}
+                  active={status === s}
+                  count={ready ? counts[s] : undefined}
+                  onClick={() => setQuery({ status: s })}
                 >
-                  {tInq(`status.${status}`)}
+                  {t(`status.${s}`)}
                 </FilterPill>
               ))}
-              <label className="sr-only" htmlFor="inquiries-topic-filter">
-                {tInq("filters.topic")}
-              </label>
-              <select
-                id="inquiries-topic-filter"
-                className={cn(smallControl, "max-w-56")}
-                value={filters.topic}
-                onChange={(e) => setQuery({ topic: e.target.value })}
-              >
-                <option value="">{tInq("filters.allTopics")}</option>
-                {INQUIRY_TOPICS.map((topic) => (
-                  <option key={topic} value={topic}>
-                    {tInq(`topics.${topic}`)}
-                  </option>
+            </div>
+
+            {!ready ? (
+              <div role="status" aria-label={t("loading")}>
+                {[0, 1, 2, 3].map((n) => (
+                  <div key={n} className="border-t border-admin-line px-5 py-4">
+                    <div className="h-16 animate-pulse rounded-md bg-admin-soft" />
+                  </div>
                 ))}
-              </select>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!hasFilters}
-                onClick={() => setQuery({ status: "", topic: "" })}
-                className={cn("h-9", ADMIN_BTN_OUTLINE)}
-              >
-                <XIcon aria-hidden="true" />
-                {tInq("filters.clear")}
-              </Button>
-            </fieldset>
-          }
-          data={visible}
-          columns={columns}
-          csvColumns={csvColumns}
-          isLoading={state.status === "loading"}
-          caption={tInq("caption")}
-          searchPlaceholder={tInq("searchPlaceholder")}
-          emptyMessage={hasFilters ? tInq("emptyFiltered") : tInq("empty")}
-          exportFilename="inquiries.csv"
-          getRowId={(i) => i.id}
-        />
+              </div>
+            ) : rows.length ? (
+              <ul>
+                {rows.map((i) => {
+                  const overdue = isOverdue(i, now);
+                  const on = i.id === selected?.id;
+                  return (
+                    <li key={i.id} className="border-t border-admin-line">
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => select(i.id)}
+                        className={cn(
+                          "block w-full cursor-pointer px-5 py-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/30 focus-visible:ring-inset",
+                          on ? "bg-[#fbf7f2]" : "hover:bg-admin-soft",
+                        )}
+                      >
+                        <span className="flex justify-between gap-2.5 text-[13px] leading-[17px]">
+                          <span
+                            className={cn(
+                              "min-w-0 truncate",
+                              i.status === "open" ? "font-bold" : "font-semibold",
+                            )}
+                          >
+                            {i.name}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-xs whitespace-nowrap",
+                              overdue ? "font-bold text-admin-warn-text" : "text-admin-muted",
+                            )}
+                          >
+                            {overdue ? t("overdue") : when(i.createdAt)}
+                          </span>
+                        </span>
+                        <span className="mt-1 block truncate text-[13px] leading-[1.45] text-[#4c4944]">
+                          {subjectOf(i.message)}
+                        </span>
+                        <span className="mt-2 flex items-center gap-2">
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-1 text-[11px] leading-[14px] font-bold whitespace-nowrap",
+                              i.status === "open"
+                                ? "bg-[#fdecec] text-[#b91c1c]"
+                                : "bg-admin-line text-[#4c4944]",
+                            )}
+                          >
+                            {t(`status.${i.status}`)}
+                          </span>
+                          <span className="text-xs text-admin-muted">{t(`topics.${i.topic}`)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="border-t border-admin-line px-5 pt-7 pb-8 text-center text-sm text-admin-muted">
+                {all.length ? t("emptyFiltered") : t("empty")}
+              </p>
+            )}
+          </section>
+
+          {selected ? (
+            <InquiryDetail
+              ref={cardRef}
+              inquiry={selected}
+              now={now}
+              when={when(selected.createdAt)}
+              draft={drafts[selected.id] ?? ""}
+              onDraft={(text) => {
+                // Pin the card so a reload with a newer message cannot swap it mid-reply.
+                if (!id) setQuery({ id: selected.id });
+                setDrafts((prev) => ({ ...prev, [selected.id]: text }));
+              }}
+              saving={saving === selected.id}
+              busy={saving !== null}
+              failure={failed?.id === selected.id ? failed.failure : null}
+              onToggleStatus={() => void toggleStatus(selected)}
+            />
+          ) : ready && id ? (
+            <p className={cn(ADMIN_PANEL, "grow-[999] basis-[520px] p-6 text-sm text-admin-muted")}>
+              {t("notFound", { id })}
+            </p>
+          ) : null}
+        </div>
       )}
     </section>
-  );
-}
-
-function InquiryPanel({ inquiry: i }: { inquiry: AdminInquiry }) {
-  const tInq = useTranslations("Admin.inquiries");
-  return (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-bold">{i.name}</h2>
-        <InquiryStatusBadge status={i.status} />
-      </div>
-      <dl className="mt-4 border-b border-admin-line">
-        <DetailRow label={tInq("csv.email")}>{i.email}</DetailRow>
-        <DetailRow label={tInq("csv.phone")}>{i.phone || tInq("detail.none")}</DetailRow>
-        <DetailRow label={tInq("columns.topic")}>{tInq(`topics.${i.topic}`)}</DetailRow>
-        <DetailRow label={tInq("columns.received")}>{formatCourseDate(i.createdAt)}</DetailRow>
-      </dl>
-      <h3 className="mt-4 text-sm font-bold">{tInq("columns.message")}</h3>
-      <p className="mt-2.5 rounded-md bg-admin-soft p-3 text-[13px] leading-relaxed break-words whitespace-pre-wrap">
-        {i.message}
-      </p>
-      <Button asChild className={cn("mt-4 w-full", ADMIN_BTN_PRIMARY)}>
-        <NextLink href={`/admin/inquiries/${encodeURIComponent(i.id)}`}>
-          {tInq("panel.open")}
-        </NextLink>
-      </Button>
-    </>
   );
 }

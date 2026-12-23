@@ -28,7 +28,7 @@ test("student registers, verifies email, then enrolls with prefilled profile", a
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/login"), { timeout: 15_000 });
 
-  await page.goto("/en/enroll?course=AI2601-101");
+  await page.goto("/en/enroll?course=AI2701-201");
   await expect(page.locator("#enroll-name")).toHaveValue("SOK Malis");
   await expect(page.locator("#enroll-email")).toHaveValue(email);
   await expect(page.locator("#enroll-phone")).toHaveValue("012-000-042");
@@ -39,7 +39,9 @@ test("student registers, verifies email, then enrolls with prefilled profile", a
   await page.locator("#enroll-position").fill("E2E Tester");
   await page.getByRole("button", { name: "Save my seat" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your seat is saved" })).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: /^(Your seat is saved|Pay to confirm your seat)$/ }),
+  ).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByText("You can see this enrollment in My enrollments")).toBeVisible();

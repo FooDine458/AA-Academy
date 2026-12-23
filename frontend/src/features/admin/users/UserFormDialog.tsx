@@ -14,12 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  applyFieldErrors,
-  errorStatus,
-  Field,
-  PasswordField,
-} from "@/features/auth/components/FormParts";
+import { applyFieldErrors, errorStatus, Field } from "@/features/auth/components/FormParts";
 import { controlClass } from "@/features/admin/courses/CourseParts";
 import { ApiError, createStaffUser, type AdminUser } from "@/lib/api/client";
 import { assignableRoles } from "@/lib/auth/permissions";
@@ -27,16 +22,7 @@ import { useSession } from "@/lib/auth/session";
 
 import { createStaffSchema, type CreateStaffInput } from "./schema";
 
-const ERROR_KEYS = [
-  "nameRequired",
-  "nameTooLong",
-  "emailInvalid",
-  "roleInvalid",
-  "passwordTooShort",
-  "passwordTooLong",
-  "emailTaken",
-  "invalid",
-] as const;
+const ERROR_KEYS = ["emailInvalid", "roleInvalid", "emailTaken", "invalid"] as const;
 type FieldErrorKey = (typeof ERROR_KEYS)[number];
 
 type Failure = "forbidden" | "generic";
@@ -62,7 +48,7 @@ function StaffAccountForm({
   } = useForm<CreateStaffInput>({
     resolver: zodResolver(createStaffSchema),
     mode: "onTouched",
-    defaultValues: { name: "", email: "", role: "coordinator", password: "" },
+    defaultValues: { email: "", role: roles[0] ?? "coordinator" },
   });
 
   const fieldError = (name: keyof CreateStaffInput) => {
@@ -119,16 +105,6 @@ function StaffAccountForm({
 
       <div className="flex flex-col gap-4">
         <Field
-          id="staff-name"
-          label={tUsers("form.name")}
-          required
-          autoComplete="name"
-          placeholder={tUsers("form.namePlaceholder")}
-          error={fieldError("name")}
-          inputClassName={controlClass}
-          {...register("name")}
-        />
-        <Field
           id="staff-email"
           label={tUsers("form.email")}
           required
@@ -172,16 +148,6 @@ function StaffAccountForm({
             </p>
           )}
         </div>
-        <PasswordField
-          id="staff-password"
-          label={tUsers("form.password")}
-          required
-          autoComplete="new-password"
-          placeholder={tUsers("form.passwordPlaceholder")}
-          error={fieldError("password")}
-          inputClassName={controlClass}
-          {...register("password")}
-        />
       </div>
 
       <DialogFooter className="mt-6">

@@ -31,11 +31,21 @@ export const resetPasswordSchema = z
   .object({ password: newPassword, confirm: z.string() })
   .refine(matches, passwordsMatch);
 
+// Staff change their own password from the admin portal while signed in.
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "passwordRequired"),
+    newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.newPassword === v.confirm, passwordsMatch);
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 export type EmailInput = z.infer<typeof emailSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 // Only same-site paths after login: blocks open redirects such as `//evil.example` or `/\evil`.
 // Control characters are out too: browsers drop tabs and newlines, so `/\t/evil` becomes `//evil`.

@@ -5,9 +5,12 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { checkoutHref } from "@/features/checkout/api";
 import { Link } from "@/i18n/navigation";
 import { getMyEnrollments, type EnrollmentStatus, type StudentEnrollment } from "@/lib/api/client";
+import { formatCents } from "@/lib/api/phase2";
 import { useSession } from "@/lib/auth/session";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import { errorStatus } from "../../auth/components/FormParts";
@@ -190,6 +193,12 @@ function EnrollmentCard({ enrollment: e }: { enrollment: StudentEnrollment }) {
               >
                 {t(STATUS_KEY[e.status])}
               </span>
+              {features.trainerPortal &&
+              (e.batchStatus === "cancelled" || e.batchStatus === "completed") ? (
+                <span className="inline-block rounded-full bg-status-closed-soft px-2.5 py-1 text-[11px] font-bold text-status-closed">
+                  {t(`batchStatus.${e.batchStatus}`)}
+                </span>
+              ) : null}
             </div>
             <h3 className="mt-1 text-lg leading-snug font-bold">
               <Link
@@ -204,7 +213,9 @@ function EnrollmentCard({ enrollment: e }: { enrollment: StudentEnrollment }) {
         </div>
         <div className="text-right">
           <p className="text-xs text-muted-foreground">{t("fee")}</p>
-          <p className="text-xl font-bold">${e.fee}</p>
+          <p className="text-xl font-bold">
+            {typeof e.totalCents === "number" ? formatCents(e.totalCents) : `$${e.fee}`}
+          </p>
         </div>
       </div>
 
@@ -229,8 +240,15 @@ function EnrollmentCard({ enrollment: e }: { enrollment: StudentEnrollment }) {
         </div>
       </dl>
 
+      {features.trainerPortal ? <Online enrollment={e} /> : null}
+
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <p className="text-xs text-muted-foreground">{t("enrolledOn", { date: enrolledOn })}</p>
+        {features.payments && e.payToken ? (
+          <Button asChild>
+            <Link href={checkoutHref(e.payToken)}>{t("pay")}</Link>
+          </Button>
+        ) : null}
         <Link
           href={`/courses/${e.courseCode}`}
           className="inline-flex items-center gap-1.5 rounded text-sm font-bold text-brand-deep outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
@@ -240,5 +258,67 @@ function EnrollmentCard({ enrollment: e }: { enrollment: StudentEnrollment }) {
         </Link>
       </div>
     </article>
+  );
+}
+
+// The API sends sessions and links only to a confirmed enrollment; the page shows what it gets.
+function Online({ enrollment: e }: { enrollment: StudentEnrollment }) {
+  const t = useTranslations("Account.enrollments");
+  const tc = useTranslations("Catalog");
+  const format = useFormatter();
+  const time = { hour: "numeric", minute: "2-digit" } as const;
+  const join = (url: string | null | undefined, label?: string) =>
+    // Staff type these links: anything but a web address is not made clickable.
+    url && /^https?:\/\//i.test(url) ? (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-bold text-brand-deep outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+      >
+        {t("joinOnline")}
+        <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+        <span className="sr-only">
+          {label ? `: ${label}` : ""} {t("newTab")}
+        </span>
+      </a>
+    ) : null;
+
+  if (!e.sessions?.length) {
+    const link = join(e.meetingUrl, e.courseCode);
+    return link ? <div className="mt-4 border-t border-border pt-4">{link}</div> : null;
+  }
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <h4 className="text-xs text-muted-foreground">{t("sessions")}</h4>
+      <ul className="mt-2 flex flex-col divide-y divide-border">
+        {e.sessions.map((s) => {
+          const day = format.dateTime(new Date(s.startsAt), {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          });
+          const clock = tc("timeIct", {
+            time: `${format.dateTime(new Date(s.startsAt), time)} – ${format.dateTime(new Date(s.endsAt), time)}`,
+          });
+          return (
+            <li
+              key={s.startsAt}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {day} · {clock}
+                </p>
+                <p className="text-muted-foreground">
+                  {[s.topic, s.location ?? e.venue].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              {join(s.meetingUrl ?? e.meetingUrl, day)}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

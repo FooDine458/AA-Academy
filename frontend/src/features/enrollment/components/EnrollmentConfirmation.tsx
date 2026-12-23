@@ -1,15 +1,18 @@
 "use client";
 
 import { CheckCircle2Icon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { checkoutHref } from "@/features/checkout/api";
 import { Link } from "@/i18n/navigation";
 
 import { useCourseText } from "../../catalog/components/CourseParts";
 import type { Course } from "../../catalog/data";
 import type { EnrollmentResult } from "@/lib/api/client";
+import { formatCents } from "@/lib/api/phase2";
+import { features } from "@/lib/features";
 
 // Confirmation shown after POST /api/enrollments (T4.6): reference, course, dates and next steps.
 export function EnrollmentConfirmation({
@@ -33,7 +36,17 @@ export function EnrollmentConfirmation({
   }, []);
 
   const waitlist = course?.status === "waitlist";
-  const steps: ReactNode[] = [t(waitlist ? "nextWaitlist" : "nextEmail")];
+  const format = useFormatter();
+  // A paid course: the seat is only held until the payment is verified.
+  const payHref = features.payments && result.payToken ? checkoutHref(result.payToken) : null;
+  const holdUntil = result.holdUntil
+    ? format.dateTime(new Date(result.holdUntil), {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Phnom_Penh",
+      })
+    : "";
+  const steps: ReactNode[] = [t(waitlist ? "nextWaitlist" : payHref ? "nextPay" : "nextEmail")];
   if (!waitlist && course?.mode === "online_live") steps.push(t("nextJoin"));
   steps.push(
     signedIn ? (
@@ -61,9 +74,16 @@ export function EnrollmentConfirmation({
           tabIndex={-1}
           className="mt-4 text-title outline-none"
         >
-          {t(waitlist ? "waitlistTitle" : "title")}
+          {t(waitlist ? "waitlistTitle" : payHref ? "payTitle" : "title")}
         </h2>
-        <p className="mt-3 text-lg leading-relaxed text-muted-foreground">{t("lead", { email })}</p>
+        <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
+          {payHref ? t("payLead", { time: holdUntil, email }) : t("lead", { email })}
+        </p>
+        {payHref ? (
+          <Button asChild size="lg" className="mt-6">
+            <Link href={payHref}>{t("pay")}</Link>
+          </Button>
+        ) : null}
 
         <dl className="mt-7 overflow-hidden rounded-2xl border border-border bg-cream text-sm">
           <div className="border-b border-border px-5 py-4">
@@ -100,7 +120,9 @@ export function EnrollmentConfirmation({
               </div>
               <div className="grid gap-1 border-t border-border px-5 py-3.5 sm:grid-cols-[170px_1fr] sm:gap-4">
                 <dt className="text-muted-foreground">{t("fee")}</dt>
-                <dd className="font-semibold">${course.fee}</dd>
+                <dd className="font-semibold">
+                  {result.quote ? formatCents(result.quote.totalCents) : `$${course.fee}`}
+                </dd>
               </div>
             </>
           )}
@@ -126,7 +148,7 @@ export function EnrollmentConfirmation({
         </section>
 
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg">
+          <Button asChild size="lg" variant={payHref ? "secondary" : "default"}>
             <Link href="/courses">{t("browse")}</Link>
           </Button>
           {course && (

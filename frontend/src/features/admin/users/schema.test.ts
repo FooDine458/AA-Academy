@@ -5,10 +5,8 @@ import { STAFF_ROLES } from "@/lib/auth/permissions";
 import { createStaffSchema } from "./schema";
 
 const valid = {
-  name: "MEAS Sokha",
   email: "sokha.meas@example.com",
   role: "coordinator" as const,
-  password: "password123",
 };
 
 const errorOf = (input: Partial<typeof valid>, field: keyof typeof valid) => {
@@ -18,19 +16,16 @@ const errorOf = (input: Partial<typeof valid>, field: keyof typeof valid) => {
 };
 
 describe("createStaffSchema", () => {
-  it("accepts and trims a complete staff account", () => {
-    expect(
-      createStaffSchema.parse({
-        ...valid,
-        name: "  MEAS Sokha  ",
-        email: "  sokha.meas@example.com  ",
-      }),
-    ).toMatchObject({ name: "MEAS Sokha", email: "sokha.meas@example.com", role: "coordinator" });
+  it("accepts and trims an email and role", () => {
+    expect(createStaffSchema.parse({ ...valid, email: "  sokha.meas@example.com  " })).toEqual({
+      email: "sokha.meas@example.com",
+      role: "coordinator",
+    });
   });
 
-  it("rejects missing or over-long names", () => {
-    expect(errorOf({ name: "  " }, "name")).toBe("nameRequired");
-    expect(errorOf({ name: "x".repeat(101) }, "name")).toBe("nameTooLong");
+  it("does not ask for a name or password", () => {
+    expect(createStaffSchema.parse(valid)).not.toHaveProperty("name");
+    expect(createStaffSchema.parse(valid)).not.toHaveProperty("password");
   });
 
   it("rejects invalid emails", () => {
@@ -43,11 +38,5 @@ describe("createStaffSchema", () => {
       expect(createStaffSchema.safeParse({ ...valid, role }).success).toBe(true);
     }
     expect(errorOf({ role: "student" as typeof valid.role }, "role")).toBe("roleInvalid");
-  });
-
-  it("requires a password of 8 to 128 characters", () => {
-    expect(errorOf({ password: "short" }, "password")).toBe("passwordTooShort");
-    expect(errorOf({ password: "x".repeat(129) }, "password")).toBe("passwordTooLong");
-    expect(createStaffSchema.safeParse({ ...valid, password: "x".repeat(128) }).success).toBe(true);
   });
 });

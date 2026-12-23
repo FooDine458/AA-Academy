@@ -13,14 +13,15 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | What we do | `/about/what-we-do` | Public | None (content from messages) |
 | Trainers directory | `/trainers` | Public | `GET /api/trainers` (fixtures until T2.10) |
 | Trainer profile | `/trainers/[id]` | Public | `GET /api/trainers/:id` (fixtures until T2.10) |
-| Course catalog | `/courses` (`?q, category, format, level, duration, from, to, minFee, maxFee, trainer, lang, audience, avail, sort, view, page`) | Public | `GET /api/courses` with filters, search, sort and pagination (T3.3/T3.8; fixtures until then) |
-| Course / webinar detail | `/courses/[code]` | Public | `GET /api/courses/:code` (T3.3/T3.8; fixtures until then) |
+| Course catalog | `/courses` (`?q, category, format, level, duration, from, to, minFee, maxFee, trainer, lang, audience, avail, sort, view, page`) | Public | `GET /api/courses` with filters, search, sort and pagination (T3.3/T3.8; fixtures until then; prices from the API with the `MEMBERSHIP` flag) |
+| Course / webinar detail | `/courses/[code]` | Public | `GET /api/courses/:code` (T3.3/T3.8; fixtures until then; prices from the API with the `MEMBERSHIP` flag) |
 | Events | `/events` | Public | `GET /api/events` (upcoming then past; fixtures until T2.10) |
 | Event detail | `/events/[slug]` | Public | `GET /api/events/:slug` (fixtures until T2.10) |
-| Membership info | `/membership` | Public | None; benefits and terms only, no purchase in Phase 1 |
+| Membership info | `/membership` | Public | None with the `MEMBERSHIP` flag off (benefits and terms only). With it on: `GET /api/membership/plan`, and for students `GET/POST /api/me/membership` |
+| Checkout | `/checkout/[payToken]` (`PAYMENTS` flag, else 404; not indexed) | Anyone with the pay link | `GET /api/pay/:payToken`, `POST /api/payments`, `POST /api/payments/transfer`, `POST /api/uploads/payment-proof` |
 | Contact | `/contact` | Public | `POST /api/inquiries` (form validation client + server; rate limit) |
 | Site search | `/search?q=` | Public | Only public content: courses, events, trainers and static pages (`noindex`). Uses `GET /api/courses`, `/api/events`, `/api/trainers` when wired; local fixtures until T3.8 |
-| Enroll | `/enroll?course=<code>` | Public (guest) or student session | `GET /api/courses/:code` (offering details; fixtures until T3.8), `POST /api/enrollments`; signed-in students prefill from the session/profile |
+| Enroll | `/enroll?course=<code>` | Public (guest) or student session | `GET /api/courses/:code` (offering details; fixtures until T3.8; prices from the API with the `MEMBERSHIP` flag), `POST /api/enrollments`; signed-in students prefill from the session/profile |
 | Localized not found | `/[locale]/...` unknown paths | Public | None (`noindex`) |
 | Sitemap / robots | `/sitemap.xml`, `/robots.txt` | Public | None; public pages only, private/admin/dev paths kept out of the index |
 
@@ -30,6 +31,7 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | --- | --- | --- | --- |
 | Login | `/login` (`?next=`, `?error=google`) | Visitor | `POST /api/auth/login`, `GET /api/auth/google?locale&next` (T4.2/T4.3b) |
 | Register | `/register` | Visitor | `POST /api/auth/register` |
+| Accept invitation | `/accept-invitation?token=` (`TRAINER_PORTAL` flag; not indexed) | Invited trainer | `POST /api/auth/accept-invitation` |
 | Verify email | `/verify-email?token=` | Visitor | `POST /api/auth/verify-email`, `POST /api/auth/verify-email/resend` |
 | Forgot password | `/forgot-password` | Visitor | `POST /api/auth/forgot-password` |
 | Reset password | `/reset-password?token=` | Visitor | `POST /api/auth/reset-password` |
@@ -40,6 +42,8 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | --- | --- | --- | --- |
 | Account profile | `/account` | Student | `GET /api/auth/me`, `GET /api/me/profile`, `PATCH /api/me/profile`, `POST /api/auth/logout` |
 | My enrollments | `/account/enrollments` | Student | `GET /api/me/enrollments` (newest first, confirmed/pending/cancelled) |
+| My membership | `/account/membership` (`MEMBERSHIP` flag, else 404) | Student | `GET /api/me/membership`, `POST /api/me/membership/renew`, `POST /api/me/membership/cancel`, `GET /api/me/payments?type=membership` |
+| My payments | `/account/payments` (`PAYMENTS` flag, else 404; `?page=`) | Student | `GET /api/me/payments`, `GET /api/payments/:id/documents/:documentId` |
 | Link guest enrollments | `/account/link-enrollment` | Student | `POST /api/me/link-enrollments/request` (emails 6-digit OTP, 10-minute expiry), `POST /api/me/link-enrollments/confirm` (D6) |
 
 ## Admin portal (`/admin/...`, staff session, English only)
@@ -57,27 +61,30 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | Trainers list | `/admin/trainers` | Admin, Coordinator | `GET /api/admin/trainers`; CSV export in the browser |
 | New trainer | `/admin/trainers/new` | Admin, Coordinator | `POST /api/admin/trainers`, `POST /api/admin/uploads/trainer-photo` (presigned upload) |
 | Edit trainer | `/admin/trainers/[id]` | Admin, Coordinator | `GET/PATCH/DELETE /api/admin/trainers/:id`, `POST /api/admin/uploads/trainer-photo` |
-| Events list | `/admin/events` | Admin, Coordinator | `GET /api/admin/events`; CSV export in the browser |
+| Events calendar and list | `/admin/events` (`?view, month, q`) | Admin, Coordinator | `GET /api/admin/events`, `GET /api/admin/courses` (webinars), `GET /api/admin/trainers` |
 | New event | `/admin/events/new` | Admin, Coordinator | `POST /api/admin/events` (slug generated on create) |
 | Edit event | `/admin/events/[id]` | Admin, Coordinator | `GET/PATCH/DELETE /api/admin/events/:id` |
-| Inquiries inbox | `/admin/inquiries` (`?status, topic, q`) | Admin, Coordinator | `GET /api/admin/inquiries`; search and CSV export in the browser |
-| Inquiry detail | `/admin/inquiries/[id]` | Admin, Coordinator | `GET /api/admin/inquiries/:id`, `PATCH /api/admin/inquiries/:id` (`open` / `closed`) |
+| Inquiries inbox | `/admin/inquiries` (`?id, status, q`); `/admin/inquiries/[id]` redirects here | Admin, Coordinator | `GET /api/admin/inquiries`, `PATCH /api/admin/inquiries/:id` (`open` / `closed`); search and CSV export in the browser |
 | Reports | `/admin/reports` (`?from, to, category, groupBy, q`) | Admin, Coordinator | `GET /api/admin/reports`; CSV exports in the browser |
 | Users | `/admin/users` | Admin only (others blocked by sidebar + path guard + API 403) | `GET/POST /api/admin/users`, `DELETE /api/admin/users/:id` |
 
 ### Phase 2 admin sections (P2.0-08)
 
-Placeholders from `/admin/[section]` until each screen is built. Each needs its flag (`frontend/src/lib/features.ts`) and role (`frontend/src/lib/auth/permissions.ts`). `/admin` sends roles without a dashboard to their first section.
+Built on mocks. Each needs its flag (`frontend/src/lib/features.ts`) and role (`frontend/src/lib/auth/permissions.ts`). `/admin` sends roles without a dashboard to their first section. APIs are in `docs/api-contract.md`.
 
 | Section | Route | Access | Flag |
 | --- | --- | --- | --- |
-| My batches | `/admin/my-batches` | Trainer | `TRAINER_PORTAL` |
-| Payments | `/admin/payments` | Finance, Admin (read-only) | `PAYMENTS` |
+| Batches | `/admin/batches`, `/admin/batches/[id]` | Admin, Coordinator | `TRAINER_PORTAL` |
+| My batches | `/admin/my-batches`, `/admin/my-batches/[id]` | Trainer | `TRAINER_PORTAL` |
+| Payments | `/admin/payments` (`?q, type`), `/admin/payments/[id]` | Finance, Admin (read-only) | `PAYMENTS` |
+| Reconciliation | `/admin/payments/reconciliation`, `/admin/payments/reconciliation/[id]` | Finance, Admin (read-only) | `PAYMENTS` |
+| Finance report | `/admin/payments/reports` | Finance, Admin | `PAYMENTS` |
 | Memberships | `/admin/memberships` | Admin | `MEMBERSHIP` |
-| Promotions | `/admin/promotions` | Admin | `PROMOTIONS` |
+| Discount codes | `/admin/promotions` | Admin | `PROMOTIONS` |
+| Automatic promotions | `/admin/promotions/automatic`, `/admin/promotions/new`, `/admin/promotions/[id]` | Admin | `PROMOTIONS` |
+| Group registrations | `/admin/promotions/groups`, `/admin/promotions/groups/[id]` | Admin | `PROMOTIONS` |
 | Certificates | `/admin/certificates` | Admin, Coordinator (read-only) | `CERTIFICATES` |
-| Settings | `/admin/settings` | Admin | `SYSTEM` |
-| Audit log | `/admin/audit-log` | Admin | `SYSTEM` |
+| Settings and audit log | `/admin/settings` (`?tab=general, roles, pricing, notifications, audit`) | Admin | `SYSTEM` |
 
 ## Developer pages (`/dev/..., development only)
 

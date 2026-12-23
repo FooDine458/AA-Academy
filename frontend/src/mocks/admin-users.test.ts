@@ -33,7 +33,7 @@ afterEach(() => {
 async function call(as: StaffRole, method: "POST" | "DELETE", target: StaffRole) {
   const { handlers } = await import("./handlers");
   const url = `http://localhost/api/admin/users${method === "DELETE" ? `/usr-${target}` : ""}`;
-  const input = { name: "New", email: "new@example.com", role: target, password: "password123" };
+  const input = { email: "new@example.com", role: target };
   const response = await getResponse(
     handlers,
     new Request(url, {
@@ -59,6 +59,24 @@ it.each([
 ] as const)("%s cannot %s a %s account", async (as, method, target, status) => {
   expect(await call(as, method, target)).toBe(status);
   expect(writes).toEqual([]);
+});
+
+it("does not sign in the removed superadmin email; admin@example.com is the one Administrator", async () => {
+  const { handlers } = await import("./handlers");
+  const response = await getResponse(
+    handlers,
+    new Request("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "superadmin@example.com",
+        password: "password123",
+        remember: false,
+      }),
+    }),
+    { baseUrl: "http://localhost" },
+  );
+  expect(response?.status).toBe(401);
 });
 
 it.each([

@@ -47,6 +47,7 @@ import {
   trainerFormSchema,
   type TrainerFormInput,
 } from "./schema";
+import { TrainerAccessPanel } from "./TrainerAccess";
 import { TrainerAvatar } from "./TrainerAvatar";
 
 type Failure = "forbidden" | "notFound" | "generic";
@@ -167,6 +168,9 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
           {tEditor(`saved.${notice}`, { id: trainer.id })}
         </p>
       )}
+
+      {/* Outside the profile form, or the dialog's submit would bubble into it. */}
+      {trainer && <TrainerAccessPanel trainer={trainer} />}
 
       {state?.status === "loading" ? (
         <div role="status" aria-label={tEditor("loading")} className="flex flex-col gap-4">
@@ -621,7 +625,9 @@ function DeleteTrainerDialog({
   returnFocusRef: RefObject<HTMLButtonElement | null>;
 }) {
   const tDelete = useTranslations("Admin.trainers.delete");
+  const tAccess = useTranslations("Admin.trainers.access");
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [hasAccount, setHasAccount] = useState(false);
   const [inUse, setInUse] = useState<string[] | null>(null);
   const [working, setWorking] = useState(false);
 
@@ -629,6 +635,7 @@ function DeleteTrainerDialog({
     if (working) return;
     setFailure(null);
     setInUse(null);
+    setHasAccount(false);
     setWorking(true);
     try {
       await deleteAdminTrainer(trainer.id);
@@ -637,6 +644,7 @@ function DeleteTrainerDialog({
       const body =
         e instanceof ApiError ? (e.body as { code?: string; courses?: string[] } | null) : null;
       if (body?.code === "trainer_in_use") setInUse(body.courses ?? []);
+      else if (body?.code === "trainer_has_account") setHasAccount(true);
       else setFailure(failureOf(e));
     } finally {
       setWorking(false);
@@ -646,6 +654,7 @@ function DeleteTrainerDialog({
   const close = () => {
     setFailure(null);
     setInUse(null);
+    setHasAccount(false);
     onClose();
   };
 
@@ -671,6 +680,14 @@ function DeleteTrainerDialog({
             {tDelete("inUse", { name: trainer.name, codes: inUse.join(", ") })}
           </div>
         )}
+        {hasAccount && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm font-semibold text-destructive"
+          >
+            {tAccess("hasAccount", { name: trainer.name })}
+          </div>
+        )}
         {failure && <FailureAlert failure={failure} />}
         <DialogFooter className="mt-2">
           <Button type="button" variant="cancel" onClick={close} disabled={working} autoFocus>
@@ -680,7 +697,7 @@ function DeleteTrainerDialog({
             type="button"
             variant="destructive"
             onClick={() => void confirm()}
-            disabled={working || inUse !== null}
+            disabled={working || inUse !== null || hasAccount}
           >
             {working ? tDelete("deleting") : tDelete("confirm")}
           </Button>

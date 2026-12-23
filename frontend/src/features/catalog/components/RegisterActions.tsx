@@ -7,6 +7,8 @@ import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 import type { Course } from "../data";
+import { useLiveCourse, type LiveCourse } from "./CoursePrice";
+import { overStatus } from "./LiveStatus";
 
 const FOCUS =
   "outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -14,7 +16,7 @@ const FOCUS =
 /** Register or waitlist button for one batch; visitors also get a login link that returns here. */
 export function RegisterActions({
   code,
-  status,
+  status: builtStatus,
   loginHref,
 }: {
   code: string;
@@ -22,12 +24,19 @@ export function RegisterActions({
   loginHref: string;
 }) {
   const t = useTranslations("CourseDetail");
+  const tc = useTranslations("Catalog");
   const signedIn = useSession().status === "signed-in";
+  const course: Pick<LiveCourse, "code" | "status" | "batchStatus" | "full"> = useLiveCourse({
+    code,
+    status: builtStatus,
+  });
+  const { status, full } = course;
+  const over = overStatus(course);
 
-  if (status === "closed") {
+  if (status === "closed" || full) {
     return (
       <p className="mt-5 rounded-full bg-muted py-3.5 text-center text-sm font-bold text-muted-foreground">
-        {t("closed")}
+        {over ? tc(`batchStatus.${over}`) : t(full ? "full" : "closed")}
       </p>
     );
   }

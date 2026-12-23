@@ -1,10 +1,11 @@
-// T5.5 stand-in for presigned R2/S3 uploads: PUT stores the file in memory, GET serves it.
+// T5.5 and P2.3-08 stand-in for presigned R2/S3 uploads: PUT stores the file in memory, GET serves it.
 // Dev + mock mode only; files are lost when the dev server restarts.
 const enabled =
   process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_BYTES = 2 * 1024 * 1024;
+// The presign step enforces the tighter limits (trainer photos: images up to 2 MB).
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+const MAX_BYTES = 5 * 1024 * 1024;
 type Upload = { type: string; bytes: ArrayBuffer };
 const globalStore = globalThis as typeof globalThis & { __aaMockUploads?: Map<string, Upload> };
 const uploads = () => (globalStore.__aaMockUploads ??= new Map());

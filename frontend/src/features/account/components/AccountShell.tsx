@@ -1,12 +1,19 @@
 "use client";
 
-import { ClipboardListIcon, Link2Icon, UserRoundIcon } from "lucide-react";
+import {
+  ClipboardListIcon,
+  Link2Icon,
+  ReceiptTextIcon,
+  StarIcon,
+  UserRoundIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useSession } from "@/lib/auth/session";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import { AccountError, StaffAccountCard } from "./AccountParts";
@@ -14,6 +21,12 @@ import { AccountError, StaffAccountCard } from "./AccountParts";
 const TABS = [
   { href: "/account", key: "profile", Icon: UserRoundIcon },
   { href: "/account/enrollments", key: "enrollments", Icon: ClipboardListIcon },
+  ...(features.membership
+    ? ([{ href: "/account/membership", key: "membership", Icon: StarIcon }] as const)
+    : []),
+  ...(features.payments
+    ? ([{ href: "/account/payments", key: "payments", Icon: ReceiptTextIcon }] as const)
+    : []),
   { href: "/account/link-enrollment", key: "link", Icon: Link2Icon },
 ] as const;
 

@@ -5,14 +5,8 @@ import { cn } from "@/lib/utils";
 
 import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
-import {
-  CATEGORY_STYLE,
-  CourseCta,
-  Fee,
-  StatusChip,
-  TrainerLine,
-  useCourseText,
-} from "./CourseParts";
+import { CATEGORY_STYLE, CourseCta, StatusChip, TrainerLine, useCourseText } from "./CourseParts";
+import { CoursePrice } from "./CoursePrice";
 
 export function CourseCard({ course }: { course: Course }) {
   const t = useTranslations("Catalog");
@@ -75,7 +69,7 @@ export function CourseCard({ course }: { course: Course }) {
         <div className="mt-auto flex items-end justify-between gap-3 pt-[18px]">
           <div className="flex flex-col items-start gap-1">
             <StatusChip course={course} />
-            <Fee course={course} />
+            <CoursePrice course={course} className="text-xl font-bold" />
           </div>
           <CourseCta course={course} />
         </div>
@@ -142,7 +136,7 @@ export function CourseRow({ course }: { course: Course }) {
       <div className="col-span-2 flex grow basis-40 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 sm:flex-col sm:flex-nowrap sm:items-end sm:border-0 sm:pt-0">
         <StatusChip course={course} />
         <div className="ml-auto sm:ml-0">
-          <Fee course={course} />
+          <CoursePrice course={course} className="text-xl font-bold" />
         </div>
         <CourseCta course={course} />
       </div>

@@ -116,7 +116,9 @@ function DeleteConfirmBody({
       <DialogHeader>
         <DialogTitle>{tDelete("title")}</DialogTitle>
         <DialogDescription>
-          {tDelete("description", { name: user.name, email: user.email })}
+          {user.name.trim()
+            ? tDelete("description", { name: user.name, email: user.email })
+            : tDelete("descriptionEmail", { email: user.email })}
         </DialogDescription>
       </DialogHeader>
 

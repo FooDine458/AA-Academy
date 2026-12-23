@@ -66,10 +66,11 @@ import {
   startYearOf,
   type CourseFormInput,
 } from "./schema";
+import { useLeaveGuard } from "@/features/admin/components/useLeaveGuard";
 
 type Role = SessionUser["role"];
 type Notice = "created" | "updated" | "published" | "archived";
-type Failure = "forbidden" | "codeLocked" | "notFound" | "generic";
+type Failure = "forbidden" | "codeLocked" | "inUse" | "notFound" | "generic";
 type LoadState =
   | { status: "loading" }
   | { status: "error" }
@@ -133,13 +134,9 @@ function failureOf(e: unknown): Failure | null {
   if (status === 401) return null; // apiFetch is already redirecting to login
   if (status === 403) return "forbidden";
   if (status === 404) return "notFound";
-  if (
-    e instanceof ApiError &&
-    status === 409 &&
-    (e.body as { code?: string } | null)?.code === "code_locked"
-  ) {
-    return "codeLocked";
-  }
+  const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : undefined;
+  if (code === "code_locked") return "codeLocked";
+  if (code === "course_in_use") return "inUse";
   return "generic";
 }
 
@@ -197,26 +194,7 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
 
   const course = state?.status === "ready" ? state.course : undefined;
 
-  // Unsaved edits are lost on leaving, so ask first: on any link here, and on reload or tab close.
-  useEffect(() => {
-    if (!formDirty) return;
-    const onClick = (e: MouseEvent) => {
-      const link = (e.target as Element).closest?.("a[href]");
-      if (!link || link.getAttribute("target") === "_blank") return;
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (window.confirm(tEditor("leaveUnsaved"))) return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    // Capture on window runs before Next's own link handler.
-    window.addEventListener("click", onClick, true);
-    window.addEventListener("beforeunload", onUnload);
-    return () => {
-      window.removeEventListener("click", onClick, true);
-      window.removeEventListener("beforeunload", onUnload);
-    };
-  }, [formDirty, tEditor]);
+  useLeaveGuard(formDirty, tEditor("leaveUnsaved"));
 
   function handleChanged(updated: AdminCourse, kind: Notice) {
     setState({ status: "ready", course: updated });

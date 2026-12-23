@@ -2,6 +2,120 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-23 09:55 | P2.1-05 to P2.1-08 and P2.3-08, frontend | done on mocks
+
+- Branch: feat/P2.1-P2.3-remaining-frontend, squashed into main with the earlier unpushed Phase 2 work (admin screens, membership, checkout, member prices, My payments).
+- Done, with the trainer portal flag on:
+  - `/admin/batches`: batch list and detail, dates and capacity, trainers, sessions (one by one or generated), status changes with a reason, roster with CSV export, move and cancel.
+  - Course pages and the enrollment form show live seats, deadline and batch state. My enrollments shows sessions, and the online link only when confirmed.
+  - An Admin invites a trainer from `/admin/trainers`; the trainer sets a password at `/accept-invitation`. Demo link: `/en/accept-invitation?token=demo-TRN-2026-00002`.
+- Done, with the payments flag on: bank transfer in the checkout, with a reference and optional proof. Only Finance can accept it. Finance decisions now also update the enrollment or membership.
+- Done after the advisor review (all in the mocks, each with a test): a refund releases the seat or ends the membership; the member price follows the session, not the typed email; late KHQR money puts the whole order in review; cancelling asks Bakong first; a renewal in review keeps the grace period; a cancelled membership or batch cannot be approved; an unpaid seat is released only after a last Bakong check.
+- To try late money: pay as `late@example.com`, then switch to bank transfer within 10 seconds.
+- Not done: AI2703-201 has no public page, so it is listed without a link. Catalog filters and sort still use the static data. Group registrations hold no seats in the mock. Audit entries for automatic changes are missing.
+- Next step: P2.4-06 group registration form, then P2.4-08 and P2.4-10. When group checkout is built, cancelling a batch must also close the group's pay link.
+- Files touched: frontend/src/features/{admin/{batches,trainers,registrations,courses},auth,catalog,checkout,enrollment,account}/**, frontend/src/app/**, frontend/src/mocks/**, frontend/src/lib/api/{client,phase2}.ts, frontend/src/messages/{en,km}.json, frontend/e2e/**, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (427), E2E with flags on ✓ (17), production build with flags on ✓ and off ✓. Browser: batch detail, course pages and the accept page at 375, 768 and 1280 px, Khmer at 375 px. No screen reader test.
+- Blockers / questions: D22 (bank transfer details) is still open; the proposed defaults are built. The new Khmer text needs a native reader. Chrome has no Khmer date data, so dates formatted in the browser (My enrollments, checkout) show in English on Khmer pages.
+- Requests for backend (please settle these in the contract):
+  - Late money: ask Bakong before any KHQR attempt is expired (method change, code expiry, cancellation). If any attempt is in review, the whole order is in review. A rejection changes only that payment while another attempt is paid or in review.
+  - Seats: a pending enrollment holds its seat until the final Bakong check closes the order, not only until `holdUntil`. Otherwise the last seat can be sold twice.
+  - Memberships: keep `grace` while a renewal is in review. Say that cancelling moves a submitted transfer to `under_review`, and which code refuses its approval (the mock uses `invalid_status`).
+  - Say what approving does when staff cancelled only that enrollment. The mock marks it paid with a refund due.
+  - `POST /api/payments` allows a retry after `failed`, but a rejection cancels the enrollment. Remove "failed" there.
+  - Keep `payToken` out of Caddy and application logs; it is in the URL of `/checkout/:payToken` and `GET /api/pay/:payToken`.
+  - Warn Finance when one transfer reference is used twice, and include it in the payment search.
+  - A full batch: `course_full` or a waitlist? The request has no waitlist field.
+  - Missing in the contract: an "expired" invitation status; the field name for a bad proof (`proofKey` used); a closed-order code for proof uploads; `capacity_below_seats` and `sessions_outside_dates` on `PATCH /api/admin/courses/:id`; `paymentStatus` and `holdUntil` on `AdminRegistration`.
+
+## 2026-12-23 09:21 | P2.3-10 Payment history UI | done on mocks
+
+- Branch: feat/P2.3-10-my-payments (from feat/P2.2-09-member-prices; local, not pushed)
+- Done, with the payments flag on: a "My payments" tab at `/account/payments` lists the student's course and membership payments, newest first, with status, refunded amount, payment number and reference. Invoice, receipt and credit note have download buttons, and an order that can still be paid has "Pay now". My membership links to it. The admin and Finance views already existed.
+- Done: students and Finance use the same download code (`lib/api/documents.ts`). The mock `GET /api/me/payments` now returns every payment type and settles paid or expired codes first.
+- Not done: the mock makes no PDFs, so every download says the PDF is still being prepared. A real download can be tested only when P2.3-09 exists. Sample membership payments from earlier months have no documents.
+- Next step: advisor review of the payment, pricing and membership mocks before merging (AGENT.md), then P2.1-05 batch admin UI.
+- Files touched: frontend/src/app/[locale]/(account)/account/payments/page.tsx, frontend/src/features/{account,admin/payments,membership}/**, frontend/src/lib/api/documents.ts, frontend/src/mocks/phase2/{my-payments,my-payments.test,memberships,memberships.test,checkout,checkout.test,index}.ts, frontend/src/messages/{en,km}.json, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (366), E2E with flags on ✓ (16), production build with flags on ✓ and off ✓. Browser: list at 375, 768 and 1280 px, Khmer at 375 px, empty, load error with retry, signed out, unpaid then paid, download message by keyboard. No screen reader test. No sample student has more than one page of payments, so the page links were not seen in a browser.
+- Blockers / questions: the new Khmer text needs a native reader.
+- Requests for backend: none new.
+
+## 2026-12-23 10:00 | P2.2-09 Member price display | done on mocks
+
+- Branch: feat/P2.2-09-member-prices (from feat/P2.3-05-khqr-checkout; local, not pushed)
+- Done, with the membership flag on: the catalog, course and webinar pages and the enrollment summary show the API's `yourPriceCents`. When it is lower than the normal price, the normal price is crossed out and the discount is named ("Member price" or the promotion). Others see a "Member price $X" hint when the member price is lower than theirs. With the flag off, the pages show the fee as in Phase 1 and ask for no prices.
+- Done: the percentage on `/membership` comes from `GET /api/membership/plan`, so it follows Settings. The mock course prices and the mock checkout use the same function.
+- Not done: Buy 1 Get 1 has no badge on course pages (P2.4-08). Sorting and the fee filter use the normal fee. If prices fail to load, the normal fee stays on screen.
+- Next step: advisor review of the pricing, payment and membership mocks before merging (AGENT.md), then P2.3-08 or P2.4-08.
+- Files touched: frontend/src/features/{catalog,enrollment,membership}/**, frontend/src/app/[locale]/(public)/membership/page.tsx, frontend/src/lib/api/{client,phase2}.ts, frontend/src/mocks/{handlers,phase2/{course-prices,course-prices.test,checkout,index}}.ts, frontend/src/messages/{en,km}.json, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (364), E2E with flags on ✓ (16), production build with flags on ✓ and off ✓. Browser: guest at 1280 px, member at 375 px, list view also at 768 px, Khmer course page at 375 px. A 25% setting gave the same price on the course page, enrollment form and checkout. No screen reader test.
+- Blockers / questions: the new Khmer text needs a native reader.
+- Requests for backend: `GET /api/courses` and `GET /api/courses/:code` are public but must read the student session when there is one, to return `yourPriceCents`. It must equal the total that `POST /api/enrollments` stores.
+
+## 2026-12-23 09:30 | P2.3-05 KHQR checkout | done on mocks
+
+- Branch: feat/P2.3-05-khqr-checkout (from feat/P2.2-07-my-membership; local, not pushed)
+- Done: one checkout at `/checkout/<payToken>` for students and guests: order summary with discounts and total, KHQR code with a countdown, a page that updates itself when the payment is verified, and screens for paid, being checked, code expired, link closed, link not found and Bakong unavailable. "Pay now" is on the enrollment confirmation, My enrollments, My membership and `/membership`. With the payments flag on, a paid course says "Pay to confirm your seat". With it off, enrollment is as in Phase 1 and the checkout is a 404.
+- Done: `e2e/admin-lists.spec.ts` no longer counts the "nothing found" row as a registration. It failed when only one registration was pending. `e2e/admin-flow.spec.ts` no longer needs a sample registration to be on page 1.
+- Done after review: sample membership payments now use the membership id as `reference`, as the contract says, and each belongs to a sample member. One had been given to SOK Malis, who was not a member.
+- Not done: KHQR is the only method, so there is no method choice until bank transfer (P2.3-08). No invoice or receipt links (P2.3-09, P2.3-10).
+- To try it: the mock pays 10 seconds after the QR code appears. Enroll as a guest with `mismatch@example.com` (being checked), `unpaid@example.com` (code expires after 1 minute), `bakongdown@example.com` (Bakong unavailable) or `pending@example.com` (already has an unpaid enrollment). The demo QR code cannot be scanned.
+- Mock limits: Finance approving a payment does not confirm the enrollment or activate the membership. Admins can still confirm an unpaid enrollment by hand; the contract says `409 payment_required`.
+- Next step: advisor review of the payment and membership mocks before merging (AGENT.md), then P2.3-08 or P2.4-01.
+- Files touched: frontend/src/features/{checkout,account,enrollment,membership}/**, frontend/src/app/[locale]/(public)/checkout/**, frontend/src/app/robots.ts, frontend/src/mocks/{handlers,registrations-store,phase2/**}, frontend/src/lib/api/{client,phase2}.ts, frontend/src/messages/{en,km}.json, frontend/e2e/**, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (360), E2E with flags on ✓ (16), production build with flags on ✓ and off ✓ (off ran before the last route setting). Every checkout screen opened in a browser, each at one or two of 375, 768 and 1280 px; Khmer at 375 and 768 px. No screen reader test.
+- Blockers / questions: the new Khmer text needs a native reader. `/admin/students` lists only people with an enrollment, so members who never enrolled (all 9 sample members, such as STU-2026-00034) are missing. Should it list everyone with a student ID?
+- Requests for backend: match payments to the order, not to `reference`. A membership's join and all its renewals share one reference, so matching by reference makes a new renewal look already paid. Say whether joining membership issues a student ID, and whether `GET /api/admin/students` includes members with no enrollment; if so, `lastEnrolledAt` must allow null.
+
+## 2026-12-23 09:00 | P2.2-07 My membership | done on mocks
+
+- Branch: feat/P2.2-07-my-membership (from feat/P2.2-06-membership-page; local, not pushed)
+- Done: a "My membership" tab in the student account at `/account/membership`: status, paid-until date, current and renewal price, Renew, Cancel with a confirmation, and membership payments. Members reach it from "Manage membership" on `/membership`. If the membership changed in another tab, the page says so and reloads the details. With the flag off, the tab is hidden and the page is a 404.
+- Done: cancelling in the late-renewal days ends member prices at once, because the paid month is over; the confirmation says so.
+- Not done: no Pay button, because `/checkout/<payToken>` does not exist (P2.3-05); a started renewal stays on "We are waiting for your payment". No invoice or receipt links (P2.3-09, P2.3-10). The mock `GET /api/me/payments` returns membership payments only.
+- Next step: P2.3-05 KHQR checkout at `/checkout/[payToken]`, so joining and renewing can be paid. P2.2-09 member prices waits for the pricing engine (P2.4-01).
+- Files touched: frontend/src/features/account/components/{MyMembership,AccountShell}.tsx, frontend/src/app/[locale]/(account)/account/membership/page.tsx, frontend/src/features/membership/{api.ts,components/PlanCard.tsx}, frontend/src/mocks/phase2/{memberships,memberships.test}.ts, frontend/src/messages/{en,km}.json, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (348). E2E ✓ (15, none covers this page) and flags-off production build ✓, both run before the last focus and button color fixes. States checked at 375 px, active also at 768 and 1280 px; renew and cancel by keyboard ✓. The confirmation text for the late-renewal days was not opened in a browser. No screen reader test.
+- Blockers / questions: the new Khmer text needs a native reader. Advisor review of the membership mocks is due before merging (AGENT.md).
+- Requests for backend: say what happens to a bank transfer that staff are still checking when the student cancels.
+
+## 2026-12-23 08:30 | P2.2-06 Membership page | done on mocks
+
+- Branch: feat/P2.2-06-membership-page (from feat/P2-admin-screens; local, not pushed)
+- Done: with the membership flag on, `/membership` shows the current plan price and Join. Visitors get "Log in to join", students "Join now", and members their status (waiting for payment, active, renewal due, cancelled, ended). Staff see that they cannot join. No price set shows "Coming soon". Renewal, late renewal and refund texts follow the proposed D15 and D55 defaults. With the flag off, the page is the Phase 1 page. The student endpoints are mocked on the same data as the admin Memberships screen, so a join appears there.
+- Not done: no Pay button, because `/checkout/<payToken>` does not exist (P2.3-05); a joined student stays on "Waiting for your payment". Renew and Cancel are P2.2-07. Benefits still say "Member price shown on every course page", which needs P2.2-09. Keep the flag off in production until these exist.
+- Next step: P2.2-07 My membership at `/account/membership`, with a Manage link from this page.
+- To see each state, sign in with password `password123` as nhem.dalin (active), ouk.rotha (renewal due), mao.vuthy (cancelled), pich.rathana (ended) or chan.sreymom (waiting) `@example.com`.
+- Files touched: frontend/src/features/membership/**, frontend/src/app/[locale]/(public)/membership/page.tsx, frontend/src/mocks/phase2/{memberships,memberships.test,system}.ts, frontend/src/messages/{en,km}.json, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (345), E2E ✓ (15, none covers this page), flags-off production build ✓. All states checked at 375 px, visitor, active and Join by keyboard at 1280 px. No screen reader test.
+- Blockers / questions: the new Khmer text needs a native reader. Advisor review of the membership mocks is still due before merging (AGENT.md).
+- Requests for backend: none new; the page uses the draft membership endpoints as written.
+
+## 2026-12-22 16:00 | Phase 2 admin screens rebuilt to match the admin design | done on mocks
+
+- Branch: feat/P2-admin-screens (local commit, not pushed, not merged to main; also holds the earlier uncommitted Users, Change password and login changes)
+- Done, asked for by the user: Payments, Memberships, Promotions (discount codes), Certificates and Settings (General, Roles & access, Pricing & discounts, Notifications, Audit log) now follow the design artifact. Events has the month calendar and Inquiries the inbox layout, both on existing data. The sidebar has count badges, and Reconciliation, Finance report, Automatic promotions and Group registrations sit under their section. Also built, with no design of their own: those four pages and the trainer portal (batches, attendance, results).
+- Kept over the design (earlier decisions): full pill buttons, solid red Cancel, one Administrator, official logo, Change password in the sidebar. Payment decisions and certificate revocation are final, so there is no Undo or Restore.
+- Not done: student checkout, My payments, My membership, My certificates, the public certificate check page (so no "Public check page" button), batch admin UI (P2.1-05), group organizer form. Extending a membership and cancelling one in its grace period have an API draft but no button, because the design has none. Students, Reports, Registrations, Trainers, Users and Dashboard keep their Phase 1 layout where the design needs data that does not exist (attendance, guest or member type, waitlist).
+- Mock limits: approving a membership payment does not activate the membership; the discount stacking switch, grace days and transfer hold hours are saved but not used by the pricing, membership and group mocks. "Public page" links lead to a 404 for events, webinars and trainers created in the mock, because public pages read fixed data. Email notifications are switches only.
+- Next step: the user reviews the screens, then P2.3-05 KHQR checkout or P2.1-05 batch admin UI.
+- Files touched: frontend/src/features/admin/**, frontend/src/app/admin/**, frontend/src/mocks/{session,handlers,phase2/**}, frontend/src/app/dev/mock-phase2, frontend/src/lib/{api/client,api/phase2,auth/session}, frontend/src/components/ui/switch.tsx, frontend/src/messages/en.json, docs/{api-contract,sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (341), E2E with flags on ✓ (15). With flags off, E2E ✓ (15) and production build ✓, both run before the last review fixes. Pages checked at 375, 768 and 1280 px. No screen reader test.
+- Blockers / questions: discount codes are not among the four promotion types in P2.4; confirm they are in Phase 2 scope. `AdminPlaceholder.tsx` and `/admin/[section]` are unused now; may they be deleted?
+- Requests for backend: review "Phase 2 admin design additions" in `docs/api-contract.md` (discount codes, membership reminder and resume, new payment, membership and settings fields). Return waiting counts for the sidebar in one call. Say what approving a short payment does to the invoice and the refundable amount. For Inquiries: replies, assignment and statuses In progress and Replied. For Events: draft, cancel, speaker, capacity and registrations.
+
+## 2026-12-22 11:45 | Staff accounts: email + role, change password, 7-day sign-in, one Administrator | done on mocks
+
+- Branch: main
+- Done, asked for by the user: Users screen asks only for email and role; the API emails a set-password link. Staff accounts sign in with that email and password, never Google. When login is reached from `/admin` (`?next=/admin`), Google and Create an account are hidden and a staff note is shown. The Google failure message tells staff to use their assigned email/password.
+- Done, asked for by the user: "Change password" in the admin sidebar opens a dialog (current password, new password, confirm) calling draft `POST /api/auth/change-password`; mock validates the current password and stores the new one. `superadmin@example.com` no longer signs in: D57 leaves one Administrator, `admin@example.com`, and the mock login no longer falls through to the student fixture for that email.
+- Done, asked for by the user: login page shows a 7-day session note; mock refresh cookie lasts 7 days (`604800` s). Real cookie/session cap still needs backend enforcement.
+- Next step: P2.1-05 batch admin UI, or P2.3-05 KHQR checkout, on mocks (the user chooses).
+- Files touched: frontend/src/{app/dev/mock-staff/route,features/admin/{components/{AdminPage,AdminShell,ChangePasswordDialog},users/**},features/auth/{components/AuthForms,schema,schema.test},lib/api/client,mocks/{admin-users.test,handlers},messages/{en,km}}.ts(x), docs/{api-contract,progress}.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (211). Browser check of add staff, wrong/valid password change and staff login at 1280/375 px ✓; existing E2E ✓ (15, before the last copy/mock tweaks).
+- Blockers / questions: role dropdown still offers only Coordinator (plus Accountant with payments on); Trainer is invited separately (P2.1-08). Should Accountants also be invited by email? (D57 open item)
+- Requests for backend: review the draft changes in `docs/api-contract.md`: `POST /api/admin/users` takes `{ email, role }` and emails a set-password link; new `POST /api/auth/change-password`; login/refresh cookie lifetime capped at 7 days; Google sign-in never opens a staff session. Drop `super_admin` and keep one `admin` account.
+
 ## 2026-12-22 11:00 | Admin Trainers: assigning a trainer saves at once; trainers for TAX and BUS | done on mocks
 
 - Branch: main

@@ -18,7 +18,9 @@ import { TrainerPhoto } from "../../trainers/components/TrainerPhoto";
 import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
 import { batchesOf, calendarLinks, getDetail, otherWebinars } from "../detail";
-import { CATEGORY_STYLE, StatusChip, useCourseText } from "./CourseParts";
+import { CoursePrice, CoursePrices } from "./CoursePrice";
+import { CATEGORY_STYLE, useCourseText } from "./CourseParts";
+import { BatchOptions, BatchTable, Deadline, type BatchText } from "./LiveBatches";
 import { RegisterActions } from "./RegisterActions";
 
 const FOCUS =
@@ -26,10 +28,18 @@ const FOCUS =
 const CARD = "rounded-[20px] border border-border bg-card p-6 md:p-7";
 const stripLive = (title: string) => title.replace(/^Live webinar: /, "");
 
-function useDeadline() {
+function useBatchText() {
   const format = useFormatter();
-  return (c: Course) =>
-    format.dateTime(new Date(c.deadline), { day: "numeric", month: "short", year: "numeric" });
+  const text = useCourseText();
+  return (c: Course): BatchText => ({
+    date: text.date(c),
+    time: text.time(c),
+    deadline: format.dateTime(new Date(c.deadline), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
+  });
 }
 
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
@@ -120,50 +130,21 @@ function Audience({ course }: { course: Course }) {
   );
 }
 
-function BatchOption({ batch, current }: { batch: Course; current: boolean }) {
-  const t = useTranslations("CourseDetail");
-  const text = useCourseText();
-  const body = (
-    <>
-      <span className={cn("font-mono text-[13px] font-bold", CATEGORY_STYLE[batch.category].text)}>
-        {batch.code}
-        {current && <span className="sr-only"> ({t("thisBatch")})</span>}
-      </span>
-      <span className="text-sm font-semibold">{text.date(batch)}</span>
-      <span className="text-xs text-muted-foreground">{text.time(batch)}</span>
-      <span className="mt-1">
-        <StatusChip course={batch} />
-      </span>
-    </>
-  );
-  const box = "flex flex-col gap-0.5 rounded-[14px] p-3.5";
-  return current ? (
-    <div aria-current="true" className={cn(box, "border-2 border-foreground bg-cream")}>
-      {body}
-    </div>
-  ) : (
-    <Link
-      href={`/courses/${batch.code}`}
-      className={cn(box, "border border-border hover:bg-secondary", FOCUS)}
-    >
-      {body}
-    </Link>
-  );
-}
-
 export function CourseDetailView({ course }: { course: Course }) {
   const locale = useLocale();
   const t = useTranslations("CourseDetail");
   const tc = useTranslations("Catalog");
   const text = useCourseText();
-  const deadline = useDeadline();
   const style = CATEGORY_STYLE[course.category];
   const batches = batchesOf(course);
+  const batchText = useBatchText();
+  const texts = Object.fromEntries(batches.map((b) => [b.code, batchText(b)]));
+  const deadline = batchText(course).deadline;
   const { objectives } = getDetail(course.code);
   const chip = "rounded-full border border-border bg-card px-3 py-1.5";
 
   return (
-    <>
+    <CoursePrices path={`/courses/${course.code}`}>
       <section className="-mt-19 bg-cream pt-19">
         <div className="container-site pt-8 pb-14">
           <Breadcrumbs
@@ -205,7 +186,7 @@ export function CourseDetailView({ course }: { course: Course }) {
                   [t("fact.duration"), course.durationLabel],
                   [t("fact.venue"), course.venue],
                   [t("fact.language"), tc(`language.${course.language}`)],
-                  [t("fact.deadline"), deadline(course)],
+                  [t("fact.deadline"), <Deadline key="deadline" course={course} text={deadline} />],
                 ]}
               />
             </div>
@@ -217,19 +198,15 @@ export function CourseDetailView({ course }: { course: Course }) {
               <h2 id="register-heading" className="text-xl font-bold">
                 {batches.length > 1 ? t("chooseBatch") : t("thisCourse")}
               </h2>
-              <ul className="mt-4 flex flex-col gap-2.5">
-                {batches.map((b) => (
-                  <li key={b.code}>
-                    <BatchOption batch={b} current={b.code === course.code} />
-                  </li>
-                ))}
-              </ul>
+              <BatchOptions batches={batches} current={course.code} texts={texts} />
               <div className="mt-5 flex items-baseline justify-between border-t border-border pt-4">
                 <span className="text-sm text-muted-foreground">{t("fee")}</span>
-                <strong className="text-[28px] font-bold">${course.fee}</strong>
+                <span className="text-right">
+                  <CoursePrice course={course} className="text-[28px] font-bold" />
+                </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("registerBy", { date: deadline(course) })}
+                <Deadline course={course} text={deadline} sentence />
               </p>
               <RegisterActions
                 code={course.code}
@@ -295,62 +272,7 @@ export function CourseDetailView({ course }: { course: Course }) {
         )}
       </div>
 
-      {batches.length > 1 && (
-        <section className="container-site pt-16" aria-labelledby="batches-heading">
-          <Eyebrow>{t("batches")}</Eyebrow>
-          <h2 id="batches-heading" className="mt-2.5 text-3xl font-bold md:text-[34px]">
-            {t("batchesTitle")}
-          </h2>
-          <div className="mt-5 overflow-x-auto rounded-[18px] border border-border bg-card">
-            <table className="w-full min-w-[760px] border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-[11px] tracking-[0.1em] text-muted-foreground uppercase">
-                  {(["code", "dates", "time", "format", "deadline", "status"] as const).map((k) => (
-                    <th key={k} scope="col" className="px-3 py-3.5 font-bold">
-                      {t(`table.${k}`)}
-                    </th>
-                  ))}
-                  <th scope="col" className="px-3 py-3.5">
-                    <span className="sr-only">{t("table.action")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {batches.map((b) => (
-                  <tr key={b.code} className="border-t border-border">
-                    <td className={cn("px-3 py-3.5 font-mono text-[13px] font-bold", style.text)}>
-                      {b.code}
-                    </td>
-                    <td className="px-3 py-3.5">{text.date(b)}</td>
-                    <td className="px-3 py-3.5">{text.time(b)}</td>
-                    <td className="px-3 py-3.5">{b.durationLabel}</td>
-                    <td className="px-3 py-3.5">{deadline(b)}</td>
-                    <td className="px-3 py-3.5">
-                      <StatusChip course={b} />
-                    </td>
-                    <td className="px-3 py-3.5 text-right">
-                      {b.code === course.code ? (
-                        <span className="text-[13px] text-muted-foreground">{t("thisBatch")}</span>
-                      ) : (
-                        <Link
-                          href={`/courses/${b.code}`}
-                          className={cn(
-                            "text-[13px] font-bold text-brand-deep hover:underline",
-                            FOCUS,
-                          )}
-                        >
-                          {t("viewBatch")}
-                          <span className="sr-only">: {b.code}</span>
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      <BatchTable course={course} batches={batches} texts={texts} />
 
       <div className="container-site flex flex-wrap gap-10 pt-16 pb-20">
         <section className="grow basis-[300px]">
@@ -358,7 +280,7 @@ export function CourseDetailView({ course }: { course: Course }) {
         </section>
         <CourseFaq course={course} />
       </div>
-    </>
+    </CoursePrices>
   );
 }
 
@@ -367,14 +289,14 @@ export function WebinarDetailView({ course }: { course: Course }) {
   const t = useTranslations("CourseDetail");
   const tc = useTranslations("Catalog");
   const text = useCourseText();
-  const deadline = useDeadline();
   const format = useFormatter();
   const { agenda } = getDetail(course.code);
   const more = otherWebinars(course);
   const platform = course.venue;
+  const deadline = useBatchText()(course).deadline;
 
   return (
-    <>
+    <CoursePrices path={`/courses/${course.code}`}>
       <div className="container-site pt-8">
         <Breadcrumbs
           items={[
@@ -443,10 +365,12 @@ export function WebinarDetailView({ course }: { course: Course }) {
                 <h2 id="register-heading" className="text-xl font-bold">
                   {t("registerHeading")}
                 </h2>
-                <strong className="text-[26px] font-bold">${course.fee}</strong>
+                <span className="shrink-0 text-right">
+                  <CoursePrice course={course} className="text-[26px] font-bold" />
+                </span>
               </div>
               <p className="mt-2 text-[13px] text-muted-foreground">
-                {t("registerBy", { date: deadline(course) })}
+                <Deadline course={course} text={deadline} sentence />
               </p>
               <RegisterActions
                 code={course.code}
@@ -562,7 +486,7 @@ export function WebinarDetailView({ course }: { course: Course }) {
           </ul>
         </section>
       )}
-    </>
+    </CoursePrices>
   );
 }
 

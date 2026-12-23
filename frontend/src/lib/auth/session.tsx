@@ -31,6 +31,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function logout() {
+    // A page with unsaved work may ask first and stop the logout (trainer portal).
+    if (!window.dispatchEvent(new Event("admin:logout", { cancelable: true }))) return;
     // Leave even if the call fails: the server clears the cookies when it can.
     await logoutRequest().catch(() => undefined);
     // Full load on purpose: every component and server page starts again signed out.

@@ -498,11 +498,12 @@
   },
   "Membership": {
     "metaTitle": "Academy membership",
+    "metaDescription": "One monthly membership gives you a discount on eligible Academy courses, applied automatically every time you register.",
     "crumb": "Membership",
     "hero": {
       "eyebrow": "Academy membership",
       "title": "Learn more.<br></br>Pay less",
-      "lead": "One monthly membership gives you 10% off eligible Academy courses, applied automatically every time you register.",
+      "lead": "One monthly membership gives you {percent}% off eligible Academy courses, applied automatically every time you register.",
       "ask": "Ask about membership",
       "howItWorks": "How it works"
     },
@@ -512,12 +513,45 @@
       "price": "Coming soon",
       "priceNote": "We will announce the monthly price when membership opens.",
       "benefits": {
-        "discount": "10% off every eligible course",
+        "discount": "{percent}% off every eligible course",
         "memberPrice": "Member price shown on every course page",
         "automatic": "Discount applied automatically at registration",
         "manage": "Renew or cancel from your profile"
       },
-      "status": "Membership sign-up opens soon"
+      "status": "Membership sign-up opens soon",
+      "billing": "per month. You pay each month yourself; nothing is charged automatically.",
+      "loading": "Loading the price…",
+      "loadError": "We could not load the membership price. Check your connection and try again.",
+      "retry": "Try again",
+      "loginToJoin": "Log in to join",
+      "noAccount": "New to the Academy?",
+      "createAccount": "Create an account",
+      "join": "Join now",
+      "joining": "Joining…",
+      "joinError": "We could not start your membership. Please try again.",
+      "expired": "Your last membership has ended. Join again to get member prices back.",
+      "staff": "Staff accounts cannot join. Use a student account.",
+      "browse": "Browse courses",
+      "member": {
+        "pending_payment": {
+          "title": "Waiting for your payment",
+          "text": "Your membership starts once your payment is verified."
+        },
+        "active": {
+          "title": "You are a member",
+          "text": "Your membership is paid until {date}."
+        },
+        "grace": {
+          "title": "Your renewal is due",
+          "text": "Renew by {date} to keep your member prices."
+        },
+        "cancelled": {
+          "title": "Your membership is cancelled",
+          "text": "You keep your member prices until {date}."
+        }
+      },
+      "manage": "Manage membership",
+      "pay": "Pay now"
     },
     "steps": {
       "eyebrow": "How it works",
@@ -532,7 +566,7 @@
       },
       "register": {
         "title": "Register and save",
-        "text": "Log in before you register for a course. The 10% comes off the total automatically."
+        "text": "Log in before you register for a course. The {percent}% comes off the total automatically."
       }
     },
     "example": {
@@ -540,11 +574,8 @@
       "course": "Practical AI for Everyday Work",
       "code": "AI2602-101",
       "fullPrice": "Full price",
-      "fullAmount": "$40.00",
-      "discount": "Member discount (10%)",
-      "discountAmount": "− $4.00",
-      "total": "You pay",
-      "totalAmount": "$36.00"
+      "discount": "Member discount ({percent}%)",
+      "total": "You pay"
     },
     "stacking": {
       "eyebrow": "Good to know",
@@ -553,7 +584,7 @@
       "earlyBird": "Early bird",
       "group": "Group discount",
       "promotions": "Promotions",
-      "member": "Member 10%"
+      "member": "Member {percent}%"
     },
     "manage": {
       "eyebrow": "Manage your plan",
@@ -574,11 +605,24 @@
       "terms": {
         "term": "Terms",
         "text": "The full terms, including refunds, eligible courses and billing rules, will be published before membership opens."
+      },
+      "renewalOpen": {
+        "term": "Renewal",
+        "text": "Each month we email you a payment link before your membership ends. We never charge you automatically."
+      },
+      "expiredOpen": {
+        "term": "Late renewal",
+        "text": "You keep member prices for 3 days after your membership ends. After that they stop until you join again."
+      },
+      "termsOpen": {
+        "term": "Refunds",
+        "text": "The month you have already paid for is not refunded when you cancel."
       }
     },
     "next": {
       "text": "Membership opens soon. Until then, browse our courses or ask us how membership could work for you or your team.",
-      "ask": "Ask about membership"
+      "ask": "Ask about membership",
+      "textOpen": "Browse our courses, or ask us how membership could work for you or your team."
     }
   },
   "MemberHome": {
@@ -733,7 +777,9 @@
       "seatsLeft": "{count} seats left",
       "seatsOpen": "Seats open",
       "waitlist": "Waitlist",
-      "closed": "Registration closed"
+      "closed": "Registration closed",
+      "full": "Full",
+      "fewLeft": "Few left: {count}"
     },
     "register": "Register",
     "joinWaitlist": "Join waitlist",
@@ -748,7 +794,17 @@
     "errorText": "Something went wrong. Please try again.",
     "retry": "Try again",
     "loading": "Loading courses",
-    "viewDetails": "View details"
+    "viewDetails": "View details",
+    "price": {
+      "normal": "Normal price",
+      "member": "Member price",
+      "memberHint": "Member price {price}"
+    },
+    "batchStatus": {
+      "running": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    }
   },
   "CourseDetail": {
     "webinars": "Live webinars",
@@ -833,7 +889,8 @@
       "ics": "Download .ics",
       "newTab": "(opens in a new tab)"
     },
-    "registerSignedIn": "Register"
+    "registerSignedIn": "Register",
+    "full": "This batch is full"
   },
   "Auth": {
     "tabsLabel": "Account",
@@ -858,6 +915,8 @@
       "passwordTooShort": "Use at least 8 characters.",
       "passwordTooLong": "Use 128 characters or fewer.",
       "passwordMismatch": "The two passwords do not match.",
+      "currentPasswordInvalid": "The current password is not right.",
+      "invalid": "Check this field and try again.",
       "nameRequired": "Enter your full name.",
       "tooLong": "Use 100 characters or fewer.",
       "invalidCredentials": "The email or password is not right. Check both and try again.",
@@ -870,8 +929,10 @@
       "metaTitle": "Log in",
       "title": "Welcome back",
       "lead": "Log in to register faster with your saved details.",
+      "staffLead": "Sign in to the admin portal with the account the Administrator created for you.",
       "forgot": "Forgot password?",
       "remember": "Keep me logged in on this device",
+      "sessionNote": "For your security, sessions last up to 7 days. After that you will need to sign in again.",
       "submit": "Log in",
       "submitting": "Logging in…",
       "switchText": "New to the Academy?",
@@ -942,7 +1003,20 @@
     "google": {
       "button": "Continue with Google",
       "or": "or use your email",
-      "failed": "We could not sign you in with Google. Try again, or log in with your email."
+      "failed": "We could not sign you in with Google. Try again, or log in with your email. Staff accounts must use the email and password the Administrator assigned."
+    },
+    "acceptInvitation": {
+      "metaTitle": "Accept your invitation",
+      "title": "Welcome to A&A Academy",
+      "lead": "You are invited to the trainer portal. Set a password with at least 8 characters.",
+      "submit": "Set password",
+      "submitting": "Saving…",
+      "doneTitle": "Your account is ready",
+      "doneText": "Log in with the email that received the invitation and your new password.",
+      "loginLink": "Log in",
+      "invalidTitle": "This invitation link does not work",
+      "invalidText": "It has expired, was replaced or was already used. Ask the Academy for a new invitation.",
+      "emailTaken": "An account already uses this email. Ask the Academy to invite you with another address."
     }
   },
   "Enroll": {
@@ -975,7 +1049,8 @@
       "submitting": "Saving your seat…",
       "note": "No payment is taken online. Our team will follow up by email.",
       "submitWaitlist": "Join the waitlist",
-      "submittingWaitlist": "Joining the waitlist…"
+      "submittingWaitlist": "Joining the waitlist…",
+      "notePay": "You pay next with Bakong KHQR. We hold your seat for a short time while you pay."
     },
     "summary": {
       "label": "Selected course",
@@ -1016,7 +1091,11 @@
       "browse": "Browse courses",
       "viewCourse": "View course",
       "waitlistTitle": "You are on the waitlist",
-      "nextWaitlist": "We will email you if a seat opens in this batch."
+      "nextWaitlist": "We will email you if a seat opens in this batch.",
+      "payTitle": "Pay to confirm your seat",
+      "payLead": "We are holding your seat until {time}. We also sent the payment link to {email}.",
+      "nextPay": "Pay with Bakong KHQR. Your seat is confirmed as soon as the payment is verified.",
+      "pay": "Pay now"
     },
     "errors": {
       "courseRequired": "Choose a course or batch.",
@@ -1035,7 +1114,8 @@
       "registration_closed": "Registration for this batch has closed. Choose another batch if one is open.",
       "course_not_found": "We could not find that course or batch. Choose another from the list.",
       "genericTitle": "We could not save your enrollment",
-      "genericText": "Check your connection and try again, or contact us if it keeps failing."
+      "genericText": "Check your connection and try again, or contact us if it keeps failing.",
+      "payment_pending": "You already have an unpaid enrollment in this batch. Use the payment link in your email, or open My enrollments if you have an account."
     }
   },
   "Account": {
@@ -1052,7 +1132,9 @@
     "nav": {
       "profile": "Profile",
       "enrollments": "My enrollments",
-      "link": "Link past enrollments"
+      "link": "Link past enrollments",
+      "membership": "My membership",
+      "payments": "My payments"
     },
     "errors": {
       "nameRequired": "Enter your full name.",
@@ -1115,7 +1197,15 @@
       "venue": "Venue",
       "statusLabel": "Status",
       "enrolledOn": "Enrolled {date}",
-      "viewCourse": "View course"
+      "viewCourse": "View course",
+      "pay": "Pay now",
+      "batchStatus": {
+        "cancelled": "Batch cancelled",
+        "completed": "Batch completed"
+      },
+      "sessions": "Sessions",
+      "joinOnline": "Join online",
+      "newTab": "(opens in a new tab)"
     },
     "link": {
       "metaTitle": "Link past enrollments",
@@ -1155,7 +1245,108 @@
     "loadErrorTitle": "We could not load your account",
     "loadErrorText": "Check your connection and try again.",
     "staffTitle": "Student accounts only",
-    "staffText": "You are signed in with a staff account. Enrollment and account pages are for students; use the admin portal to manage registrations."
+    "staffText": "You are signed in with a staff account. Enrollment and account pages are for students; use the admin portal to manage registrations.",
+    "membership": {
+      "metaTitle": "My membership",
+      "title": "My membership",
+      "lead": "See your membership status, renew it or cancel it, and check your payments.",
+      "loadErrorTitle": "We could not load your membership",
+      "loadErrorText": "Check your connection and try again.",
+      "emptyTitle": "You are not a member yet",
+      "emptyText": "Members pay less for eligible courses.",
+      "seeMembership": "See membership",
+      "notice": {
+        "renewed": "Your renewal has started. Your membership is extended once your payment is verified.",
+        "cancelled": "Your membership is cancelled.",
+        "actionError": "Something went wrong and nothing was changed. Please try again.",
+        "changed": "Your membership has changed since you opened this page. The details below are up to date."
+      },
+      "statusTitle": "Status",
+      "status": {
+        "pending_payment": "Waiting for payment",
+        "active": "Active",
+        "grace": "Renewal due",
+        "cancelled": "Cancelled",
+        "expired": "Ended"
+      },
+      "text": {
+        "pending_payment": "Your membership starts once your payment is verified.",
+        "active": "Renew before {date} to keep your member prices.",
+        "grace": "Your paid month is over. Renew by {date} to keep your member prices.",
+        "cancelled": "You keep your member prices until {date}. Changed your mind? Renew to stay a member.",
+        "expired": "Your member prices have stopped. Join again to get them back."
+      },
+      "memberSince": "Member since",
+      "paidUntil": "Paid until",
+      "endedOn": "Ended on",
+      "renewBy": "Renew by",
+      "price": "Your price",
+      "renewalPrice": "Renewal price",
+      "perMonth": "{price} per month",
+      "waiting": "We are waiting for your payment.",
+      "checking": "We are checking your payment.",
+      "renew": "Renew membership",
+      "renewing": "Renewing…",
+      "joinAgain": "Join again",
+      "cancel": "Cancel membership",
+      "dialog": {
+        "title": "Cancel your membership?",
+        "text": "You keep your member prices until {date}. The month you paid for is not refunded.",
+        "textGrace": "Your paid month is already over, so your member prices stop now.",
+        "keep": "Keep membership",
+        "confirm": "Cancel membership",
+        "saving": "Cancelling…",
+        "close": "Close"
+      },
+      "payments": {
+        "title": "Membership payments",
+        "empty": "No payments yet.",
+        "all": "See all payments"
+      },
+      "pay": "Pay now"
+    },
+    "payments": {
+      "title": "My payments",
+      "lead": "Every payment for your courses and membership, with invoices and receipts to download.",
+      "loadErrorTitle": "We could not load your payments",
+      "loadErrorText": "Check your connection and try again.",
+      "emptyTitle": "No payments yet",
+      "emptyText": "When you pay for a course or a membership, it appears here with its invoice and receipt.",
+      "browse": "Browse courses",
+      "type": {
+        "enrollment": "Course",
+        "group": "Group registration",
+        "membership": "Membership"
+      },
+      "payment": "Payment",
+      "reference": "Reference",
+      "refunded": "{amount} refunded",
+      "pay": "Pay now",
+      "download": "Download",
+      "document": {
+        "invoice": "Invoice",
+        "receipt": "Receipt",
+        "credit_note": "Credit note"
+      },
+      "failure": {
+        "documentNotReady": "This PDF is still being prepared. Please try again in a few minutes.",
+        "generic": "We could not download this PDF. Please try again."
+      },
+      "method": {
+        "khqr": "Bakong KHQR",
+        "bank_transfer": "Bank transfer"
+      },
+      "status": {
+        "pending": "Not paid yet",
+        "pending_verification": "Being checked",
+        "under_review": "Being checked",
+        "paid": "Paid",
+        "failed": "Failed",
+        "expired": "Expired",
+        "refunded": "Refunded",
+        "partially_refunded": "Partly refunded"
+      }
+    }
   },
   "Admin": {
     "metaTitle": "Admin portal",
@@ -1167,7 +1358,7 @@
     "openMenu": "Open admin menu",
     "closeMenu": "Close admin menu",
     "menuTitle": "Admin menu",
-    "viewSite": "View website",
+    "viewSite": "View public site",
     "logout": "Log out",
     "loading": "Checking your access…",
     "roles": {
@@ -1197,6 +1388,7 @@
       "dashboard": "Dashboard",
       "registrations": "Registrations",
       "courses": "Courses & batches",
+      "batches": "Batches",
       "students": "Students",
       "trainers": "Trainers",
       "events": "Events",
@@ -1208,13 +1400,13 @@
       "promotions": "Promotions",
       "certificates": "Certificates",
       "users": "Users",
-      "settings": "Settings",
-      "audit-log": "Audit log"
+      "settings": "Settings"
     },
     "sections": {
       "dashboard": "Today’s numbers, latest registrations and courses closing soon.",
       "registrations": "Every course and webinar registration, guest or account",
       "courses": "Manage courses, open batches and assign trainers",
+      "batches": "Dates, sessions, seats, trainers and rosters",
       "students": "Student records, profiles and registration history",
       "trainers": "Trainer profiles, specializations and course assignments",
       "events": "Manage events.",
@@ -1300,32 +1492,24 @@
       "loadErrorTitle": "We could not load staff accounts",
       "loadErrorText": "Check your connection and try again.",
       "retry": "Try again",
-      "created": "Staff account created for {email}.",
+      "created": "Staff account created for {email}. We sent them an email to set their password.",
       "deleted": "Staff account for {email} has been deleted.",
       "form": {
         "title": "Add staff account",
-        "description": "They will be able to log in to the admin portal with this email and password.",
+        "description": "Enter the email and role. We will send them a link to set their password, and they will sign in with this email.",
         "close": "Close",
-        "name": "Full name",
-        "namePlaceholder": "e.g. MEAS Sokha",
         "email": "Email",
         "emailPlaceholder": "name@example.com",
         "role": "Role",
         "roleHint": "Trainer Management handles courses, trainers, registrations and students.",
         "roleHintAccountant": "Accountants handle payments and refunds.",
-        "password": "Initial password",
-        "passwordPlaceholder": "At least 8 characters",
         "cancel": "Cancel",
         "submit": "Create account",
         "submitting": "Creating account…"
       },
       "errors": {
-        "nameRequired": "Enter the staff member's full name.",
-        "nameTooLong": "Use 100 characters or fewer.",
         "emailInvalid": "Enter a valid email address, like name@example.com.",
         "roleInvalid": "Choose a role from the list.",
-        "passwordTooShort": "Use at least 8 characters.",
-        "passwordTooLong": "Use 128 characters or fewer.",
         "emailTaken": "A staff account with this email already exists.",
         "forbidden": "Your role cannot create this account.",
         "genericTitle": "Something went wrong",
@@ -1338,6 +1522,7 @@
         "self": "Your account",
         "title": "Delete staff account?",
         "description": "This removes {name} ({email}) from the admin portal. They will no longer be able to log in, and this cannot be undone.",
+        "descriptionEmail": "This removes {email} from the admin portal. They will no longer be able to log in, and this cannot be undone.",
         "close": "Close",
         "cancel": "Cancel",
         "confirm": "Delete account",
@@ -1356,6 +1541,26 @@
         "accountantsHint": "Handle payments and refunds",
         "coordinators": "Trainer Management",
         "coordinatorsHint": "Manage courses, registrations and students"
+      }
+    },
+    "changePassword": {
+      "action": "Change password",
+      "title": "Change password",
+      "description": "Sign in with the email the Administrator assigned to you. Choose a new password with at least 8 characters.",
+      "close": "Close",
+      "current": "Current password",
+      "new": "New password",
+      "newPlaceholder": "At least 8 characters",
+      "confirm": "Confirm new password",
+      "cancel": "Cancel",
+      "submit": "Save new password",
+      "submitting": "Saving…",
+      "doneTitle": "Password changed",
+      "doneText": "Use your new password the next time you sign in.",
+      "errors": {
+        "forbidden": "Your account cannot change the password right now.",
+        "genericTitle": "Could not change your password",
+        "genericText": "Check your connection and try again."
       }
     },
     "table": {
@@ -1530,7 +1735,8 @@
           "codeLocked": "Category, level and part cannot change after a course is published.",
           "notFound": "This course no longer exists. It may have been deleted.",
           "genericTitle": "Something went wrong",
-          "genericText": "Your changes were not saved. Try again in a moment."
+          "genericText": "Your changes were not saved. Try again in a moment.",
+          "inUse": "People are still registered in this batch. Cancel the batch first, then delete it."
         }
       },
       "actions": {
@@ -1729,6 +1935,42 @@
         "selectLabel": "Trainer for {code}",
         "assigned": "{name} is now the trainer for {code}.",
         "error": "The trainer was not saved. Reload the page and try again."
+      },
+      "access": {
+        "title": "Trainer login",
+        "loading": "Loading login…",
+        "loadError": "We could not load the login state.",
+        "retry": "Try again",
+        "none": "No login",
+        "invited": "Invited: {email}, expires on {date}",
+        "expired": "Expired invitation: {email}, expired on {date}",
+        "active": "Active: {email}",
+        "invite": "Invite",
+        "sendAgain": "Send again",
+        "inviteLabel": "Invite {name}",
+        "sendAgainLabel": "Send the invitation again to {name}",
+        "hasAccount": "{name} has a login. Delete the account on the Users screen first.",
+        "dialog": {
+          "title": "Invite {name}",
+          "description": "We email a link to set a password. Sending again replaces the earlier link.",
+          "email": "Email",
+          "language": "Language of the email",
+          "en": "English",
+          "km": "Khmer",
+          "send": "Send invitation",
+          "sending": "Sending…",
+          "cancel": "Cancel",
+          "close": "Close",
+          "done": "Done",
+          "sent": "We emailed the link to {email}. It lasts 7 days."
+        },
+        "errors": {
+          "emailInvalid": "Enter a valid email address, like name@example.com.",
+          "emailTaken": "Another account already uses this email.",
+          "alreadyActive": "This trainer already has a login.",
+          "tooMany": "Too many invitations. Wait a few minutes, then try again.",
+          "generic": "We could not send the invitation. Try again."
+        }
       }
     },
     "registrations": {
@@ -1811,7 +2053,8 @@
           "invalidStatus": "This registration already has that status. Reload to see the latest.",
           "courseFull": "The course is full, so this registration cannot be confirmed.",
           "forbidden": "You do not have permission to change registrations.",
-          "generic": "The status could not be changed. Try again."
+          "generic": "The status could not be changed. Try again.",
+          "paymentRequired": "This registration has not been paid. It confirms by itself once the payment is verified."
         }
       },
       "stats": {
@@ -1888,9 +2131,9 @@
       }
     },
     "events": {
-      "add": "Add event",
+      "add": "New event",
       "caption": "Events",
-      "searchPlaceholder": "Search title, venue or link…",
+      "searchPlaceholder": "Search event or speaker",
       "empty": "No events yet. Add the first one.",
       "loadErrorTitle": "Events could not load",
       "loadErrorText": "Check your connection and try again.",
@@ -1898,20 +2141,13 @@
       "deleted": "{title} was deleted.",
       "columns": {
         "title": "Title",
-        "slug": "Link name",
         "category": "Category",
         "type": "Type",
         "starts": "Starts",
-        "ends": "Ends",
-        "venue": "Venue",
-        "summary": "Summary",
-        "when": "When",
+        "status": "Status",
         "actions": "Actions"
       },
-      "when": {
-        "upcoming": "Upcoming",
-        "past": "Past"
-      },
+      "when": "When",
       "open": "Open",
       "openLabel": "Open {title}",
       "editor": {
@@ -1985,100 +2221,171 @@
         "close": "Close"
       },
       "stats": {
-        "total": "All events",
-        "totalHint": "Across every category",
-        "upcoming": "Upcoming",
-        "upcomingHint": "End date is in the future",
-        "past": "Past",
-        "pastHint": "End date has passed"
-      }
+        "upcoming": "Upcoming events",
+        "upcomingHint": "{count} still in draft",
+        "notReady": "Not ready to run",
+        "notReadyHint": "Missing a speaker or not published",
+        "past": "Past events",
+        "pastHint": "Latest: {title}",
+        "pastNone": "None yet",
+        "seats": "Webinar seats",
+        "seatsHint": "Across upcoming webinars"
+      },
+      "subtitle": "Webinars, info sessions, workshops and meetups",
+      "loading": "Loading events…",
+      "noMatch": "No events match. Clear the search or pick another type.",
+      "emptyMonth": "No events this month.",
+      "schedule": "Event schedule",
+      "details": "Event details",
+      "viewLabel": "View",
+      "views": {
+        "calendar": "Calendar",
+        "list": "List"
+      },
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "allEvents": "All events",
+      "filterLabel": "Filter",
+      "allTypes": "All",
+      "webinarType": "Live webinar",
+      "weekdays": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      },
+      "legendDraft": "Dashed = draft, hidden from the site",
+      "legendWebinar": "Webinars keep their batch code and also appear in Courses & batches",
+      "status": {
+        "open": "Open",
+        "draft": "Draft",
+        "completed": "Completed"
+      },
+      "where": "Where",
+      "speaker": "Speaker",
+      "toConfirm": "To be confirmed",
+      "fee": "Fee",
+      "free": "Free",
+      "readyTitle": "Ready to run",
+      "readyCount": "{done} of {total}",
+      "checks": {
+        "speaker": {
+          "ok": "Speaker confirmed",
+          "missing": "No speaker yet"
+        },
+        "place": {
+          "ok": "Place set",
+          "missing": "No place yet"
+        },
+        "published": {
+          "ok": "Published on the site",
+          "missing": "Not on the site"
+        }
+      },
+      "openEvent": "Open event",
+      "openCourse": "Open course",
+      "publicPage": "Public page"
     },
     "inquiries": {
-      "caption": "Inquiries",
-      "searchPlaceholder": "Search name, email or message…",
+      "caption": "Inbox",
+      "subtitle": "Questions and group quotes from email, phone and Telegram",
+      "searchLabel": "Search inquiries",
+      "searchPlaceholder": "Search name, email or INQ-",
+      "exportCsv": "Export CSV",
+      "loading": "Loading inquiries…",
       "empty": "No inquiries yet.",
-      "emptyFiltered": "No inquiries match these filters.",
+      "emptyFiltered": "Nothing here. Try another filter.",
+      "notFound": "There is no inquiry {id}.",
       "loadErrorTitle": "Inquiries could not load",
       "loadErrorText": "Check your connection and try again.",
       "retry": "Try again",
-      "open": "Open",
-      "openLabel": "Open inquiry from {name}",
+      "today": "Today {time}",
+      "overdue": "Overdue",
+      "overdueNote": "This one was due {due}. Answer it first.",
+      "close": "Close",
+      "reopen": "Reopen",
+      "saving": "Saving…",
+      "changed": {
+        "closed": "Inquiry closed.",
+        "open": "Inquiry reopened."
+      },
+      "errors": {
+        "invalidStatus": "Someone else already changed this inquiry. The latest status is shown.",
+        "forbidden": "You do not have permission to update inquiries.",
+        "generic": "The status could not be changed. Try again."
+      },
       "status": {
-        "open": "Open",
+        "open": "New",
         "closed": "Closed"
       },
       "topics": {
-        "training": "Courses and training",
-        "events": "Events",
+        "training": "Course",
+        "events": "Event",
         "membership": "Membership",
-        "corporate": "Training for my organization",
-        "other": "Something else"
+        "corporate": "Group quote",
+        "other": "Other"
       },
       "locales": {
         "en": "English",
         "km": "Khmer"
       },
-      "columns": {
-        "sender": "Sender",
+      "filters": {
+        "legend": "Filter",
+        "all": "All"
+      },
+      "stats": {
+        "new": "New",
+        "newHint": "Nobody has answered yet",
+        "late": "Past the 1-day promise",
+        "lateHint": "The site promises 1 business day",
+        "group": "Group quotes open",
+        "groupHint": "Training for an organization",
+        "inTime": "Answered in time",
+        "inTimeHint": "This month"
+      },
+      "facts": {
+        "from": "From",
+        "email": "Email",
+        "phone": "Phone",
         "topic": "Topic",
-        "message": "Message",
-        "received": "Received",
-        "status": "Status",
-        "actions": "Actions"
+        "none": "Not given"
+      },
+      "reply": {
+        "label": "Reply by email",
+        "saved": "Insert a saved answer",
+        "placeholder": "Write a reply, or start from a saved answer",
+        "open": "Open in email app",
+        "empty": "Write something first.",
+        "subject": "Re: {subject} ({id})"
+      },
+      "saved": {
+        "groupPrice": {
+          "label": "Group price",
+          "text": "Hello {name},\n\nThank you for asking about training for your group. So that we can prepare a price, could you tell us how many people will attend, which course you need, your preferred dates and where the training should take place?\n\nAnn & Associates Academy"
+        },
+        "dates": {
+          "label": "Dates and trainer",
+          "text": "Hello {name},\n\nThank you for your question. We will check the dates, trainer and teaching language for you. Could you tell us which course you mean and which days suit you?\n\nAnn & Associates Academy"
+        },
+        "payment": {
+          "label": "Payment check",
+          "text": "Hello {name},\n\nThank you for your message. We will check your payment against our records and confirm your seat by email once it is matched. Please send us your registration reference if you have it.\n\nAnn & Associates Academy"
+        }
       },
       "csv": {
         "id": "Inquiry ID",
         "name": "Name",
         "email": "Email",
         "phone": "Phone",
-        "locale": "Language",
-        "closedAt": "Closed"
-      },
-      "filters": {
-        "legend": "Filter inquiries",
-        "status": "Status",
-        "allStatuses": "All statuses",
         "topic": "Topic",
-        "allTopics": "All topics",
-        "clear": "Clear filters",
-        "all": "All"
-      },
-      "detail": {
-        "back": "All inquiries",
-        "loading": "Loading inquiry…",
-        "notFoundTitle": "Inquiry not found",
-        "notFoundText": "There is no inquiry {id}.",
-        "eyebrow": "Inquiry",
-        "receivedOn": "Received {date} (Cambodia time)",
-        "senderTitle": "Sender",
-        "messageTitle": "Message",
-        "none": "Not given",
-        "statusTitle": "Status",
-        "statusLead": "Close an inquiry once you have replied, or reopen it if it needs follow-up.",
-        "close": "Close inquiry",
-        "reopen": "Reopen inquiry",
-        "reply": "Reply by email",
-        "saving": "Saving…",
-        "changed": {
-          "closed": "Inquiry closed.",
-          "open": "Inquiry reopened."
-        },
-        "errors": {
-          "invalidStatus": "This inquiry already has that status. Reload to see the latest.",
-          "forbidden": "You do not have permission to update inquiries.",
-          "generic": "The status could not be changed. Try again."
-        }
-      },
-      "stats": {
-        "total": "All inquiries",
-        "totalHint": "Messages from the contact form",
-        "open": "Open",
-        "openHint": "Waiting for a reply",
-        "closed": "Closed",
-        "closedHint": "Handled"
-      },
-      "panel": {
-        "open": "Open inquiry"
+        "locale": "Language",
+        "message": "Message",
+        "received": "Received",
+        "status": "Status",
+        "closedAt": "Closed"
       }
     },
     "reports": {
@@ -2180,6 +2487,1599 @@
       "title": "The admin portal could not load",
       "text": "Check your connection and try again.",
       "retry": "Try again"
+    },
+    "sectionTabs": {
+      "reconciliation": "Reconciliation",
+      "financeReport": "Finance report",
+      "groups": "Group registrations",
+      "automatic": "Automatic promotions"
+    },
+    "memberships": {
+      "subtitle": "Who is a member, who is due and who has lapsed",
+      "publicPage": "Public page",
+      "search": "Search",
+      "searchPlaceholder": "Search name or STU-",
+      "noStudentId": "No student ID yet",
+      "caption": "Members",
+      "loading": "Loading memberships…",
+      "empty": "No memberships yet.",
+      "emptyFiltered": "No members match.",
+      "filterLegend": "Filter",
+      "all": "All",
+      "footer": "Showing {shown} of {total} member records. Price and discount are set in <settings>Settings</settings>.",
+      "retry": "Try again",
+      "loadErrorTitle": "Memberships could not be loaded",
+      "loadErrorText": "Check your connection and try again.",
+      "status": {
+        "waiting": "Awaiting payment",
+        "active": "Active",
+        "ending": "Ending",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "columns": {
+        "member": "Member",
+        "since": "Since",
+        "next": "Next date",
+        "saved": "Saved",
+        "status": "Status"
+      },
+      "next": {
+        "notStarted": "Not started",
+        "today": "Today",
+        "joined": "Joined",
+        "wasDue": "Was due",
+        "renews": "Renews",
+        "lastDay": "Last day",
+        "expired": "Expired",
+        "ended": "Ended"
+      },
+      "stats": {
+        "active": "Active members",
+        "activeHint": "{count, plural, =0 {Nobody is leaving} one {# leaves when their paid month ends} other {# leave when their paid month ends}}",
+        "soon": "Renewing in 7 days",
+        "soonHint": "They get an email before each renewal",
+        "waiting": "Awaiting payment check",
+        "openPayments": "Open Payments",
+        "expired": "Expired this month",
+        "expiredHint": "Renewal payment failed"
+      },
+      "renewals": {
+        "title": "Renewals ahead",
+        "summary": "{count, plural, one {# monthly renewal} other {# monthly renewals}} over the next 30 days. The week of {date} is the heaviest for finance.",
+        "none": "No renewals in the next 30 days."
+      },
+      "panel": {
+        "label": "Membership details",
+        "card": "ACADEMY MEMBER",
+        "monthly": "Monthly · {percent}% off",
+        "paysBy": "Pays by",
+        "courses": "Courses at member price",
+        "payments": "Payments",
+        "noPayments": "No payments yet.",
+        "firstMonth": "{date}, first month",
+        "checkPayment": "Check the payment",
+        "remind": "Send renewal reminder",
+        "reminderSent": "Reminder sent",
+        "cancel": "Cancel at end of paid month",
+        "keep": "Keep the membership"
+      },
+      "method": {
+        "khqr": "KHQR",
+        "bank_transfer": "Bank transfer"
+      },
+      "payment": {
+        "pending_verification": "Awaiting check",
+        "paid": "Verified",
+        "failed": "Failed"
+      },
+      "explain": {
+        "waiting": "Member prices stay off until finance verifies this payment.",
+        "grace": "The paid month has ended. Member prices keep working during the grace period.",
+        "active": "Member prices apply automatically when they register while logged in.",
+        "ending": "They cancelled. Member prices keep working until the last paid day.",
+        "expired": "The renewal payment failed, so member prices are off until they renew.",
+        "cancelled": "This membership is over. They can rejoin from their profile."
+      },
+      "dialog": {
+        "title": "Cancel membership",
+        "description": "{name} keeps member prices until the paid period ends. The current period is not refunded.",
+        "confirm": "Cancel membership",
+        "close": "Close",
+        "saving": "Saving…",
+        "reason": "Reason",
+        "reasonHint": "Saved in the audit log. Up to 500 characters.",
+        "errors": {
+          "reasonRequired": "Enter a reason.",
+          "reasonTooLong": "Use 500 characters or fewer.",
+          "invalidStatus": "This membership has changed and can no longer be updated this way. Reload the page.",
+          "notFound": "This membership no longer exists. Reload the page.",
+          "forbidden": "You do not have permission to do this.",
+          "generic": "The change could not be saved. Try again."
+        }
+      },
+      "notice": {
+        "cancelled": "Membership cancelled for {name}.",
+        "kept": "Membership kept for {name}.",
+        "reminded": "Reminder sent to {name}."
+      }
+    },
+    "groups": {
+      "subtitle": "Approve group registrations before the organizer pays.",
+      "caption": "Group registrations",
+      "searchPlaceholder": "Search organizer or course",
+      "empty": "No group registrations yet.",
+      "emptyFiltered": "No group registrations match these filters.",
+      "loadErrorTitle": "Group registrations could not be loaded",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "noPrice": "Quote needed",
+      "close": "Close",
+      "back": "Go back",
+      "saving": "Saving…",
+      "status": {
+        "pending_approval": "Pending approval",
+        "quote_requested": "Quote requested",
+        "awaiting_payment": "Awaiting payment",
+        "paid": "Paid",
+        "rejected": "Rejected",
+        "expired": "Expired"
+      },
+      "hints": {
+        "pending_approval": "Need your decision",
+        "quote_requested": "20 or more attendees",
+        "awaiting_payment": "Seats held for payment",
+        "paid": "Attendees confirmed"
+      },
+      "columns": {
+        "organizer": "Organizer",
+        "course": "Course",
+        "attendees": "Attendees",
+        "total": "Total",
+        "status": "Status"
+      },
+      "fields": {
+        "organization": "Organization",
+        "email": "Email",
+        "phone": "Phone",
+        "batch": "Batch",
+        "startsAt": "Starts",
+        "seatsLeft": "Seats left",
+        "received": "Received",
+        "decided": "Decided",
+        "reason": "Reason",
+        "payment": "Payment"
+      },
+      "filters": {
+        "legend": "Filter group registrations",
+        "all": "All",
+        "course": "Course",
+        "allCourses": "All courses"
+      },
+      "panel": {
+        "title": "Group details",
+        "open": "Review group"
+      },
+      "detail": {
+        "back": "All group registrations",
+        "loading": "Loading the group registration…",
+        "notFound": "This group registration was not found.",
+        "attendees": "Attendees ({count})",
+        "noAttendees": "No attendee list was sent with this request.",
+        "alreadyEnrolled": "Already enrolled",
+        "enrolledWarning": "{count, plural, =1 {1 attendee is} other {# attendees are}} already enrolled in this batch."
+      },
+      "quote": {
+        "title": "Stored quote",
+        "subtotal": "Subtotal",
+        "none": "No price yet. This request needs a quote.",
+        "discount": "Discount",
+        "noPriceSet": "No price was set."
+      },
+      "approve": {
+        "button": "Approve",
+        "title": "Approve this group?",
+        "text": "Seats for {count} attendees are held for 48 hours and a pay link is emailed to {email}. No payment is taken here.",
+        "free": "The total is zero, so all {count} attendees are enrolled straight away. No payment is needed.",
+        "confirm": "Approve group"
+      },
+      "reject": {
+        "button": "Reject",
+        "title": "Reject this request?",
+        "text": "The organizer is emailed. This cannot be undone.",
+        "confirm": "Reject request",
+        "formError": "Check the reason and try again."
+      },
+      "errors": {
+        "reasonRequired": "Enter a reason.",
+        "reasonTooLong": "Use 500 characters or fewer."
+      },
+      "outcome": {
+        "approved": "Approved. Seats are held for 48 hours and the organizer has been emailed a pay link.",
+        "enrolled": "Approved. The total is zero, so the attendees are enrolled.",
+        "rejected": "Rejected. The organizer has been emailed.",
+        "courseFull": "Not approved: {seats, plural, =0 {no seats are} =1 {only 1 seat is} other {only # seats are}} left in this batch.",
+        "alreadyEnrolled": "Not approved: already enrolled in this batch: {emails}.",
+        "registrationClosed": "Not approved: registration for this batch has closed.",
+        "invalidStatus": "This request was already decided. The latest status is shown.",
+        "forbidden": "Your role cannot do this.",
+        "generic": "That did not work. Please try again."
+      }
+    },
+    "trainerPortal": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "saving": "Saving…",
+      "discard": "Discard changes",
+      "unsaved": "{count, plural, =0 {No unsaved changes} one {# unsaved change} other {# unsaved changes}}",
+      "leave": "You have unsaved changes. Leave without saving?",
+      "status": {
+        "draft": "Draft",
+        "open": "Open",
+        "full": "Full",
+        "closed": "Registration closed",
+        "running": "Running",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "mode": {
+        "in_person": "In person",
+        "hybrid": "Hybrid",
+        "online_live": "Live online"
+      },
+      "list": {
+        "subtitle": "Your assigned batches, sessions and attendance",
+        "course": "Course",
+        "caption": "My batches",
+        "search": "Search title or code",
+        "empty": "You have no assigned batches yet.",
+        "emptyFiltered": "No batches with this status.",
+        "loadError": "Your batches could not be loaded.",
+        "filter": "Filter by status",
+        "all": "All",
+        "groups": {
+          "running": "Running",
+          "upcoming": "Upcoming",
+          "completed": "Completed",
+          "cancelled": "Cancelled"
+        },
+        "next": "Next session: {when}",
+        "noNext": "No upcoming session",
+        "seats": "{count, plural, one {# confirmed seat} other {# confirmed seats}}",
+        "sessions": "{count, plural, one {# session} other {# sessions}}"
+      },
+      "detail": {
+        "back": "All my batches",
+        "notFound": "This batch does not exist or is not assigned to you.",
+        "loadError": "This batch could not be loaded.",
+        "starts": "Starts",
+        "ends": "Ends",
+        "mode": "Mode",
+        "venue": "Venue",
+        "meeting": "Meeting link",
+        "seats": "Confirmed seats"
+      },
+      "roster": {
+        "title": "Roster",
+        "empty": "No confirmed students yet."
+      },
+      "attendance": {
+        "title": "Attendance",
+        "sessions": "Sessions",
+        "noSessions": "This batch has no sessions yet.",
+        "taken": "Attendance taken",
+        "notTaken": "Not taken",
+        "unmarked": "{count, plural, =0 {Everyone is marked} one {# student unmarked} other {# students unmarked}}",
+        "allPresent": "Mark all present",
+        "changed": "Unsaved",
+        "save": "Save attendance",
+        "saved": "Attendance saved.",
+        "loadError": "Attendance could not be loaded.",
+        "status": {
+          "present": "Present",
+          "late": "Late",
+          "absent": "Absent",
+          "excused": "Excused"
+        },
+        "errors": {
+          "notStarted": "Attendance opens on the day of the session.",
+          "invalidStatus": "Attendance cannot be changed for this batch.",
+          "forbidden": "You are not allowed to mark attendance.",
+          "generic": "Attendance was not saved. Your marks are still here, so try again."
+        }
+      },
+      "results": {
+        "title": "Assessment results",
+        "passMark": "Score out of 100. Pass mark: {mark}.",
+        "passFail": "Pass or fail.",
+        "none": "Not entered",
+        "passed": "Passed",
+        "failed": "Failed",
+        "unsaved": "Unsaved results",
+        "save": "Save results",
+        "saved": "Results saved.",
+        "loadError": "Results could not be loaded.",
+        "errors": {
+          "required": "A saved result cannot be left empty.",
+          "score": "Enter a whole number from 0 to 100.",
+          "form": "Check the highlighted results.",
+          "invalidStatus": "Results can be entered once the batch is running.",
+          "forbidden": "You are not allowed to enter results.",
+          "generic": "Results were not saved. Try again."
+        }
+      },
+      "switch": {
+        "title": "Discard unsaved attendance?",
+        "text": "{count, plural, one {# unsaved change} other {# unsaved changes}} will be lost if you switch session.",
+        "keep": "Keep editing"
+      }
+    },
+    "settings": {
+      "subtitle": "Academy details, roles, pricing, emails and the audit log",
+      "tabsLabel": "Settings sections",
+      "tabs": {
+        "general": "General",
+        "roles": "Roles & access",
+        "pricing": "Pricing & discounts",
+        "notifications": "Notifications",
+        "audit": "Audit log"
+      },
+      "loading": "Loading settings…",
+      "loadError": "The settings could not load.",
+      "retry": "Try again",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "discard": "Discard",
+      "saved": "Settings saved.",
+      "leaveUnsaved": "You have unsaved changes. Leave this page and lose them?",
+      "errors": {
+        "settingInvalid": "Enter a whole number in the allowed range.",
+        "minAttendanceInvalid": "Enter a whole percentage from 0 to 100.",
+        "assessmentInvalid": "Choose an assessment type.",
+        "passMarkInvalid": "Enter a pass mark from 0 to 100.",
+        "invalid": "Nothing was saved. Check the marked fields.",
+        "forbidden": "Your account cannot change the settings.",
+        "generic": "The settings could not be saved. Try again.",
+        "required": "Fill in this field.",
+        "tooLong": "Use 200 characters or fewer.",
+        "emailInvalid": "Enter an email address.",
+        "percentInvalid": "Enter a whole percentage from 0 to 100, such as 10%.",
+        "daysInvalid": "Enter the number of days, from 0 to 365."
+      },
+      "academy": {
+        "title": "Academy details",
+        "text": "Shown in the site footer, on the contact page and in every email.",
+        "name": "Academy name",
+        "email": "Contact email",
+        "phone": "Phone",
+        "timeZone": "Time zone",
+        "address": "Address",
+        "openingHours": "Opening hours",
+        "languages": "Site languages"
+      },
+      "rules": {
+        "title": "Registration rules",
+        "text": "Holds apply to new enrollments and payments. Completion rules apply to new courses.",
+        "khqrHoldMinutes": "KHQR seat hold (minutes)",
+        "transferHoldHours": "Bank transfer hold (hours)",
+        "membershipGraceDays": "Membership grace period (days)",
+        "minAttendance": "Minimum attendance (%)",
+        "assessment": "Assessment",
+        "passMark": "Pass mark",
+        "assessments": {
+          "none": "None",
+          "pass_fail": "Pass or fail",
+          "score": "Score"
+        }
+      },
+      "pricing": {
+        "membership": "Membership",
+        "memberDiscount": "Member discount",
+        "earlyBird": "Early bird",
+        "discount": "Discount",
+        "ends": "Ends",
+        "endsValue": "{days} days before the batch starts",
+        "group": "Group discount",
+        "tierRange": "{min} to {max} people",
+        "tierOpen": "{min} or more",
+        "customQuote": "Custom quote",
+        "stacking": "Allow discounts to combine",
+        "stackingText": "Off: a student gets only the highest discount.",
+        "save": "Save pricing"
+      },
+      "price": {
+        "title": "Membership price",
+        "text": "Paid periods and open orders keep their price.",
+        "set": "Change the membership price",
+        "formText": "A price for a date that already has one replaces it.",
+        "close": "Close",
+        "cancel": "Cancel",
+        "save": "Save price",
+        "saving": "Saving…",
+        "saved": "Price saved.",
+        "amount": "Monthly price (USD)",
+        "effectiveFrom": "Effective from",
+        "loading": "Loading prices…",
+        "loadError": "The membership prices could not load.",
+        "retry": "Try again",
+        "empty": "No price has been set.",
+        "perMonth": "{price} per month",
+        "from": "From {date}, set by {name}",
+        "status": {
+          "current": "Current",
+          "scheduled": "Scheduled",
+          "past": "Past"
+        },
+        "errors": {
+          "priceInvalid": "Enter a price above 0, such as 15.00.",
+          "effectiveFromInvalid": "Choose today or a later date.",
+          "invalid": "Nothing was saved. Check the marked fields.",
+          "forbidden": "Your account cannot change the price.",
+          "generic": "The price could not be saved. Try again."
+        },
+        "change": "Change"
+      },
+      "emails": {
+        "title": "Emails",
+        "registrationReceived": "Registration received",
+        "seatConfirmed": "Seat confirmed after payment check",
+        "proofRejected": "Payment proof rejected",
+        "batchReminder": "Reminder 1 day before the batch",
+        "newRegistration": "New registration",
+        "newProof": "New payment proof to check",
+        "to": {
+          "student": "To the student",
+          "coordinator": "To Trainer Management",
+          "finance": "To the Accountant"
+        }
+      },
+      "access": {
+        "title": "Roles and access",
+        "fixed": "Roles are fixed and cannot be changed.",
+        "role": "Role",
+        "people": "People",
+        "peopleError": "The people counts could not load.",
+        "retry": "Try again",
+        "areas": {
+          "site": "Site",
+          "courses": "Courses",
+          "registrations": "Registrations",
+          "payments": "Payments",
+          "certificates": "Certificates",
+          "reports": "Reports",
+          "users": "Users & roles"
+        },
+        "level": {
+          "full": "Full",
+          "view": "View",
+          "own": "Own",
+          "none": "No access"
+        },
+        "legend": "Full = view and change · View = read only · Own = only their own records or assigned batches",
+        "descriptions": {
+          "admin": "Site, users, courses, promotions, certificates",
+          "coordinator": "Batches, enrollment, schedules, participants",
+          "finance": "Payments, invoices, refunds, reconciliation",
+          "trainer": "Assigned courses, materials, attendance",
+          "student": "Own profile, registrations, certificates"
+        }
+      }
+    },
+    "auditLog": {
+      "title": "Audit log",
+      "export": "Export",
+      "loading": "Loading the audit log…",
+      "caption": "Audit log entries",
+      "empty": "Nothing has been logged yet.",
+      "loadError": "The audit log could not load.",
+      "retry": "Try again",
+      "columns": {
+        "when": "When",
+        "who": "Who",
+        "action": "Action",
+        "record": "Record"
+      },
+      "role": "Role",
+      "type": "Object type",
+      "system": "System",
+      "changes": "Changes",
+      "noChanges": "No field changes recorded.",
+      "fromTo": "From {from} to {to}",
+      "reason": "Reason",
+      "readOnly": "Entries cannot be edited or deleted.",
+      "types": {
+        "enrollment": "Enrollment",
+        "payment": "Payment",
+        "refund": "Refund",
+        "membership": "Membership",
+        "plan_price": "Membership price",
+        "promotion": "Promotion",
+        "group_registration": "Group registration",
+        "reconciliation": "Reconciliation",
+        "course": "Course",
+        "batch": "Batch",
+        "attendance": "Attendance",
+        "assessment": "Assessment",
+        "certificate": "Certificate",
+        "trainer": "Trainer",
+        "event": "Event",
+        "inquiry": "Inquiry",
+        "user": "User",
+        "settings": "Settings"
+      },
+      "pages": "Audit log pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "areas": {
+        "pricing": "Pricing",
+        "notifications": "Notifications",
+        "academy": "Academy details",
+        "settings": "Settings"
+      },
+      "earlyBird": "Changed early bird to {percent}%",
+      "settingsChanged": {
+        "pricing": "Changed pricing",
+        "notifications": "Changed email notifications",
+        "academy": "Updated academy details",
+        "settings": "Changed settings"
+      },
+      "userAdded": "Added user with role {role}",
+      "actions": {
+        "payment_approved": "Verified payment",
+        "payment_rejected": "Rejected payment proof",
+        "payment_confirmed": "Confirmed payment",
+        "refund_created": "Refunded payment",
+        "batch_opened": "Opened batch",
+        "enrollment_waitlisted": "Moved to waitlist",
+        "enrollment_confirmed": "Confirmed registration",
+        "enrollment_cancelled": "Cancelled registration",
+        "enrollment_expired": "Registration expired",
+        "certificate_issued": "Issued certificate",
+        "certificate_revoked": "Revoked certificate",
+        "course_trainer_assigned": "Assigned trainer",
+        "course_updated": "Updated course",
+        "course_published": "Published course",
+        "promotion_created": "Created promotion",
+        "promotion_updated": "Updated promotion",
+        "promotion_deleted": "Deleted promotion",
+        "plan_price_set": "Set membership price",
+        "membership_activated": "Activated membership",
+        "membership_extended": "Extended membership",
+        "membership_cancelled": "Cancelled membership",
+        "membership_expired": "Membership expired",
+        "group_registration_approved": "Approved group registration",
+        "group_registration_rejected": "Rejected group registration",
+        "attendance_marked": "Marked attendance",
+        "assessment_recorded": "Recorded assessment",
+        "trainer_invited": "Invited trainer",
+        "event_updated": "Updated event",
+        "inquiry_closed": "Closed inquiry",
+        "reconciliation_uploaded": "Uploaded bank statement",
+        "mismatch_resolved": "Resolved mismatch"
+      },
+      "exporting": "Exporting…",
+      "exportError": "The export could not be made. Try again."
+    },
+    "certificates": {
+      "subtitle": "Issue, revoke and track QR-verifiable certificates",
+      "stats": {
+        "issued": "Issued",
+        "issuedHint": "CERT- numbers never repeat",
+        "ready": "Ready to issue",
+        "readyHint": "Completed {codes}",
+        "checks": "QR checks this month",
+        "checksHint": "Employers scanning to verify",
+        "revoked": "Revoked",
+        "revokedHint": "Shown as Revoked when scanned"
+      },
+      "ready": {
+        "title": "Ready to issue",
+        "text": "Students who met the completion rule for their batch. Issue only after the rule is approved.",
+        "readOnly": "Students who met the completion rule for their batch. An Administrator issues their certificates.",
+        "loading": "Loading students",
+        "empty": "No one is waiting for a certificate.",
+        "issue": "Issue",
+        "issueOne": "Issue certificate to {name}",
+        "attendance": "Attendance {rate}%"
+      },
+      "tableTitle": "Issued certificates",
+      "searchLabel": "Search certificates",
+      "searchPlaceholder": "Search CERT-, name or code",
+      "loading": "Loading certificates",
+      "empty": "No certificates issued yet.",
+      "emptyFiltered": "No certificates match your search.",
+      "qrNote": "Each certificate carries a QR code with a private link. Scanning it shows only the name, course, dates and Valid or Revoked.",
+      "columns": {
+        "number": "Certificate",
+        "student": "Student",
+        "course": "Course",
+        "issued": "Issued",
+        "status": "Status",
+        "actions": "Action"
+      },
+      "status": {
+        "valid": "Valid",
+        "revoked": "Revoked"
+      },
+      "pdf": "PDF",
+      "pdfLabel": "Download PDF of {number}",
+      "pdfError": "The PDF of {number} could not be downloaded. Try again.",
+      "pdfNotFound": "{number} no longer exists.",
+      "pdfRevoked": "{number} is revoked, so its PDF is not available.",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke {number}",
+      "issuedNotice": "Issued certificate {number}.",
+      "revokedNotice": "{number} is revoked.",
+      "close": "Close",
+      "loadErrorTitle": "Certificates could not be loaded",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "refreshError": "The page could not be refreshed. It may be out of date.",
+      "issueDialog": {
+        "title": "Issue a certificate to {name}?",
+        "description": "Confirming is your approval. This person gets a certificate and an email with the verification link and PDF.",
+        "cancel": "Cancel",
+        "confirm": "Issue certificate",
+        "saving": "Issuing",
+        "errors": {
+          "not_eligible": "Nothing was issued. {name} is no longer eligible.",
+          "already_issued": "Nothing was issued. {name} already has a certificate.",
+          "forbidden": "Your role cannot issue certificates.",
+          "generic": "The certificate could not be issued. Try again."
+        }
+      },
+      "revokeDialog": {
+        "title": "Revoke {number}?",
+        "description": "{name}, {course}. This is final and cannot be undone. The certificate will show as Revoked when checked. A new one would get a new number.",
+        "reason": "Reason",
+        "reasonHint": "Staff only. Up to 500 characters.",
+        "cancel": "Cancel",
+        "confirm": "Revoke for good",
+        "saving": "Revoking",
+        "errors": {
+          "reasonRequired": "Enter a reason.",
+          "reasonTooLong": "Keep the reason to 500 characters.",
+          "alreadyRevoked": "This certificate is already revoked.",
+          "notFound": "This certificate no longer exists.",
+          "forbidden": "Your role cannot revoke certificates.",
+          "generic": "The certificate could not be revoked. Try again."
+        }
+      }
+    },
+    "finance": {
+      "loadErrorTitle": "Could not load this page",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "loading": "Loading",
+      "list": {
+        "subtitle": "Compare the provider's settlement report with our payments",
+        "upload": "Upload report",
+        "caption": "Reconciliation history",
+        "searchPlaceholder": "Search by file or staff name",
+        "empty": "No reports uploaded yet.",
+        "open": "{count} open",
+        "allResolved": "Nothing open",
+        "uploaded": "{file} was compared: {matched} matched, {mismatches} mismatches.",
+        "view": "View result",
+        "columns": {
+          "period": "Period",
+          "file": "File",
+          "uploaded": "Uploaded",
+          "matched": "Matched",
+          "mismatches": "Mismatches",
+          "open": "Open",
+          "ourTotal": "Our total",
+          "providerTotal": "Provider total"
+        }
+      },
+      "upload": {
+        "title": "Upload settlement report",
+        "description": "CSV file, at most 5 MB, with the columns provider_reference, amount, currency and date. No payment is changed.",
+        "file": "CSV file",
+        "from": "From",
+        "to": "To",
+        "submit": "Compare",
+        "submitting": "Comparing…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "errors": {
+          "fileRequired": "Choose a CSV file.",
+          "fileTooLarge": "The file is larger than 5 MB.",
+          "periodInvalid": "Enter a valid period. The end date cannot be before the start date.",
+          "csvInvalid": "Row {row} of the file is not valid. Nothing was saved.",
+          "forbidden": "Your role cannot upload reports.",
+          "generic": "The report could not be uploaded. Try again."
+        }
+      },
+      "detail": {
+        "subtitle": "{from} to {to} · {file}",
+        "back": "All reports",
+        "notFoundTitle": "Report not found",
+        "notFoundText": "It may not exist. Go back to the list.",
+        "matched": "Matched",
+        "mismatches": "Mismatches",
+        "open": "Open",
+        "ourTotal": "Our total",
+        "providerTotal": "Provider total",
+        "uploadedBy": "Uploaded by {name} on {date}",
+        "listTitle": "Mismatches",
+        "listLead": "Open ones first. Resolving records a note only; refunds and approvals are done on the payment.",
+        "empty": "Everything in this period matches.",
+        "kind": {
+          "missing_at_provider": "Not in provider report",
+          "missing_here": "Not in our records",
+          "amount_differs": "Amount differs"
+        },
+        "reference": "Provider reference",
+        "ourAmount": "Our amount",
+        "providerAmount": "Provider amount",
+        "date": "Date",
+        "payment": "Open payment",
+        "statusOpen": "Open",
+        "statusResolved": "Resolved",
+        "resolvedBy": "Resolved by {name} on {date}",
+        "resolve": "Resolve",
+        "resolveLabel": "Resolve {reference}",
+        "resolved": "{reference} was marked as resolved."
+      },
+      "resolve": {
+        "title": "Resolve mismatch",
+        "description": "{reference}: record what you checked. This changes no payment.",
+        "note": "Note",
+        "submit": "Mark as resolved",
+        "submitting": "Saving…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "errors": {
+          "noteRequired": "Enter a note.",
+          "noteTooLong": "Keep the note to 500 characters.",
+          "alreadyResolved": "Someone else already resolved this mismatch. Close this to see their note.",
+          "forbidden": "Your role cannot resolve mismatches.",
+          "generic": "The note could not be saved. Try again."
+        }
+      },
+      "report": {
+        "subtitle": "Revenue, refunds and discounts from verified payments",
+        "filters": {
+          "legend": "Report filters",
+          "from": "From",
+          "to": "To",
+          "category": "Category",
+          "course": "Course",
+          "method": "Method",
+          "type": "Type",
+          "groupBy": "Group by",
+          "all": "All",
+          "clear": "Clear filters",
+          "presets": {
+            "allTime": "All time",
+            "thisMonth": "This month",
+            "last3Months": "Last 3 months",
+            "thisYear": "This year"
+          },
+          "groupByOptions": {
+            "month": "Month",
+            "day": "Day"
+          }
+        },
+        "summary": {
+          "gross": "Gross revenue",
+          "grossHint": "{count, plural, one {# payment} other {# payments}}",
+          "refunded": "Refunded",
+          "refundedHint": "{count, plural, one {# refund} other {# refunds}}",
+          "net": "Net revenue",
+          "netHint": "Gross minus refunds",
+          "pending": "Waiting for payment",
+          "pendingHint": "{count} now, any date",
+          "discounts": "Discounts given",
+          "discountsHint": "On paid orders"
+        },
+        "method": {
+          "khqr": "KHQR",
+          "bank_transfer": "Bank transfer"
+        },
+        "type": {
+          "enrollment": "Enrollment",
+          "group": "Group",
+          "membership": "Membership"
+        },
+        "source": {
+          "member": "Member",
+          "early_bird": "Early bird",
+          "fifty_off": "50% off",
+          "buy_one_get_one": "Buy 1 Get 1",
+          "group": "Group"
+        },
+        "period": {
+          "title": "Gross revenue by period",
+          "lead": "Paid amounts before refunds. The table shows refunds and net.",
+          "empty": "No payments or refunds in this period.",
+          "showTable": "Show as table",
+          "chartLabel": "Gross revenue by period",
+          "tooltip": "{period}: {amount}"
+        },
+        "tables": {
+          "course": "By course",
+          "method": "By payment method",
+          "type": "By payment type",
+          "discount": "By discount",
+          "empty": "Nothing to show for these filters.",
+          "export": "Export CSV",
+          "exportLabel": "Export CSV: {title}"
+        },
+        "columns": {
+          "period": "Period",
+          "course": "Course",
+          "title": "Course title",
+          "category": "Category",
+          "method": "Method",
+          "type": "Type",
+          "discount": "Discount",
+          "source": "Source",
+          "paid": "Payments",
+          "gross": "Gross",
+          "refunded": "Refunded",
+          "net": "Net",
+          "used": "Used",
+          "amount": "Discount amount"
+        }
+      }
+    },
+    "promotions": {
+      "subtitle": "Automatic discounts, when they run and what students pay",
+      "new": "New promotion",
+      "type": {
+        "early_bird": "Early bird",
+        "fifty_off": "50% off",
+        "buy_one_get_one": "Buy 1 Get 1",
+        "group": "Group"
+      },
+      "state": {
+        "running": "Running",
+        "scheduled": "Scheduled",
+        "disabled": "Paused",
+        "ended": "Ended"
+      },
+      "stats": {
+        "running": "Running",
+        "runningHint": "Students can get these today",
+        "scheduled": "Starting soon",
+        "scheduledHint": "They switch on by themselves",
+        "paused": "Paused",
+        "pausedHint": "Not applied until resumed",
+        "uses": "Total uses",
+        "usesHint": "All promotions on this list"
+      },
+      "columns": {
+        "promotion": "Promotion",
+        "discount": "Discount",
+        "dates": "Dates",
+        "used": "Used",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "caption": "Promotions",
+      "searchPlaceholder": "Search promotions",
+      "filterLabel": "Filter by status",
+      "filterAll": "All",
+      "empty": "No promotions yet.",
+      "emptyFiltered": "No promotions with this status.",
+      "freeCourse": "Free course",
+      "range": "{min} to {max}%",
+      "allCourses": "All courses",
+      "dates": "{from} to {to}",
+      "usedOf": "{used} of {max}",
+      "usedNoLimit": "{used}, no limit",
+      "pause": "Pause",
+      "resume": "Resume",
+      "edit": "Edit",
+      "delete": "Delete",
+      "pauseName": "Pause {name}",
+      "resumeName": "Resume {name}",
+      "editName": "Edit {name}",
+      "deleteName": "Delete {name}",
+      "notice": {
+        "saved": "{name} was saved.",
+        "paused": "{name} is paused.",
+        "resumed": "{name} is switched on.",
+        "deleted": "{name} was deleted.",
+        "failed": "{name} could not be changed. Try again."
+      },
+      "loadErrorTitle": "Promotions could not be loaded",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "deleteDialog": {
+        "title": "Delete this promotion?",
+        "text": "{name} stops applying to new enrollments. Past orders and reports keep it.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "close": "Close",
+        "failed": "The promotion could not be deleted. Try again."
+      },
+      "check": {
+        "title": "Price check",
+        "text": "See which discount a student gets and why the others do not apply.",
+        "course": "Course",
+        "loadingCourses": "Loading courses",
+        "coursesError": "Courses could not be loaded.",
+        "member": "Academy member",
+        "attendees": "Attendees",
+        "at": "Enrollment time (Cambodia)",
+        "freeCourse": "Free course",
+        "noFreeCourse": "None chosen",
+        "retry": "Try again",
+        "loading": "Checking the price",
+        "incomplete": "Fill in the fields above to see the price.",
+        "pays": "Student pays",
+        "wins": "{name} applies",
+        "fullPrice": "Full price",
+        "applied": "Applied",
+        "line": "{title} × {quantity}",
+        "failure": {
+          "quoteRequired": "20 or more attendees need a quote request. No price is shown.",
+          "courseNotFound": "This course was not found by the price check.",
+          "generic": "The price could not be checked."
+        },
+        "reason": {
+          "lower_than_applied": "Lower than the applied discount",
+          "not_member": "Not a member",
+          "course_not_eligible": "Course not eligible",
+          "too_few_attendees": "Too few attendees",
+          "free_course_not_chosen": "No free course chosen",
+          "free_course_not_eligible": "The free course is not eligible",
+          "limit_reached": "Use limit reached",
+          "outside_period": "Outside the promotion dates"
+        }
+      },
+      "form": {
+        "newTitle": "New promotion",
+        "editTitle": "Edit promotion",
+        "back": "Back to promotions",
+        "loading": "Loading the form",
+        "notFoundTitle": "Promotion not found",
+        "notFoundText": "It may have been deleted.",
+        "type": "Type",
+        "name": "Name",
+        "percent": "Percent off",
+        "fiftyHint": "Always 50% off.",
+        "bogoHint": "The student picks one of the free courses below, worth no more than the paid course.",
+        "tiers": "Group tiers",
+        "tier": {
+          "minAttendees": "From",
+          "maxAttendees": "To",
+          "percentOff": "Percent off"
+        },
+        "addTier": "Add tier",
+        "removeTier": "Remove tier {number}",
+        "tiersHint": "2 to 19 attendees, in order, without overlap.",
+        "startsAt": "Starts (Cambodia time)",
+        "endsAt": "Ends (Cambodia time)",
+        "categories": "Eligible categories",
+        "courses": "Eligible courses",
+        "freeCourses": "Free courses to choose from",
+        "maxUses": "Total uses allowed",
+        "maxUsesHint": "Leave empty for no limit.",
+        "enabled": "Enabled",
+        "cancel": "Cancel",
+        "save": "Save promotion",
+        "saving": "Saving",
+        "fix": "Check the fields marked below.",
+        "typeLocked": "The type of a saved promotion cannot change.",
+        "generic": "The promotion could not be saved. Try again.",
+        "notPublished": "{course} (not published)"
+      },
+      "errors": {
+        "typeInvalid": "Pick a type.",
+        "nameRequired": "Enter a name.",
+        "nameTooLong": "Use 100 characters or fewer.",
+        "percentInvalid": "Enter a whole number from 1 to 99.",
+        "tiersInvalid": "Check the tiers: 2 to 19 attendees, in order, 1 to 99 percent.",
+        "startsAtInvalid": "Pick the start date and time.",
+        "endsAtInvalid": "Pick the end date and time.",
+        "endsBeforeStart": "The end is before the start.",
+        "coursesRequired": "Pick at least one category or course.",
+        "coursesInvalid": "One of the courses is not available.",
+        "freeCoursesRequired": "Pick at least one free course.",
+        "maxUsesInvalid": "Enter a whole number of 1 or more, or leave it empty.",
+        "courseRequired": "Pick a course.",
+        "attendeeCountInvalid": "Enter 1 or more.",
+        "atInvalid": "Pick the date and time."
+      },
+      "automaticTitle": "Automatic promotions",
+      "codes": {
+        "subtitle": "Discount codes, when they run and who gets what",
+        "search": "Search code",
+        "new": "New code",
+        "stats": {
+          "live": "Live codes",
+          "liveHint": "Students can use these today",
+          "soon": "Starting soon",
+          "soonHint": "They switch on by themselves",
+          "uses": "Uses since {date}",
+          "usesHint": "Counted when payment is verified",
+          "given": "Discount given",
+          "givenHint": "Same period, codes only"
+        },
+        "caption": "Promotion codes",
+        "filterLabel": "Filter",
+        "all": "All",
+        "status": {
+          "live": "Live",
+          "scheduled": "Scheduled",
+          "paused": "Paused",
+          "draft": "Draft",
+          "ended": "Ended"
+        },
+        "inactive": {
+          "live": "live",
+          "scheduled": "scheduled",
+          "paused": "paused",
+          "draft": "a draft",
+          "ended": "ended"
+        },
+        "columns": {
+          "code": "Code",
+          "discount": "Discount",
+          "dates": "Dates",
+          "used": "Used",
+          "status": "Status",
+          "action": "Action"
+        },
+        "scope": {
+          "all": "All courses",
+          "ai": "AI courses",
+          "law": "Legal courses",
+          "webinars": "Live webinars",
+          "bus_hr": "Business and HR courses"
+        },
+        "notSet": "Not set",
+        "usedOf": "{used} of {max}",
+        "usedNoLimit": "{used}, no limit",
+        "action": {
+          "pause": "Pause",
+          "resume": "Resume",
+          "stop": "Stop",
+          "schedule": "Schedule"
+        },
+        "actionName": {
+          "pause": "Pause {code}",
+          "resume": "Resume {code}",
+          "stop": "Stop {code}",
+          "schedule": "Schedule {code}"
+        },
+        "notice": {
+          "saved": "{code} was saved as a draft.",
+          "changed": "{code} is now: {status}.",
+          "failed": "{code} could not be changed. Try again."
+        },
+        "loading": "Loading codes",
+        "empty": "No codes yet.",
+        "noMatch": "No codes match.",
+        "loadErrorTitle": "Codes could not be loaded",
+        "loadErrorText": "Check your connection and try again.",
+        "retry": "Try again",
+        "always": {
+          "title": "Always on, no code needed",
+          "edit": "Edit in Settings",
+          "earlyBird": {
+            "label": "Early bird",
+            "text": "Until {days, plural, one {# day} other {# days}} before the batch starts"
+          },
+          "group": {
+            "label": "Group",
+            "text": "{min} to {max} people. A quote from {quote} up"
+          },
+          "member": {
+            "label": "Member",
+            "text": "Eligible courses, while logged in"
+          },
+          "range": "{min} to {max}%"
+        },
+        "form": {
+          "title": "New code",
+          "code": "Code",
+          "codeHint": "Letters and numbers",
+          "type": "Type",
+          "percent": "Percent off",
+          "dollars": "US dollars off",
+          "amount": "Amount",
+          "scope": "Applies to",
+          "startsOn": "First day",
+          "endsOn": "Last day",
+          "maxUses": "Total uses allowed",
+          "cancel": "Cancel",
+          "save": "Save draft"
+        },
+        "hint": {
+          "big": "Bigger than early bird (20%), so this code always wins on a $40 course.",
+          "medium": "Smaller than or equal to early bird (20%). On a $40 course it only helps in the last 14 days before a batch.",
+          "small": "Members already get 10%, so this code gives them nothing extra on a $40 course."
+        },
+        "errors": {
+          "codeRequired": "Enter a code.",
+          "codeInvalid": "Use 3 to 20 letters and numbers.",
+          "codeTaken": "This code already exists.",
+          "amountInvalid": "Check the discount amount.",
+          "scopeInvalid": "Pick what the code applies to.",
+          "datesRequired": "Pick the first and last day.",
+          "endsBeforeStart": "The last day is before the first day.",
+          "maxUsesInvalid": "Total uses must be a whole number of 1 or more, or empty.",
+          "generic": "The code could not be saved. Try again.",
+          "endsInPast": "The last day has already passed.",
+          "fix": "Check the fields marked above."
+        },
+        "check": {
+          "title": "Price check",
+          "text": "Discounts never combine. See which one a student gets on a $40 course.",
+          "member": "Academy member",
+          "earlyBird": "Early bird still open",
+          "group": "Group size",
+          "size": {
+            "1": "1 person",
+            "2": "2 to 4 people",
+            "5": "5 to 9 people",
+            "10": "10 to 19 people"
+          },
+          "code": "Code entered",
+          "none": "None",
+          "pays": "Student pays",
+          "wins": "{name} wins",
+          "fullPrice": "Full price",
+          "source": {
+            "member": "Member",
+            "early_bird": "Early bird",
+            "group": "Group",
+            "code": "Code"
+          },
+          "refused": "{code} is {status}, so checkout would refuse it today.",
+          "loading": "Checking the price",
+          "failed": "The price could not be checked."
+        }
+      }
+    },
+    "payments": {
+      "subtitle": "Verify transfers, track refunds and export for finance",
+      "rule": "A screenshot alone never confirms a seat. Finance checks each transfer against the bank or KHQR record, or the payment provider confirms it automatically.",
+      "readOnly": "Read only. The Accountant verifies payments and makes refunds.",
+      "recent": "Recent payments",
+      "searchPlaceholder": "Search ENR- or name",
+      "empty": "No payments yet.",
+      "emptyFiltered": "No recent payments match.",
+      "loading": "Loading payments",
+      "loadErrorTitle": "Payments could not be loaded",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "refundDue": "Refund due",
+      "proof": "View proof",
+      "noProof": "No proof attached",
+      "status": {
+        "pending": "Pending",
+        "pending_verification": "Awaiting verification",
+        "paid": "Verified",
+        "failed": "Failed",
+        "expired": "Expired",
+        "under_review": "Under review",
+        "refunded": "Refunded",
+        "partially_refunded": "Partly refunded"
+      },
+      "method": {
+        "khqr": "KHQR",
+        "bank_transfer": "Bank transfer"
+      },
+      "type": {
+        "enrollment": "Enrollment",
+        "group": "Group",
+        "membership": "Membership"
+      },
+      "enrollmentStatus": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled"
+      },
+      "documentKind": {
+        "invoice": "Invoice",
+        "receipt": "Receipt",
+        "credit_note": "Credit note"
+      },
+      "event": {
+        "created": "Payment started",
+        "callback": "Message from Bakong",
+        "status_check": "Checked with Bakong",
+        "transfer_submitted": "Transfer reference submitted",
+        "paid": "Paid",
+        "failed": "Failed",
+        "expired": "Expired",
+        "under_review": "Sent to review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "refunded": "Refunded"
+      },
+      "discountReason": {
+        "lower_than_applied": "another discount is higher",
+        "not_member": "not a member",
+        "course_not_eligible": "course not eligible",
+        "too_few_attendees": "too few attendees",
+        "free_course_not_chosen": "free course not chosen",
+        "free_course_not_eligible": "free course not eligible",
+        "limit_reached": "limit reached",
+        "outside_period": "outside the promotion period"
+      },
+      "stats": {
+        "toVerify": "To verify",
+        "toVerifyHint": "Student-uploaded proof, needs finance",
+        "verified": "Verified this month",
+        "verifiedHint": "{count, plural, one {# payment} other {# payments}}",
+        "refunded": "Refunded",
+        "refundedHint": "{count, plural, one {# payment} other {# payments}}",
+        "byMethod": "By method",
+        "noCard": "Card not live yet"
+      },
+      "queue": {
+        "title": "Verification queue",
+        "empty": "Nothing is waiting for verification.",
+        "received": "Received: {amount}",
+        "proofImage": "Proof image",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "noMatch": "No waiting payment matches your search."
+      },
+      "columns": {
+        "registration": "Registration",
+        "method": "Method",
+        "amount": "Amount",
+        "status": "Status",
+        "checkedBy": "Checked by",
+        "created": "Created"
+      },
+      "csv": {
+        "id": "Payment",
+        "reference": "Reference",
+        "type": "Type",
+        "course": "Course",
+        "payerName": "Payer",
+        "payerEmail": "Payer email",
+        "amount": "Amount (USD)",
+        "refunded": "Refunded",
+        "paid": "Paid on",
+        "method": "Method",
+        "status": "Status",
+        "created": "Created",
+        "checkedBy": "Checked by"
+      },
+      "panel": {
+        "for": "For"
+      },
+      "detail": {
+        "back": "Back to payments",
+        "payer": "Payer and order",
+        "money": "Money",
+        "studentId": "Student ID",
+        "received": "Received",
+        "refundable": "Still refundable",
+        "policy": "Refund policy gives",
+        "providerReference": "Bakong reference",
+        "transferReference": "Transfer reference",
+        "quote": "Price at checkout",
+        "subtotal": "Subtotal",
+        "discount": "Discount",
+        "total": "Total",
+        "notApplied": "Not applied: {reason}",
+        "enrollments": "Enrollments",
+        "noEnrollments": "No enrollments on this payment.",
+        "documents": "Documents",
+        "noDocuments": "Documents are issued when a payment is paid.",
+        "download": "Download",
+        "downloadNamed": "Download {number}",
+        "refunds": "Refunds",
+        "noRefunds": "No refunds.",
+        "timeline": "Timeline",
+        "system": "Automatic"
+      },
+      "actions": {
+        "verify": "Mark verified",
+        "verifyTitle": "Mark this payment verified?",
+        "verifyText": "{id} from {name} for {amount}. This confirms the order and cannot be undone. Check the bank record first.",
+        "reject": "Reject",
+        "rejectTitle": "Reject this payment?",
+        "rejectText": "{id} from {name} for {amount}. This cannot be undone.",
+        "rejectReasonHint": "The payer receives this reason by email.",
+        "returnReference": "Bank reference of the money sent back",
+        "refund": "Refund",
+        "refundTitle": "Refund this payment",
+        "refundText": "{id} from {name}, paid {amount}. A refund cannot be undone.",
+        "refundConfirm": "Make refund",
+        "amount": "Amount (USD)",
+        "amountHint": "Up to {refundable}. The refund policy gives {policy}.",
+        "reason": "Reason",
+        "method": "Refund method",
+        "methodProvider": "Through Bakong",
+        "methodManual": "Manual transfer",
+        "manualReference": "Transfer reference",
+        "cancelReferences": "Enrollments to cancel",
+        "cancelHint": "Needed for a partial refund. A full refund cancels all of them.",
+        "cancel": "Cancel",
+        "close": "Close",
+        "saving": "Saving",
+        "receivedText": "Received: {amount} {currency}.",
+        "returnReferenceHint": "Fill this in if you sent money back.",
+        "receivedUnknown": "Check the amount received on the payment page before you decide.",
+        "alreadyCancelled": "(already cancelled)"
+      },
+      "done": {
+        "approved": "{id} is marked verified.",
+        "rejected": "{id} is rejected.",
+        "refunded": "The refund on {id} is recorded."
+      },
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "forbidden": "Your role cannot do this.",
+        "invalid_status": "This payment changed. Close this window to see its current status.",
+        "course_full": "The seat hold ended and the course is full.",
+        "already_paid": "This order is already paid. Reject this extra payment and return the money.",
+        "batch_cancelled": "The batch is cancelled. Reject the payment and return the money.",
+        "payment_not_found": "This payment does not exist.",
+        "provider_refund_unavailable": "Bakong cannot refund this payment. Use a manual transfer.",
+        "provider_unavailable": "Bakong is not reachable. Nothing was changed.",
+        "documentNotReady": "The PDF is still being made. Try again shortly.",
+        "reasonRequired": "Enter a reason.",
+        "reasonTooLong": "Use 500 characters or fewer.",
+        "returnReferenceRequired": "Enter the bank reference of the money sent back.",
+        "amountInvalid": "Enter an amount above zero with at most two decimals.",
+        "amountTooHigh": "This is more than can still be refunded.",
+        "methodInvalid": "Choose a refund method.",
+        "manualReferenceRequired": "Enter the transfer reference.",
+        "cancelReferencesInvalid": "Choose which enrollments to cancel.",
+        "proofUnavailable": "The proof could not be opened. Try again."
+      },
+      "searchLabel": "Search payments",
+      "export": "Export for finance",
+      "checkedBy": {
+        "finance": "Finance",
+        "bakong": "Bakong"
+      },
+      "pages": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next",
+        "of": "Page {page} of {count}"
+      },
+      "showing": "Showing: {type}",
+      "showAll": "Show all"
+    },
+    "navWaiting": "{count, plural, one {# waiting} other {# waiting}}",
+    "batches": {
+      "loading": "Loading…",
+      "saving": "Saving…",
+      "leave": "You have unsaved changes. Leave without saving?",
+      "noTrainer": "No trainer assigned",
+      "seats": "{confirmed} confirmed, {held} held, {left} left of {capacity}",
+      "list": {
+        "subtitle": "Dates, sessions, seats, trainers and rosters",
+        "searchLabel": "Search batches by code or title",
+        "searchPlaceholder": "Search code or title",
+        "new": "New batch",
+        "statusFilter": "Filter by status",
+        "all": "All",
+        "category": "Category",
+        "allCategories": "All categories",
+        "trainer": "Trainer",
+        "allTrainers": "All trainers",
+        "from": "Starts from",
+        "to": "Starts until",
+        "loadError": "The batches could not be loaded.",
+        "noMatch": "No batch matches these filters.",
+        "empty": "There are no batches yet.",
+        "tableLabel": "Batches",
+        "columns": {
+          "batch": "Batch",
+          "dates": "Dates",
+          "trainers": "Trainers",
+          "status": "Status",
+          "capacity": "Capacity",
+          "deadline": "Deadline"
+        },
+        "until": "to {date}",
+        "pages": "Batch pages",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {count}"
+      },
+      "detail": {
+        "back": "Back to batches",
+        "notFound": "This batch was not found.",
+        "loadError": "The batch could not be loaded.",
+        "lockedCancelled": "This batch is cancelled, so it is read-only.",
+        "lockedCompleted": "This batch is completed, so it is read-only.",
+        "lockedArchived": "The course is archived, so this batch is read-only. It can still be completed or cancelled.",
+        "facts": "Batch facts",
+        "category": "Category",
+        "mode": "Format",
+        "starts": "Starts",
+        "ends": "Ends",
+        "deadline": "Register by",
+        "venue": "Venue",
+        "meetingUrl": "Meeting link",
+        "noLink": "None"
+      },
+      "status": {
+        "draft": "This batch is a draft. An Administrator publishes it on the course page.",
+        "draftLink": "Open the course page",
+        "close": "Close registration",
+        "closed": "Registration is closed.",
+        "reopen": "Reopen registration",
+        "reopened": "Registration is open again.",
+        "complete": "Mark completed",
+        "completeTitle": "Mark this batch completed?",
+        "completeText": "{code} becomes read-only and the certificate rules are applied. This cannot be undone.",
+        "completed": "The batch is marked completed.",
+        "cancel": "Cancel batch",
+        "cancelTitle": "Cancel batch {code}?",
+        "cancelText": "Every registration is cancelled and paid ones become due a refund, which the Accountant issues. This cannot be undone.",
+        "cancelConfirm": "Cancel the batch",
+        "cancelled": "The batch is cancelled.",
+        "reason": "Reason"
+      },
+      "edit": {
+        "title": "Edit batch",
+        "timeZone": "Times are Cambodia time.",
+        "startsAt": "Starts",
+        "endsAt": "Ends",
+        "deadline": "Registration deadline",
+        "capacity": "Capacity",
+        "venue": "Venue",
+        "meetingUrl": "Meeting link",
+        "meetingHint": "Optional. Must start with https://",
+        "save": "Save changes",
+        "saved": "Batch details saved."
+      },
+      "trainers": {
+        "title": "Trainers",
+        "lead": "Lead",
+        "makeLead": "Make lead",
+        "makeLeadName": "Make {name} the lead trainer",
+        "remove": "Remove",
+        "removeName": "Remove {name}",
+        "add": "Add a trainer",
+        "choose": "Choose a trainer",
+        "loading": "Loading trainers…",
+        "max": "A batch can have up to 10 trainers.",
+        "loadError": "The trainer list could not be loaded.",
+        "save": "Save trainers",
+        "saved": "Trainers saved."
+      },
+      "warnings": {
+        "title": "Saved, with trainer schedule overlaps:",
+        "overlap": "{name}: the session on {when} overlaps with {code} on {other}."
+      },
+      "sessions": {
+        "title": "Sessions",
+        "add": "Add session",
+        "generate": "Generate from weekly pattern",
+        "empty": "No sessions yet.",
+        "when": "{start} to {end}",
+        "location": "Location: {value}",
+        "link": "Link: {value}",
+        "batchValue": "{value} (batch default)",
+        "none": "None",
+        "attendance": "Attendance taken",
+        "edit": "Edit",
+        "editName": "Edit session {when}",
+        "delete": "Delete",
+        "deleteName": "Delete session {when}",
+        "deleteTitle": "Delete this session?",
+        "deleteText": "The session on {when} is removed. This cannot be undone.",
+        "deleteConfirm": "Delete session",
+        "deleted": "Session deleted.",
+        "addTitle": "Add session",
+        "editTitle": "Edit session",
+        "formHint": "Times are Cambodia time and must be inside the batch dates.",
+        "save": "Save session",
+        "saved": "Session saved.",
+        "startsAt": "Starts",
+        "endsAt": "Ends",
+        "topic": "Topic (optional)",
+        "locationField": "Location (optional)",
+        "locationHint": "Leave empty to use the batch venue: {venue}",
+        "linkField": "Meeting link (optional)",
+        "linkHint": "Leave empty to use the batch link. Must start with https://",
+        "generateHint": "Creates one session on each chosen weekday between the two dates. Times are Cambodia time.",
+        "generateConfirm": "Generate sessions",
+        "generated": "Sessions generated.",
+        "weekdays": "Weekdays",
+        "days": {
+          "1": "Mon",
+          "2": "Tue",
+          "3": "Wed",
+          "4": "Thu",
+          "5": "Fri",
+          "6": "Sat",
+          "7": "Sun"
+        },
+        "startTime": "Start time",
+        "endTime": "End time",
+        "from": "From",
+        "to": "To",
+        "replace": "Replace the existing sessions",
+        "replaceHint": "Removes every current session first. Not possible once attendance is taken on one."
+      },
+      "roster": {
+        "title": "Roster",
+        "export": "Export CSV",
+        "noTargets": "There is no other batch of this course to move people to.",
+        "loadError": "The roster could not be loaded.",
+        "loading": "Loading the roster…",
+        "empty": "Nobody has registered for this batch.",
+        "columns": {
+          "name": "Name",
+          "contact": "Contact",
+          "organization": "Organization",
+          "status": "Status",
+          "reference": "Reference",
+          "phone": "Phone",
+          "actions": "Actions"
+        },
+        "move": "Move",
+        "moveName": "Move {name} to another batch",
+        "cancel": "Cancel",
+        "cancelName": "Cancel the registration of {name}",
+        "cancelTitle": "Cancel this registration?",
+        "cancelText": "{name} ({reference}) loses the seat in this batch.",
+        "cancelConfirm": "Cancel registration",
+        "cancelled": "The registration of {name} is cancelled.",
+        "moveTitle": "Move {name} to another batch",
+        "moveText": "The price, payment, reference and status stay the same. Attendance and results stay with this batch and do not count in the new one.",
+        "target": "New batch",
+        "chooseBatch": "Choose a batch",
+        "option": "{code}, starts {date}, {status}, seats left: {left}",
+        "moveConfirm": "Move",
+        "moved": "{name} moved to {code}."
+      },
+      "dialog": {
+        "close": "Close",
+        "back": "Go back"
+      },
+      "errors": {
+        "check": "Check the highlighted fields.",
+        "invalid": "Check this field.",
+        "startsAtInvalid": "Enter a start date and time.",
+        "endsAtInvalid": "Enter an end date and time.",
+        "endsAtBeforeStart": "The end must be after the start.",
+        "endsBeforeStart": "The end must be after the start.",
+        "deadlineInvalid": "Enter a deadline.",
+        "deadlineAfterStart": "The deadline must not be after the start.",
+        "capacityInvalid": "Enter a whole number from 1 to 5000.",
+        "venueRequired": "Enter a venue.",
+        "venueTooLong": "Use 200 characters or fewer.",
+        "meetingUrlInvalid": "Enter a link that starts with https://",
+        "locationTooLong": "Use 200 characters or fewer.",
+        "topicTooLong": "Use 150 characters or fewer.",
+        "outsideBatch": "This is outside the batch dates.",
+        "weekdaysRequired": "Choose at least one weekday.",
+        "timeInvalid": "Enter a time.",
+        "dateInvalid": "Enter a valid date range.",
+        "reasonRequired": "Enter a reason.",
+        "reasonTooLong": "Use 500 characters or fewer.",
+        "trainerInvalid": "One of the trainers is not available.",
+        "batchInvalid": "Choose another batch of this course.",
+        "invalid_status": "This is not allowed in the current status. Reload the page to see the latest one.",
+        "deadline_passed": "The registration deadline has passed. Move the deadline later before reopening.",
+        "sessions_remaining": "Some sessions have not ended yet.",
+        "capacity_below_seats": "Capacity cannot be lower than the {seats} seats already taken.",
+        "sessions_outside_dates": "Some sessions would fall outside the new dates. Change or delete those sessions first.",
+        "no_sessions": "The pattern does not match any day in that date range.",
+        "too_many_sessions": "The pattern makes more than 100 sessions. Shorten the date range.",
+        "sessions_exist": "This batch already has sessions. Tick \"Replace the existing sessions\" to rebuild them.",
+        "attendance_exists": "Attendance has been taken, so this session cannot be removed or moved in time.",
+        "session_not_found": "This session no longer exists. Reload the page.",
+        "batch_not_found": "This batch no longer exists.",
+        "course_full": "That batch is full.",
+        "already_enrolled": "This student already has a place in that batch.",
+        "certificate_issued": "A valid certificate exists for this registration, so it cannot be moved.",
+        "registration_not_found": "This registration no longer exists. Reload the page.",
+        "forbidden": "Your role cannot do this.",
+        "generic": "Something went wrong. Try again."
+      }
     }
   },
   "Search": {
@@ -2207,5 +4107,134 @@
     "errorTitle": "Search is not working right now",
     "errorText": "Please try again in a moment.",
     "retry": "Try again"
+  },
+  "Checkout": {
+    "title": "Payment",
+    "loading": "Loading your order…",
+    "retry": "Try again",
+    "contact": "Contact us",
+    "missing": {
+      "title": "We could not find this payment link",
+      "text": "Check that you opened the full link from your email, or contact us."
+    },
+    "error": {
+      "title": "We could not load your order",
+      "text": "Check your connection and try again."
+    },
+    "start": {
+      "title": "Pay with Bakong KHQR",
+      "text": "We show you a QR code. Scan it with any banking app that supports KHQR.",
+      "againTitle": "That QR code has expired",
+      "againText": "Get a new one to pay. If you already paid with the old code, do not pay again: contact us.",
+      "payBy": "Pay by {time}",
+      "pay": "Show QR code",
+      "again": "Get a new QR code",
+      "starting": "Getting your QR code…",
+      "failure": {
+        "provider": "Bakong is not available right now. No payment was started. Please try again in a few minutes.",
+        "generic": "We could not get your QR code. Check your connection and try again.",
+        "transfer": "We could not start your bank transfer. Check your connection and try again."
+      },
+      "chooseTitle": "Choose how to pay",
+      "chooseText": "Both ways pay the same amount.",
+      "bankOnlyTitle": "Pay by bank transfer",
+      "bankOnlyText": "We show you the account to pay. Our staff check the transfer before it counts.",
+      "method": "Payment method",
+      "khqr": {
+        "label": "Bakong KHQR",
+        "text": "Scan a QR code. It confirms by itself."
+      },
+      "bank_transfer": {
+        "label": "Bank transfer",
+        "text": "Our staff check it, so it can take longer.",
+        "pay": "Show bank details",
+        "starting": "Getting the bank details…"
+      }
+    },
+    "scan": {
+      "title": "Scan to pay",
+      "text": "Open your banking app, scan the code and confirm the payment.",
+      "qrAlt": "KHQR code to pay {amount}",
+      "openApp": "Open banking app",
+      "expiresIn": "This code expires in {time}",
+      "expiring": "Checking whether your payment arrived…",
+      "waiting": "This page updates by itself once your payment is verified. You can also close it: we will email you.",
+      "offline": "We cannot check your payment right now. We keep trying, so do not pay twice.",
+      "paymentId": "Payment",
+      "switch": "Pay by bank transfer instead",
+      "switchHint": "If you already paid with this code, do not switch. This page updates by itself."
+    },
+    "result": {
+      "paid": {
+        "title": "Payment received",
+        "enrollment": "We received your payment for this course. We sent the details to your email.",
+        "group": "We received the payment for your group. We sent the details to your email.",
+        "membership": "We received your membership payment. My membership shows its current status."
+      },
+      "checking": {
+        "title": "We are checking your payment",
+        "text": "Our finance team is checking this payment. You do not need to pay again. We will email you when it is done."
+      },
+      "closed": {
+        "title": "This payment link is closed",
+        "text": "The time to pay has passed or the order was cancelled. If you already paid, do not pay again: contact us with the reference on this page."
+      },
+      "refunded": {
+        "title": "This payment was refunded",
+        "text": "Contact us with the reference on this page if you have questions about your refund."
+      },
+      "transferSent": {
+        "title": "We are checking your transfer",
+        "text": "Our finance team checks that the money arrived. This can take some time. Do not pay again. We will email you when it is done."
+      },
+      "rejected": {
+        "title": "Your payment was not accepted",
+        "text": "We closed this order, and any seat it held is released. The reason is in the email we sent you. If money left your account, do not pay again: contact us with the payment ID and reference."
+      }
+    },
+    "next": {
+      "membership": "My membership",
+      "enrollments": "My enrollments",
+      "join": "See membership",
+      "enroll": "Enroll again",
+      "courses": "Browse courses"
+    },
+    "summary": {
+      "title": "Order summary",
+      "seats": "{count, plural, one {# seat} other {# seats}}",
+      "starts": "Starts {date}",
+      "total": "Total",
+      "reference": "Reference"
+    },
+    "transfer": {
+      "title": "Pay by bank transfer",
+      "text": "Send the exact amount from your banking app, then tell us the transfer reference below.",
+      "heldUntil": "Your seat is held until {time}",
+      "amount": "Exact amount",
+      "bankName": "Bank",
+      "accountName": "Account name",
+      "accountNumber": "Account number",
+      "paymentId": "Payment ID",
+      "copy": "Copy",
+      "copied": "{field} copied",
+      "copyFailed": "We could not copy. Select the text and copy it yourself.",
+      "note": "Write {id} in the transfer note.",
+      "reference": "Transfer reference",
+      "proof": "Proof of transfer (optional)",
+      "proofHint": "JPG, PNG, WebP or PDF, at most 5 MB.",
+      "screenshot": "A screenshot does not confirm your payment. Our staff check that the money arrived.",
+      "submit": "Send for checking",
+      "submitting": "Sending…",
+      "khqr": "Pay with KHQR instead",
+      "errors": {
+        "transferReferenceRequired": "Enter the transfer reference from your bank.",
+        "transferReferenceTooLong": "Use at most 60 characters.",
+        "proofInvalid": "Choose a JPG, PNG, WebP or PDF file of at most 5 MB."
+      },
+      "failure": {
+        "upload": "We could not upload your file. Your reference is kept. Try again, or remove the file and send without it.",
+        "generic": "We could not send your details. Check your connection and try again."
+      }
+    }
   }
 }

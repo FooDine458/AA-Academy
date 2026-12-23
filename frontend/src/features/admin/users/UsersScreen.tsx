@@ -50,9 +50,14 @@ function formatDate(iso: string) {
   return Number.isNaN(date.getTime()) ? iso : dateFormatter.format(date);
 }
 
+function displayName(user: AdminUser) {
+  return user.name.trim() || user.email;
+}
+
 function initials(name: string) {
   return name
-    .split(/\s+/)
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase() ?? "")
     .join("");
@@ -156,11 +161,13 @@ export function UsersScreen() {
                 aria-hidden="true"
                 className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fdecec] text-[10px] font-bold text-admin-brand"
               >
-                {initials(row.original.name)}
+                {initials(displayName(row.original))}
               </span>
               <div className="min-w-0">
-                <p className="text-[13px] font-bold text-admin-ink">{row.original.name}</p>
-                <p className="mt-0.5 text-[12px] text-admin-muted">{row.original.email}</p>
+                <p className="text-[13px] font-bold text-admin-ink">{displayName(row.original)}</p>
+                {row.original.name.trim() !== "" && (
+                  <p className="mt-0.5 text-[12px] text-admin-muted">{row.original.email}</p>
+                )}
               </div>
             </div>
           ),
@@ -201,7 +208,7 @@ export function UsersScreen() {
                 type="button"
                 variant="outline"
                 size="xs"
-                aria-label={tUsers("delete.label", { name: user.name })}
+                aria-label={tUsers("delete.label", { name: displayName(user) })}
                 className="border-destructive/30 text-destructive shadow-none hover:bg-destructive/5"
                 onClick={(event) => {
                   deleteTriggerRef.current = event.currentTarget;
@@ -221,7 +228,7 @@ export function UsersScreen() {
 
   const csvColumns = useMemo<CsvColumn<AdminUser>[]>(
     () => [
-      { header: tUsers("columns.name"), value: (user) => user.name },
+      { header: tUsers("columns.name"), value: displayName },
       { header: tUsers("columns.email"), value: (user) => user.email },
       { header: tUsers("columns.role"), value: (user) => t(`roles.${user.role}`) },
       { header: tUsers("columns.created"), value: (user) => formatDate(user.createdAt) },

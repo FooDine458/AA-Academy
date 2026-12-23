@@ -31,6 +31,7 @@ import {
   AdminPageHeader,
   AdminStatCard,
 } from "../components/AdminPage";
+import { TrainerAccess, useTrainerAccounts } from "./TrainerAccess";
 import { TrainerAvatar } from "./TrainerAvatar";
 
 type LoadState =
@@ -46,6 +47,7 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [courses, setCourses] = useState<AdminCourse[]>([]);
   const [attempt, setAttempt] = useState(0);
+  const logins = useTrainerAccounts();
 
   useEffect(() => {
     let active = true;
@@ -172,6 +174,7 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
             <TrainerCard
               trainer={trainer}
               courses={courses.filter((c) => c.trainerId === trainer.id)}
+              logins={logins}
             />
           )}
           aside={
@@ -198,7 +201,15 @@ export function TrainersScreen({ deleted }: { deleted?: { id: string; name: stri
   );
 }
 
-function TrainerCard({ trainer, courses }: { trainer: AdminTrainer; courses: AdminCourse[] }) {
+function TrainerCard({
+  trainer,
+  courses,
+  logins,
+}: {
+  trainer: AdminTrainer;
+  courses: AdminCourse[];
+  logins: ReturnType<typeof useTrainerAccounts>;
+}) {
   const tTrainers = useTranslations("Admin.trainers");
   const style = CATEGORY_STYLE[trainer.category];
   return (
@@ -241,6 +252,11 @@ function TrainerCard({ trainer, courses }: { trainer: AdminTrainer; courses: Adm
         </ul>
       ) : null}
       <div className="mt-auto pt-3.5">
+        {logins.enabled && (
+          <div className="border-t border-admin-line py-3">
+            <TrainerAccess trainer={trainer} logins={logins} />
+          </div>
+        )}
         <div className="flex items-center justify-between gap-3 border-t border-admin-line pt-3 text-[12px] font-bold text-admin-brand">
           <NextLink
             href={`/admin/trainers/${encodeURIComponent(trainer.id)}`}

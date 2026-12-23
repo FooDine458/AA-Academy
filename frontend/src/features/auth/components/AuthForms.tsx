@@ -122,6 +122,7 @@ export function LoginForm() {
   const locale = useLocale();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
+  const staffLogin = next?.startsWith("/admin") ?? false;
   const googleFailed = params.get("error") === "google";
   const [failure, setFailure] = useState<number | null>(null);
   const { register, handleSubmit, setError, formState } = useForm<LoginInput>({
@@ -144,13 +145,16 @@ export function LoginForm() {
 
   return (
     <>
-      <AuthHeading title={t("login.title")} lead={t("login.lead")} />
+      <AuthHeading
+        title={t("login.title")}
+        lead={staffLogin ? t("login.staffLead") : t("login.lead")}
+      />
       {googleFailed && failure === null && (
         <div className="mt-6">
           <Alert>{t("google.failed")}</Alert>
         </div>
       )}
-      <GoogleSignIn next={next} />
+      {!staffLogin && <GoogleSignIn next={next} />}
       <form
         onSubmit={(e) => void handleSubmit(onSubmit)(e)}
         noValidate
@@ -196,18 +200,23 @@ export function LoginForm() {
           <input type="checkbox" className={CHECKBOX} {...register("remember")} />
           {t("login.remember")}
         </label>
+        <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+          {t("login.sessionNote")}
+        </p>
         <SubmitButton
           busy={formState.isSubmitting}
           label={t("login.submit")}
           busyLabel={t("login.submitting")}
         />
       </form>
-      <p className="mt-[22px] text-center text-sm text-muted-foreground">
-        {t("login.switchText")}{" "}
-        <Link href="/register" className={LINK}>
-          {t("login.switchLink")}
-        </Link>
-      </p>
+      {!staffLogin && (
+        <p className="mt-[22px] text-center text-sm text-muted-foreground">
+          {t("login.switchText")}{" "}
+          <Link href="/register" className={LINK}>
+            {t("login.switchLink")}
+          </Link>
+        </p>
+      )}
     </>
   );
 }

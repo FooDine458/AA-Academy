@@ -1,241 +1,189 @@
-"use client";
-
-import {
-  AlertTriangleIcon,
-  ArrowLeftIcon,
-  CheckCircle2Icon,
-  MailIcon,
-  RefreshCwIcon,
-} from "lucide-react";
-import NextLink from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "@/components/admin/button";
-import { AdminPageHeader } from "@/features/admin/components/AdminPage";
-import { Info, InfoCard } from "@/features/admin/registrations/RegistrationDetail";
-import { errorStatus } from "@/features/auth/components/FormParts";
-import {
-  ApiError,
-  getAdminInquiry,
-  setAdminInquiryStatus,
-  type AdminInquiry,
-} from "@/lib/api/client";
+import type { AdminInquiry } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 
-import { InquiryStatusBadge } from "./InquiriesScreen";
-import type { InquiryStatus } from "./rules";
+import { ADMIN_BTN_OUTLINE, ADMIN_BTN_RED } from "../components/AdminPage";
+import { dueLabel, isOverdue, mailtoHref, replyDueAt, subjectOf } from "./rules";
 
-type LoadState =
-  | { attempt: number; status: "notFound" | "error" }
-  | { attempt: number; status: "ready"; inquiry: AdminInquiry };
+const SAVED_ANSWERS = ["groupPrice", "dates", "payment"] as const;
 
-type Failure = "invalidStatus" | "forbidden" | "generic";
+export type Failure = "invalidStatus" | "forbidden" | "generic";
 
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Phnom_Penh",
-});
+/** The reading card: facts, message and a reply that opens in the staff member's email app. */
+export function InquiryDetail({
+  ref,
+  inquiry: i,
+  now,
+  when,
+  draft,
+  onDraft,
+  saving,
+  busy,
+  failure,
+  onToggleStatus,
+}: {
+  ref: Ref<HTMLElement>;
+  inquiry: AdminInquiry;
+  now: number;
+  when: string;
+  draft: string;
+  onDraft: (text: string) => void;
+  saving: boolean;
+  /** Any inquiry is saving; one change runs at a time. */
+  busy: boolean;
+  failure: Failure | null;
+  onToggleStatus: () => void;
+}) {
+  const t = useTranslations("Admin.inquiries");
+  const [emptyFor, setEmptyFor] = useState<string | null>(null);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
+  const empty = emptyFor === i.id && !draft.trim();
+  const subject = subjectOf(i.message);
+  const answer = (key: (typeof SAVED_ANSWERS)[number]) => t(`saved.${key}.text`, { name: i.name });
 
-function failureOf(e: unknown): Failure {
-  const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : undefined;
-  if (code === "invalid_status") return "invalidStatus";
-  return errorStatus(e) === 403 ? "forbidden" : "generic";
-}
-
-// T5.8b: one contact inquiry with full message, mailto link and close/reopen actions.
-export function InquiryDetail({ id }: { id: string }) {
-  const tInq = useTranslations("Admin.inquiries");
-  const tDetail = useTranslations("Admin.inquiries.detail");
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<LoadState | null>(null);
-  const state = loaded?.attempt === attempt ? loaded : { status: "loading" as const };
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  const [changed, setChanged] = useState<InquiryStatus | null>(null);
-  const noticeRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    getAdminInquiry(id).then(
-      ({ inquiry }) => {
-        if (active) setLoaded({ attempt, status: "ready", inquiry });
-      },
-      (e) => {
-        if (!active || errorStatus(e) === 401) return;
-        setLoaded({ attempt, status: errorStatus(e) === 404 ? "notFound" : "error" });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [id, attempt]);
-
-  async function change(next: InquiryStatus) {
-    setFailure(null);
-    setChanged(null);
-    setSaving(true);
-    try {
-      const { inquiry } = await setAdminInquiryStatus(id, next);
-      setLoaded({ attempt, status: "ready", inquiry });
-      setChanged(next);
-      requestAnimationFrame(() => noticeRef.current?.focus());
-    } catch (e) {
-      if (errorStatus(e) !== 401) setFailure(failureOf(e));
-    } finally {
-      setSaving(false);
-    }
+  // A saved answer replaces an empty box or another saved answer, never typed text.
+  function insert(key: (typeof SAVED_ANSWERS)[number]) {
+    const keep = draft.trim() && !SAVED_ANSWERS.some((k) => answer(k) === draft);
+    onDraft(keep ? `${draft}\n\n${answer(key)}` : answer(key));
   }
-
-  const back = (
-    <NextLink
-      href="/admin/inquiries"
-      className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-admin-muted hover:text-admin-ink focus-visible:ring-3 focus-visible:ring-admin-ink/25 focus-visible:outline-none"
-    >
-      <ArrowLeftIcon aria-hidden="true" className="size-4" />
-      {tDetail("back")}
-    </NextLink>
-  );
-
-  if (state.status === "loading") {
-    return (
-      <section className="flex flex-col gap-5">
-        {back}
-        <div role="status" aria-label={tDetail("loading")} className="flex flex-col gap-4">
-          <div className="h-10 w-64 animate-pulse rounded-md bg-admin-soft" />
-          <div className="h-48 animate-pulse rounded-xl bg-[#ebe8e3]" />
-        </div>
-      </section>
-    );
-  }
-
-  if (state.status !== "ready") {
-    const notFound = state.status === "notFound";
-    return (
-      <section className="flex flex-col gap-5">
-        {back}
-        <div className="rounded-xl border border-destructive/40 bg-white p-6 md:p-8">
-          <div className="flex items-start gap-3">
-            <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
-            <div>
-              <h1 className="text-lg font-bold">
-                {notFound ? tDetail("notFoundTitle") : tInq("loadErrorTitle")}
-              </h1>
-              <p className="mt-1 text-sm leading-relaxed text-admin-muted">
-                {notFound ? tDetail("notFoundText", { id }) : tInq("loadErrorText")}
-              </p>
-            </div>
-          </div>
-          {!notFound && (
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-5"
-              onClick={() => setAttempt((n) => n + 1)}
-            >
-              <RefreshCwIcon aria-hidden="true" />
-              {tInq("retry")}
-            </Button>
-          )}
-        </div>
-      </section>
-    );
-  }
-
-  const inq = state.inquiry;
-  const topicLabel = tInq(`topics.${inq.topic}`);
-  const replyHref = `mailto:${inq.email}?subject=${encodeURIComponent(`Re: ${topicLabel} (${inq.id})`)}`;
 
   return (
-    <section className="flex flex-col gap-5">
-      {back}
-      <AdminPageHeader
-        title={inq.name}
-        subtitle={tDetail("receivedOn", { date: dateTime.format(new Date(inq.createdAt)) })}
-        actions={<InquiryStatusBadge status={inq.status} />}
-      />
-
-      {changed && (
-        <p
-          ref={noticeRef}
-          tabIndex={-1}
-          role="status"
-          className="flex items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
-        >
-          <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {tDetail(`changed.${changed}`)}
-        </p>
-      )}
-
-      {failure && (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm font-semibold text-destructive"
-        >
-          {tDetail(`errors.${failure}`)}
-        </p>
-      )}
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <InfoCard title={tDetail("senderTitle")}>
-          <Info label={tInq("csv.id")} mono>
-            {inq.id}
-          </Info>
-          <Info label={tInq("csv.email")}>
-            <a className="break-all underline underline-offset-2" href={`mailto:${inq.email}`}>
-              {inq.email}
-            </a>
-          </Info>
-          <Info label={tInq("csv.phone")}>
-            {inq.phone ? (
-              <a className="underline underline-offset-2" href={`tel:${inq.phone}`}>
-                {inq.phone}
-              </a>
-            ) : (
-              tDetail("none")
-            )}
-          </Info>
-          <Info label={tInq("columns.topic")}>{topicLabel}</Info>
-          <Info label={tInq("csv.locale")}>{tInq(`locales.${inq.locale}`)}</Info>
-          {inq.closedAt && (
-            <Info label={tInq("csv.closedAt")}>{dateTime.format(new Date(inq.closedAt))}</Info>
-          )}
-        </InfoCard>
-
-        <div className="rounded-xl border border-admin-border bg-white p-5 md:p-6">
-          <h2 className="text-lg font-bold">{tDetail("messageTitle")}</h2>
-          <p className="mt-4 text-sm leading-relaxed whitespace-pre-wrap text-admin-ink">
-            {inq.message}
-          </p>
+    <section
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby="inquiry-title"
+      className="min-w-0 grow-[999] basis-[520px] scroll-mt-4 rounded-[20px] border border-admin-border bg-white px-6 py-[22px] outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20 max-sm:px-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_320px] max-sm:basis-full">
+          <p className="font-mono text-xs font-bold text-admin-muted">{i.id}</p>
+          <h2 id="inquiry-title" className="mt-1.5 text-xl leading-[1.35] font-bold break-words">
+            {subject}
+          </h2>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          aria-disabled={busy}
+          onClick={onToggleStatus}
+          className={cn(
+            "h-9 px-3.5 text-[13px] font-semibold aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
+            ADMIN_BTN_OUTLINE,
+          )}
+        >
+          {saving ? t("saving") : i.status === "open" ? t("close") : t("reopen")}
+        </Button>
       </div>
 
-      <div className="rounded-xl border border-admin-border bg-white p-5 md:p-6">
-        <h2 className="text-lg font-bold">{tDetail("statusTitle")}</h2>
-        <p className="mt-1 text-sm text-admin-muted">{tDetail("statusLead")}</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {inq.status === "open" ? (
-            <Button type="button" disabled={saving} onClick={() => void change("closed")}>
-              {saving ? tDetail("saving") : tDetail("close")}
-            </Button>
+      {failure ? (
+        <p role="alert" className="mt-3 text-[13px] font-semibold text-[#b91c1c]">
+          {t(`errors.${failure}`)}
+        </p>
+      ) : null}
+      {isOverdue(i, now) ? (
+        <p className="mt-4 rounded-xl bg-admin-warn-bg px-4 py-3 text-[13px] font-semibold text-admin-warn-text">
+          {t("overdueNote", { due: dueLabel(replyDueAt(i.createdAt)) })}
+        </p>
+      ) : null}
+
+      <dl className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-5 gap-y-3.5 rounded-[14px] bg-admin-soft px-[18px] py-4 text-[13px] xl:grid-cols-[1fr_1.5fr_1fr_1fr]">
+        <Fact label={t("facts.from")}>{i.name}</Fact>
+        <Fact label={t("facts.email")}>
+          <a className="rounded-sm hover:underline" href={mailtoHref(i.email, "", "")}>
+            {i.email}
+          </a>
+        </Fact>
+        <Fact label={t("facts.phone")}>
+          {i.phone ? (
+            <a className="rounded-sm hover:underline" href={`tel:${i.phone}`}>
+              {i.phone}
+            </a>
           ) : (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={saving}
-              onClick={() => void change("open")}
-            >
-              {saving ? tDetail("saving") : tDetail("reopen")}
-            </Button>
+            t("facts.none")
           )}
-          <Button asChild variant="outline">
-            <a href={replyHref}>
-              <MailIcon aria-hidden="true" />
-              {tDetail("reply")}
+        </Fact>
+        <Fact label={t("facts.topic")}>{t(`topics.${i.topic}`)}</Fact>
+      </dl>
+
+      <div className="mt-[22px] max-w-[620px]">
+        <p className="text-xs text-admin-muted">
+          {i.name} · {when}
+        </p>
+        <p
+          lang={i.locale}
+          className="mt-1.5 rounded-2xl rounded-bl-[4px] border border-admin-control px-[18px] py-3.5 text-sm leading-[1.65] break-words whitespace-pre-wrap"
+        >
+          {i.message}
+        </p>
+      </div>
+
+      <div className="mt-[26px] border-t border-admin-border pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <label htmlFor="inquiry-reply" className="text-sm font-bold">
+            {t("reply.label")}
+          </label>
+          <div role="group" aria-label={t("reply.saved")} className="flex flex-wrap gap-1.5">
+            {SAVED_ANSWERS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => insert(key)}
+                className="h-8 cursor-pointer rounded-full border border-admin-control bg-white px-3 text-xs font-semibold outline-none hover:bg-admin-soft focus-visible:ring-3 focus-visible:ring-admin-ink/20"
+              >
+                {t(`saved.${key}.label`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <textarea
+          ref={replyRef}
+          id="inquiry-reply"
+          value={draft}
+          onChange={(e) => onDraft(e.target.value)}
+          aria-invalid={empty}
+          aria-describedby={empty ? "inquiry-reply-error" : undefined}
+          placeholder={t("reply.placeholder")}
+          className="mt-3 block min-h-[132px] w-full resize-y rounded-[14px] border border-admin-control bg-[#faf9f7] px-4 py-3.5 text-sm leading-[1.6] outline-none placeholder:text-[#746f67] focus-visible:ring-3 focus-visible:ring-admin-ink/20 aria-invalid:border-[#b91c1c]"
+        />
+        <div className="mt-3 flex justify-end">
+          <Button asChild className={cn("h-11 px-[22px] text-[13px] font-bold", ADMIN_BTN_RED)}>
+            <a
+              href={mailtoHref(i.email, t("reply.subject", { subject, id: i.id }), draft.trim())}
+              onClick={(e) => {
+                if (draft.trim()) return;
+                e.preventDefault();
+                // Render the error first so focusing the box reads it.
+                flushSync(() => setEmptyFor(i.id));
+                replyRef.current?.focus();
+              }}
+            >
+              {t("reply.open")}
             </a>
           </Button>
         </div>
+        {empty ? (
+          <p
+            id="inquiry-reply-error"
+            role="alert"
+            className="mt-2.5 text-right text-xs font-semibold text-[#b91c1c]"
+          >
+            {t("reply.empty")}
+          </p>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-admin-muted">{label}</dt>
+      <dd className="mt-[3px] font-semibold [overflow-wrap:anywhere]">{children}</dd>
+    </div>
   );
 }

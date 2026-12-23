@@ -1,15 +1,15 @@
-import { CheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { features } from "@/lib/features";
 
-// Phase 1: information only. Price shows "coming soon" and every call to action goes to
-// the inquiry form; purchase, renewal and cancellation arrive with Phase 2 payments.
+import { ExampleAmount, PercentText } from "./MemberPercent";
+import { PlanCard } from "./PlanCard";
+
+// With the membership flag off this is the Phase 1 page: information only, price "coming soon".
 export const INQUIRY_HREF = "/contact#inquiry";
-
-const benefits = ["discount", "memberPrice", "automatic", "manage"] as const;
 
 export function MembershipHero() {
   const t = useTranslations("Membership");
@@ -28,10 +28,10 @@ export function MembershipHero() {
               </span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/80">
-              {t("hero.lead")}
+              <PercentText id="hero.lead" />
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg">
+              <Button asChild size="lg" variant={features.membership ? "secondary" : "default"}>
                 <Link href={INQUIRY_HREF}>{t("hero.ask")}</Link>
               </Button>
               <Button asChild size="lg" variant="secondary">
@@ -40,31 +40,7 @@ export function MembershipHero() {
             </div>
           </div>
 
-          <div className="w-full max-w-md rounded-[1.75rem] border border-border bg-card p-8 shadow-[0_30px_60px_rgb(37_36_34/0.08)] md:p-9">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="eyebrow text-muted-foreground">{t("plan.label")}</h2>
-              <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand-deep">
-                {t("plan.period")}
-              </span>
-            </div>
-            <p className="mt-6 text-5xl font-bold tracking-tight">{t("plan.price")}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{t("plan.priceNote")}</p>
-            <ul className="mt-6 flex flex-col gap-3.5 border-t border-border pt-6">
-              {benefits.map((key) => (
-                <li key={key} className="flex gap-3 leading-snug">
-                  <CheckIcon
-                    aria-hidden
-                    className="mt-0.5 size-5 shrink-0 text-status-open"
-                    strokeWidth={2.6}
-                  />
-                  {t(`plan.benefits.${key}`)}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-7 rounded-full bg-charcoal px-5 py-3.5 text-center text-sm font-bold text-white">
-              {t("plan.status")}
-            </p>
-          </div>
+          <PlanCard />
         </div>
       </div>
     </section>
@@ -87,7 +63,9 @@ export function StepsSection() {
               {String(i + 1).padStart(2, "0")}
             </span>
             <h3 className="mt-4 text-xl font-bold">{t(`${key}.title`)}</h3>
-            <p className="mt-2.5 leading-relaxed text-foreground/80">{t(`${key}.text`)}</p>
+            <p className="mt-2.5 leading-relaxed text-foreground/80">
+              {key === "register" ? <PercentText id="steps.register.text" /> : t(`${key}.text`)}
+            </p>
           </li>
         ))}
       </ol>
@@ -110,15 +88,23 @@ export function PricingSection() {
         <dl className="mt-7">
           <div className={`${row} border-white/15`}>
             <dt className="text-white/80">{t("example.fullPrice")}</dt>
-            <dd>{t("example.fullAmount")}</dd>
+            <dd>
+              <ExampleAmount of="full" />
+            </dd>
           </div>
           <div className={`${row} border-white/15`}>
-            <dt className="text-white/80">{t("example.discount")}</dt>
-            <dd className="text-emerald-300">{t("example.discountAmount")}</dd>
+            <dt className="text-white/80">
+              <PercentText id="example.discount" />
+            </dt>
+            <dd className="text-emerald-300">
+              <ExampleAmount of="discount" />
+            </dd>
           </div>
           <div className="flex justify-between gap-4 border-t border-white/30 pt-4 text-xl font-bold">
             <dt>{t("example.total")}</dt>
-            <dd>{t("example.totalAmount")}</dd>
+            <dd>
+              <ExampleAmount of="total" />
+            </dd>
           </div>
         </dl>
       </div>
@@ -134,7 +120,7 @@ export function PricingSection() {
             </li>
           ))}
           <li className="rounded-full bg-brand/10 px-3.5 py-1.5 text-brand-deep">
-            {t("stacking.member")}
+            <PercentText id="stacking.member" />
           </li>
         </ul>
       </div>
@@ -142,7 +128,9 @@ export function PricingSection() {
   );
 }
 
-const rules = ["renewal", "cancel", "expired", "terms"] as const;
+const rules = features.membership
+  ? (["renewalOpen", "cancel", "expiredOpen", "termsOpen"] as const)
+  : (["renewal", "cancel", "expired", "terms"] as const);
 
 export function ManageSection() {
   const t = useTranslations("Membership.manage");

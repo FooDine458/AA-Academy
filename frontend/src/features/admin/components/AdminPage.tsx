@@ -11,12 +11,16 @@ export const ADMIN_BTN_PRIMARY =
   "bg-admin-ink text-white shadow-none hover:bg-black focus-visible:ring-admin-ink/25 focus-visible:ring-offset-0";
 export const ADMIN_BTN_OUTLINE =
   "border-admin-control bg-white text-admin-ink shadow-none hover:border-[#d6d1c9] hover:bg-admin-soft focus-visible:ring-admin-ink/20 focus-visible:ring-offset-0";
+/** The red main action on a board: Save, Create, Send. */
+export const ADMIN_BTN_RED =
+  "bg-[#d5141c] text-white shadow-none hover:bg-[#b91c1c] focus-visible:ring-[#d5141c]/25 focus-visible:ring-offset-0";
 export const ADMIN_PANEL = "rounded-xl border border-admin-border bg-white";
 export const ADMIN_CELL_LINK = "text-[13px] font-bold text-admin-brand hover:underline";
 
 function initials(name: string) {
   return name
-    .split(/\s+/)
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase())
     .join("");
@@ -27,16 +31,17 @@ export function AdminUserChip() {
   const t = useTranslations("Admin");
   const { user } = useSession();
   if (!user) return null;
+  const name = user.name.trim() || user.email;
   return (
     <span className="inline-flex h-11 items-center gap-2.5 rounded-full border border-admin-control bg-white pr-4 pl-1">
       <span
         aria-hidden="true"
         className="flex size-9 items-center justify-center rounded-full bg-[#fdecec] text-[13px] font-bold text-admin-brand"
       >
-        {initials(user.name)}
+        {initials(name)}
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="max-w-36 truncate text-[13px] font-bold text-admin-ink">{user.name}</span>
+        <span className="max-w-36 truncate text-[13px] font-bold text-admin-ink">{name}</span>
         <span className="text-[11px] text-admin-muted">{t(`roles.${user.role}`)}</span>
       </span>
     </span>
@@ -94,7 +99,7 @@ export function AdminStatCard({
       <p className="text-[13px] text-admin-muted">{label}</p>
       <p
         className={cn(
-          "mt-2 text-[32px] leading-tight font-bold tabular-nums",
+          "mt-1.5 text-[32px] leading-tight font-bold",
           tone === "warn" && "text-admin-warn-text",
           tone === "success" && "text-[#166534]",
           tone === "muted" && "text-admin-muted",

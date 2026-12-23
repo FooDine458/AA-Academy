@@ -35,12 +35,24 @@ test("Dashboard search always shows the latest search, and paging stays in the U
 
 test("Confirming never moves the panel on to the next person", async ({ page, request }) => {
   const snapshot = await (await request.get("/dev/mock-registrations")).json();
+  // Nothing is owed for this one: with the payments flag on, an unpaid seat cannot be confirmed.
+  const free = {
+    ...snapshot.registrations[0],
+    reference: "ENR-2026-009998",
+    courseCode: "AI2701-201",
+    status: "pending",
+  };
   try {
+    await request.put("/dev/mock-registrations", {
+      data: { registrations: [free, ...snapshot.registrations] },
+    });
     await login(page, "admin@example.com", { next: "/admin/registrations?status=pending" });
-    const rows = page.locator("tbody tr");
+    // Not the "nothing found" row, which replaces the last registration.
+    const rows = page.locator("tbody tr").filter({ hasText: /ENR-\d/ });
     const confirm = page.getByRole("button", { name: "Confirm", exact: true });
     await expect(confirm).toBeVisible();
     const before = await rows.count();
+    await page.getByRole("button", { name: /ENR-2026-009998/ }).click();
     await confirm.click();
     await expect(page.getByRole("status").filter({ hasText: "is now confirmed" })).toBeFocused();
     await expect(rows).toHaveCount(before - 1);

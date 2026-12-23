@@ -5,7 +5,7 @@ import { ExternalLinkIcon, MenuIcon, ShieldAlertIcon, XIcon } from "lucide-react
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 
 import { activeNavItem, canAccessAdminPath, visibleNavItems } from "../nav";
 import { ADMIN_BTN_PRIMARY } from "./AdminPage";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
+import { useNavCounts } from "./useNavCounts";
 
 function CenteredCard({ children }: { children: ReactNode }) {
   return (
@@ -48,15 +50,18 @@ function SidebarContent({
   role,
   pathname,
   onNavigate,
+  onChangePassword,
 }: {
   role: StaffRole;
   pathname: string;
   onNavigate?: () => void;
+  onChangePassword: (trigger: HTMLButtonElement) => void;
 }) {
   const t = useTranslations("Admin");
   const { logout } = useSession();
   const items = visibleNavItems(role);
   const activeItem = activeNavItem(pathname);
+  const counts = useNavCounts(role);
 
   return (
     <div className="relative flex h-full flex-col px-4 pt-7 pb-5">
@@ -90,28 +95,55 @@ function SidebarContent({
         </span>
       </NextLink>
 
-      <nav aria-label={t("navLabel")} className="mt-8 flex-1 overflow-y-auto">
-        <ul className="flex flex-col gap-1">
-          {items.map(({ key, href, Icon }) => {
+      <nav aria-label={t("navLabel")} className="mt-7 flex-1 overflow-y-auto">
+        <ul className="flex flex-col gap-1 [@media(max-height:960px)]:gap-0.5">
+          {items.map(({ key, href, Icon, pages }) => {
             const active = activeItem?.key === key;
+            const openPage = pages?.find((page) => pathname.startsWith(page.href));
+            const count = counts[key];
             return (
               <li key={key}>
                 <NextLink
                   href={href}
                   onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
+                  aria-current={active && !openPage ? "page" : undefined}
                   className={cn(
-                    "block rounded-lg px-3.5 py-2.5 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/40",
+                    "flex h-[42px] items-center [@media(max-height:960px)]:h-9 justify-between gap-2 rounded-[10px] px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset",
                     active
-                      ? "bg-admin-sidebar-active text-white"
-                      : "text-white/60 hover:bg-white/5 hover:text-white",
+                      ? "bg-white/10 text-white"
+                      : "text-[#94a3b8] hover:bg-white/5 hover:text-white",
                   )}
                 >
-                  <div className="flex items-center gap-2">
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Icon aria-hidden="true" className="size-[18px] shrink-0" />
                     <span>{t(`nav.${key}`)}</span>
-                  </div>
+                  </span>
+                  {count ? (
+                    <span className="rounded-full bg-[#d5141c] px-2 py-0.5 text-[11px] leading-snug font-bold text-white">
+                      <span aria-hidden="true">{count}</span>
+                      <span className="sr-only">{t("navWaiting", { count })}</span>
+                    </span>
+                  ) : null}
                 </NextLink>
+                {active && pages ? (
+                  <ul className="mt-1 flex flex-col gap-0.5 pl-[30px]">
+                    {pages.map((page) => (
+                      <li key={page.key}>
+                        <NextLink
+                          href={page.href}
+                          onClick={onNavigate}
+                          aria-current={openPage === page ? "page" : undefined}
+                          className={cn(
+                            "flex h-9 items-center rounded-[10px] [@media(max-height:960px)]:h-7 px-3 text-[13px] font-semibold outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset",
+                            openPage === page ? "text-white" : "text-[#94a3b8]",
+                          )}
+                        >
+                          {t(`sectionTabs.${page.key}`)}
+                        </NextLink>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </li>
             );
           })}
@@ -126,6 +158,16 @@ function SidebarContent({
           {t("viewSite")}
           <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
         </NextLink>
+        <button
+          type="button"
+          onClick={(event) => {
+            onChangePassword(event.currentTarget);
+            onNavigate?.();
+          }}
+          className="flex w-full cursor-pointer items-center rounded-lg px-3.5 py-2 text-left text-[13px] font-semibold text-white/85 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
+        >
+          {t("changePassword.action")}
+        </button>
         <button
           type="button"
           onClick={() => void logout()}
@@ -145,6 +187,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { status, user } = useSession();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const passwordTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   if (status === "loading") {
     return (
@@ -214,7 +258,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </a>
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-admin-sidebar lg:flex">
-        <SidebarContent role={role} pathname={pathname} />
+        <SidebarContent
+          role={role}
+          pathname={pathname}
+          onChangePassword={(trigger) => {
+            passwordTriggerRef.current = trigger;
+            setPasswordOpen(true);
+          }}
+        />
       </aside>
 
       <div className="flex min-h-svh flex-col lg:pl-60">
@@ -236,6 +287,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 role={role}
                 pathname={pathname}
                 onNavigate={() => setMobileOpen(false)}
+                onChangePassword={(trigger) => {
+                  passwordTriggerRef.current = trigger;
+                  setPasswordOpen(true);
+                }}
               />
             </SheetContent>
           </Sheet>
@@ -277,6 +332,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           )}
         </main>
       </div>
+
+      <ChangePasswordDialog
+        open={passwordOpen}
+        onOpenChange={setPasswordOpen}
+        returnFocusRef={passwordTriggerRef}
+      />
     </div>
   );
 }

@@ -97,8 +97,10 @@ Errors: `400 { "errors": { field: key } }` with keys `nameRequired`, `tooLong`, 
 Status: draft
 Auth: public
 Request: `{ email, password, remember: boolean }`
-Response: `200 { "user": { "id", "name", "email", "role" } }` and sets both session cookies; `remember` sets the refresh-cookie lifetime.
+Response: `200 { "user": { "id", "name", "email", "role" } }` and sets both session cookies; `remember` sets the refresh-cookie lifetime, capped at 7 days so everyone signs in at least weekly.
 Errors: `400` field errors (`emailInvalid`, `passwordRequired`); `401 { "code": "invalid_credentials" }`; `403 { "code": "email_not_verified" }` (show a resend link); `429 { "code": "too_many_attempts" }`.
+
+Staff accounts (`coordinator`, `finance`, `trainer`, `admin`) sign in only with their assigned email and password. Google sign-in matches or creates a student account and never opens a staff session, even when the Google email belongs to a staff account.
 
 ### POST /api/auth/refresh
 
@@ -114,6 +116,14 @@ Status: draft
 Auth: session, or the refresh cookie alone
 Request: `{}`
 Response: `200` empty body; revokes the refresh token and clears both cookies. Should also work when only `aa_access` has expired; the frontend refreshes once on a 401 and retries.
+
+### POST /api/auth/change-password
+
+Status: draft
+Auth: session (staff change their own password from the admin portal)
+Request: `{ currentPassword, newPassword }`
+Response: `200` empty body; stores the new password hash and revokes other sessions.
+Errors: `400 { "errors": { field: key } }` with keys `passwordRequired`, `passwordTooShort`, `passwordTooLong`, `currentPasswordInvalid`; `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }`; `429 { "code": "too_many_attempts" }`.
 
 ### GET /api/auth/me
 
@@ -229,9 +239,9 @@ Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for stud
 
 Status: draft
 Auth: admin
-Request: `{ name, email, role: "coordinator", password }`. There is exactly one `admin` account from Phase 1 on (D57), so `admin` is refused.
-Response: `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Creates a staff account that can log in with the email and password. Email is stored lower-case and must be unique across active accounts (staff and students); an email freed by `DELETE /api/admin/users/:id` can be reused.
-Errors: `400 { "errors": { field: key } }` with keys `nameRequired`, `nameTooLong`, `emailInvalid`, `roleInvalid`, `passwordTooShort`, `passwordTooLong`; `409 { "code": "email_taken" }`; `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators; `403 { "code": "role_not_allowed" }` for any role this endpoint may not create.
+Request: `{ email, role: "coordinator" | "finance" }`. The Administrator assigns only the email and role; no name or password is sent. There is exactly one `admin` account from Phase 1 on (D57), so `admin` is refused.
+Response: `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Creates the staff account (`name` is empty until the staff member accepts the invitation) and emails them a link to set their password. Staff sign in only with this email and password, never with Google. Email is stored lower-case and must be unique across active accounts (staff and students); an email freed by `DELETE /api/admin/users/:id` can be reused.
+Errors: `400 { "errors": { field: key } }` with keys `emailInvalid`, `roleInvalid`; `409 { "code": "email_taken" }`; `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for students and Coordinators; `403 { "code": "role_not_allowed" }` for any role this endpoint may not create.
 
 ### DELETE /api/admin/users/:id
 
@@ -1286,6 +1296,77 @@ Auth: admin
 Request: optional `actorId`, `objectType` (`enrollment|payment|refund|membership|plan_price|promotion|group_registration|reconciliation|course|batch|attendance|assessment|certificate|trainer|event|inquiry|user|settings`), `objectId`, `from`, `to`, `page`, `pageSize`.
 Response: `200 { "entries": [{ id, at, actor: { id, name, role }|null, action, objectType, objectId, changes: [{ field, from, to }], reason: string|null }], "total", "page", "pageSize" }`, newest first. `actor` is null for jobs and Bakong, and keeps the name of a deleted account. Passwords, tokens and student contact details are never stored in `changes`.
 Notes: read-only. There is no endpoint to edit or delete an entry. The user filter reads its options from `GET /api/admin/users`.
+
+---
+
+## Phase 2 admin design additions (2026-12-22 draft)
+
+> Status: **draft**, proposed by the frontend. The admin design shows data and actions that the sections above do not have. Until the backend agrees, only the mocks support them.
+
+**Payments.** Each item of `GET /api/admin/payments` adds:
+- `hasProof: boolean`. The file link still comes only from `GET /api/admin/payments/:id`.
+- `receivedCents: number|null`: the USD amount the bank or Bakong reported; null if none was reported or it was another currency.
+- `checkedBy: "finance"|"bakong"|null` and `checkedAt: string|null`: the last staff approve, reject or refund, otherwise the automatic Bakong confirmation.
+
+**Memberships.** `AdminMembership` adds `createdAt`, `discountPercent`, `paymentMethod: "khqr"|"bank_transfer"`, `savedCents` (total member discount received), `memberCourseCount`, `reminderSentAt: string|null` (cleared on renewal or extension) and `payments: [{ id, at, amountCents, status: "pending_verification"|"paid"|"failed" }]`, newest first. `summary.expired` and `byPeriod[].expired` in the report leave out members who cancelled.
+
+### POST /api/admin/memberships/:id/reminder
+
+Status: draft
+Auth: admin
+Response: `200 { "membership": AdminMembership }`. Emails the renewal reminder, sets `reminderSentAt`, audited.
+Errors: `404 { "code": "membership_not_found" }`; `409 { "code": "invalid_status" }` unless `active` or `expired`.
+
+### POST /api/admin/memberships/:id/resume
+
+Status: draft
+Auth: admin
+Response: `200 { "membership": AdminMembership }`. Undoes a cancellation while paid days remain; audited.
+Errors: `404 { "code": "membership_not_found" }`; `409 { "code": "invalid_status" }` unless `cancelled` with `benefitActive`.
+
+### Discount codes
+
+`PromoCode`: `{ code, percentOff: number|null, amountOffCents: number|null, scope: "all"|"ai"|"law"|"webinars"|"bus_hr", startsOn: "YYYY-MM-DD"|null, endsOn: "YYYY-MM-DD"|null, maxUses: number|null, usedCount, status: "live"|"scheduled"|"paused"|"draft"|"ended" }`. Exactly one of `percentOff` (1 to 100) and `amountOffCents` (1 or more) is set. Dates are Cambodia days and `endsOn` is included. `code` is 3 to 20 letters and digits, stored in upper case, unique. The server works out `status`: draft until scheduled, then ended (past `endsOn` or used up), paused, scheduled or live. `usedCount` goes up when a payment is verified. A code never combines with another discount; the largest one applies. Checkout does not accept a code yet: `POST /api/pricing/quote` needs a `code` field and a `code` discount source.
+
+### GET /api/admin/promo-codes
+
+Status: draft
+Auth: admin
+Response: `200 { "promoCodes": PromoCode[], "standing": { memberPercent, earlyBirdPercent, earlyBirdDays, groupTiers }, "summary": { since: "YYYY-MM-DD", uses, discountGivenCents } }`, newest first. `standing` is read from the settings.
+
+### POST /api/admin/promo-codes
+
+Status: draft
+Auth: admin
+Request: `{ code, percentOff, amountOffCents, scope, startsOn, endsOn, maxUses }`
+Response: `201 { "promoCode": PromoCode }` with status `draft`. Audited.
+Errors: `400 { "errors": { field: key } }` with keys `codeRequired`, `codeInvalid`, `codeTaken`, `amountInvalid`, `scopeInvalid`, `datesRequired`, `endsBeforeStart`, `endsInPast`, `maxUsesInvalid`.
+
+### POST /api/admin/promo-codes/:code/:action
+
+Status: draft
+Auth: admin
+Request: `action` is `pause` (from live), `resume` (from paused), `stop` (from scheduled, back to draft) or `schedule` (from a draft whose dates have not passed).
+Response: `200 { "promoCode": PromoCode }`. Audited.
+Errors: `404 { "code": "promo_code_not_found" }`; `409 { "code": "invalid_state" }`.
+
+### POST /api/admin/promo-codes/check
+
+Status: draft
+Auth: admin
+Request: `{ isMember: boolean, earlyBird: boolean, attendeeCount, code: string|null }`
+Response: `200 { "check": { coursePriceCents: 4000, totalCents, lines: [{ source: "member"|"early_bird"|"group"|"code", amountCents, applied }], code: { code, status }|null } }` for a sample $40 course. Largest discount first; only the first is `applied`. Nothing is stored.
+Errors: `404 { "code": "promo_code_not_found" }`; `409 { "code": "quote_required" }` from 20 attendees.
+
+**Certificates.** Proposed: `GET /api/certificates/:number/pdf` gives staff the PDF of a revoked certificate, marked REVOKED. A student still gets `409 certificate_revoked`.
+
+**Settings.** `Settings` adds:
+- `academy: { name, email, phone, timeZone, address, openingHours, languages }`, strings of 1 to 200 characters. These are public contact details, so the audit log may store their changes.
+- `memberPercent` and `earlyBirdPercent` (0 to 100), `earlyBirdDays` (0 to 365).
+- `groupTiers: [{ min, max: number|null, percent: number|null }]`; a null `percent` means a custom quote.
+- `notifications: { registrationReceived, seatConfirmed, proofRejected, batchReminder, newRegistration, newProof }`, all boolean.
+
+`PATCH` takes whole groups. New error keys: `required`, `tooLong`, `emailInvalid`, `percentInvalid`, `daysInvalid`.
 
 ---
 

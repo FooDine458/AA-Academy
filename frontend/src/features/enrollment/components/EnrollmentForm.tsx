@@ -17,8 +17,16 @@ import {
   type StudentProfile,
 } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/session";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
+import {
+  CoursePrices,
+  useCourseUpdates,
+  withLive,
+  type LiveCourse,
+} from "../../catalog/components/CoursePrice";
+import { courses } from "../../catalog/data";
 import { getCourse } from "../../catalog/detail";
 import { StaffAccountCard } from "../../account/components/AccountParts";
 import { applyFieldErrors } from "../../auth/components/FormParts";
@@ -45,12 +53,18 @@ const ERROR_KEYS = [
   "invalid",
 ] as const;
 type ErrorKey = (typeof ERROR_KEYS)[number];
-type Failure = "already_enrolled" | "course_full" | "registration_closed" | "course_not_found";
+type Failure =
+  | "payment_pending"
+  | "already_enrolled"
+  | "course_full"
+  | "registration_closed"
+  | "course_not_found";
 
 function failureOf(e: unknown): Failure | null {
   if (!(e instanceof ApiError)) return null;
   const code = (e.body as { code?: string } | null)?.code;
   if (
+    code === "payment_pending" ||
     code === "already_enrolled" ||
     code === "course_full" ||
     code === "registration_closed" ||
@@ -61,6 +75,14 @@ function failureOf(e: unknown): Failure | null {
 }
 
 export function EnrollmentFlow() {
+  return (
+    <CoursePrices path={features.trainerPortal ? "/courses" : null} allPages>
+      <Flow />
+    </CoursePrices>
+  );
+}
+
+function Flow() {
   const params = useSearchParams();
   const { bfcacheId } = useRouter();
   const locale = useLocale();
@@ -69,7 +91,9 @@ export function EnrollmentFlow() {
   const [profile, setProfile] = useState<StudentProfile | null | undefined>(undefined);
 
   const requested = params.get("course")?.trim() ?? "";
-  const initial = requested ? getCourse(requested) : undefined;
+  const built = requested ? getCourse(requested) : undefined;
+  const updates = useCourseUpdates();
+  const initial = built && withLive<LiveCourse>(built, updates);
   const closed = initial?.status === "closed" ? initial : undefined;
   const student = session.user?.role === "student";
 
@@ -142,7 +166,12 @@ function EnrollForm({
   const [result, setResult] = useState<
     (EnrollmentResult & { courseCode: string; email: string }) | null
   >(null);
-  const options = useMemo(() => enrollableCourses(), []);
+  const tc = useTranslations("Catalog");
+  const updates = useCourseUpdates();
+  const options = useMemo(
+    () => enrollableCourses(courses.map((c) => withLive<LiveCourse>(c, updates))),
+    [updates],
+  );
   const {
     register,
     handleSubmit,
@@ -156,9 +185,28 @@ function EnrollForm({
     defaultValues: defaults,
   });
   const courseCode = useWatch({ control, name: "courseCode" });
-  const course = courseCode ? getCourse(courseCode) : undefined;
+  const built = courseCode ? getCourse(courseCode) : undefined;
+  const course = built && withLive<LiveCourse>(built, updates);
 
-  const waitlist = course?.status === "waitlist";
+  const waitlist = course?.status === "waitlist" && !course.full;
+  // A batch that filled or closed since the page was built: say so before anything is sent.
+  const blocked = course?.full
+    ? "course_full"
+    : course?.batchStatus && course.status === "closed"
+      ? "registration_closed"
+      : null;
+  const shownFailure = blocked ?? failure;
+  // The state in words, so the choice does not have to be opened to learn it.
+  const optionState = (c: LiveCourse) =>
+    !c.batchStatus
+      ? ""
+      : c.full
+        ? ` (${tc("status.full")})`
+        : c.status === "waitlist"
+          ? ` (${tc("status.waitlist")})`
+          : c.status === "few" && c.seatsLeft
+            ? ` (${tc("status.fewLeft", { count: c.seatsLeft })})`
+            : "";
 
   const fieldError = (name: keyof EnrollmentInput) => {
     const key = errors[name]?.message;
@@ -183,7 +231,7 @@ function EnrollForm({
   if (result) {
     return (
       <EnrollmentConfirmation
-        course={getCourse(result.courseCode)}
+        course={options.find((c) => c.code === result.courseCode) ?? getCourse(result.courseCode)}
         result={result}
         email={result.email}
         signedIn={Boolean(signedInEmail)}
@@ -278,18 +326,18 @@ function EnrollForm({
           </p>
         )}
 
-        {failure && (
+        {shownFailure && (
           <div
             role="alert"
             className="mt-5 rounded-xl border border-destructive bg-destructive/10 p-4 text-sm"
           >
-            {failure === "generic" ? (
+            {shownFailure === "generic" ? (
               <>
                 <p className="font-semibold text-destructive">{tFailure("genericTitle")}</p>
                 <p className="mt-0.5">{tFailure("genericText")}</p>
               </>
             ) : (
-              <p className="font-semibold text-destructive">{tFailure(failure)}</p>
+              <p className="font-semibold text-destructive">{tFailure(shownFailure)}</p>
             )}
           </div>
         )}
@@ -313,6 +361,7 @@ function EnrollForm({
               {options.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.code} · {c.title}
+                  {optionState(c)}
                 </option>
               ))}
             </select>
@@ -369,7 +418,7 @@ function EnrollForm({
         <Button
           type="submit"
           size="lg"
-          disabled={isSubmitting}
+          disabled={isSubmitting || Boolean(blocked)}
           className="mt-6 h-[52px] w-full text-[15px]"
         >
           {waitlist
@@ -378,7 +427,7 @@ function EnrollForm({
           {!isSubmitting && <ArrowUpRightIcon aria-hidden="true" data-icon="inline-end" />}
         </Button>
         <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">
-          {tForm("note")}
+          {tForm(features.payments && course?.fee !== 0 && !waitlist ? "notePay" : "note")}
         </p>
         <p className="sr-only" aria-live="polite">
           {selectedLabel}

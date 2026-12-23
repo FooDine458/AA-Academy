@@ -5,6 +5,7 @@ import {
   BookOpenIcon,
   CalendarCheckIcon,
   CalendarDaysIcon,
+  CalendarRangeIcon,
   ClipboardListIcon,
   CreditCardIcon,
   GraduationCapIcon,
@@ -12,7 +13,6 @@ import {
   InboxIcon,
   LayoutDashboardIcon,
   PresentationIcon,
-  ScrollTextIcon,
   SettingsIcon,
   UserCogIcon,
   type LucideIcon,
@@ -32,14 +32,14 @@ export type AdminNavKey =
   | "events"
   | "inquiries"
   | "reports"
+  | "batches"
   | "my-batches"
   | "payments"
   | "memberships"
   | "promotions"
   | "certificates"
   | "users"
-  | "settings"
-  | "audit-log";
+  | "settings";
 
 export type AdminNavItem = {
   key: AdminNavKey;
@@ -47,6 +47,11 @@ export type AdminNavItem = {
   Icon: LucideIcon;
   permission: Permission;
   feature?: Feature;
+  /** Pages inside the section, listed under it while it is open. */
+  pages?: readonly {
+    key: "reconciliation" | "financeReport" | "automatic" | "groups";
+    href: string;
+  }[];
 };
 
 export const adminNav: readonly AdminNavItem[] = [
@@ -58,6 +63,13 @@ export const adminNav: readonly AdminNavItem[] = [
     permission: "academy.manage",
   },
   { key: "courses", href: "/admin/courses", Icon: BookOpenIcon, permission: "academy.manage" },
+  {
+    key: "batches",
+    href: "/admin/batches",
+    Icon: CalendarRangeIcon,
+    permission: "batches.manage",
+    feature: "trainerPortal",
+  },
   {
     key: "students",
     href: "/admin/students",
@@ -86,6 +98,10 @@ export const adminNav: readonly AdminNavItem[] = [
     Icon: CreditCardIcon,
     permission: "finance.view",
     feature: "payments",
+    pages: [
+      { key: "reconciliation", href: "/admin/payments/reconciliation" },
+      { key: "financeReport", href: "/admin/payments/reports" },
+    ],
   },
   {
     key: "memberships",
@@ -100,6 +116,10 @@ export const adminNav: readonly AdminNavItem[] = [
     Icon: BadgePercentIcon,
     permission: "promotions.manage",
     feature: "promotions",
+    pages: [
+      { key: "automatic", href: "/admin/promotions/automatic" },
+      { key: "groups", href: "/admin/promotions/groups" },
+    ],
   },
   {
     key: "certificates",
@@ -113,13 +133,6 @@ export const adminNav: readonly AdminNavItem[] = [
     key: "settings",
     href: "/admin/settings",
     Icon: SettingsIcon,
-    permission: "system.manage",
-    feature: "system",
-  },
-  {
-    key: "audit-log",
-    href: "/admin/audit-log",
-    Icon: ScrollTextIcon,
     permission: "system.manage",
     feature: "system",
   },

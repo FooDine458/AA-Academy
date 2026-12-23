@@ -50,7 +50,9 @@ test("Coordinator creates a draft and Admin publishes it", async ({ page, reques
     await dialog.getByRole("button", { name: "Publish", exact: true }).click();
 
     await expect(
-      page.getByRole("status").filter({ hasText: "Published. The course now shows on the website." }),
+      page
+        .getByRole("status")
+        .filter({ hasText: "Published. The course now shows on the website." }),
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
   } finally {
@@ -67,9 +69,7 @@ test("Coordinator is blocked from Users and from publishing", async ({ page }) =
   await expect(sidebar.getByRole("link", { name: "Users" })).toHaveCount(0);
 
   await page.goto("/admin/users");
-  await expect(
-    page.getByRole("heading", { name: "You cannot open this page" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You cannot open this page" })).toBeVisible();
 
   const apiStatus = await page.evaluate(async () => {
     const response = await fetch("/api/admin/courses/crs-2026-00020/publish", {
@@ -91,7 +91,7 @@ test("Coordinator is blocked from Users and from publishing", async ({ page }) =
 test("Admin finds a registration and exports it as CSV", async ({ page }) => {
   await login(page, "admin@example.com", { next: "/admin/registrations" });
   await expect(page.getByRole("heading", { name: "Registrations" })).toBeVisible();
-  await expect(page.getByText("ENR-2026-000011").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/ENR-\d{4}-\d{6}/).first()).toBeVisible({ timeout: 15_000 });
 
   const search = page.getByRole("searchbox");
   await search.fill("ENR-2026-000012");

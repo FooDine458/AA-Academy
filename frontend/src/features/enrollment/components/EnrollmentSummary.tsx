@@ -3,9 +3,11 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import { CATEGORY_STYLE, StatusChip, useCourseText } from "../../catalog/components/CourseParts";
+import { CoursePrice, CoursePrices } from "../../catalog/components/CoursePrice";
 import type { Course } from "../../catalog/data";
 import { getTrainer } from "../../trainers/data";
 
@@ -33,6 +35,7 @@ export function OfferingSummary({ course }: { course?: Course }) {
   const style = CATEGORY_STYLE[course.category];
   const trainer = course.trainerId ? getTrainer(course.trainerId) : undefined;
   const live = course.mode === "online_live";
+  const price = <CoursePrice course={course} className="text-2xl font-bold" />;
 
   return (
     <aside
@@ -104,10 +107,15 @@ export function OfferingSummary({ course }: { course?: Course }) {
 
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
           <StatusChip course={course} />
-          <p className="text-right">
-            <span className="mr-2 text-xs text-muted-foreground">{t("fee")}</span>
-            <strong className="text-2xl font-bold">${course.fee}</strong>
-          </p>
+          <div className="text-right">
+            <span className="text-xs text-muted-foreground">{t("fee")}</span>
+            {/* With live seats on, the form's provider already has this course's price. */}
+            {features.trainerPortal ? (
+              price
+            ) : (
+              <CoursePrices path={`/courses/${course.code}`}>{price}</CoursePrices>
+            )}
+          </div>
         </div>
 
         {course.certificate && (

@@ -30,6 +30,8 @@ const academy = [
   "reports",
 ];
 
+const withBatches = academy.toSpliced(3, 0, "batches");
+
 describe("admin nav", () => {
   it.each([
     ["admin", [...academy, "users"]],
@@ -44,17 +46,16 @@ describe("admin nav", () => {
     [
       "admin",
       [
-        ...academy,
+        ...withBatches,
         "payments",
         "memberships",
         "promotions",
         "certificates",
         "users",
         "settings",
-        "audit-log",
       ],
     ],
-    ["coordinator", [...academy, "certificates"]],
+    ["coordinator", [...withBatches, "certificates"]],
     ["finance", ["payments"]],
     ["trainer", ["my-batches"]],
   ] as const)("shows %s its sections with every flag on", (role, expected) => {
@@ -93,6 +94,6 @@ describe("admin nav", () => {
     expect(canAccessAdminPath("finance", "/admin/payments/1", off)).toBe(false);
     expect(canAccessAdminPath("finance", "/admin/payments/1", on)).toBe(true);
     expect(canAccessAdminPath("admin", "/admin/settings", on)).toBe(true);
-    expect(canAccessAdminPath("admin", "/admin/audit-log", off)).toBe(false);
+    expect(canAccessAdminPath("admin", "/admin/settings", off)).toBe(false);
   });
 });

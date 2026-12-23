@@ -19,12 +19,13 @@ import { ApiError, setAdminRegistrationStatus, type AdminRegistration } from "@/
 
 import { canSetRegistrationStatus } from "./rules";
 
-export type Failure = "invalidStatus" | "courseFull" | "forbidden" | "generic";
+export type Failure = "invalidStatus" | "courseFull" | "paymentRequired" | "forbidden" | "generic";
 
 function failureOf(e: unknown): Failure {
   const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : undefined;
   if (code === "invalid_status") return "invalidStatus";
   if (code === "course_full") return "courseFull";
+  if (code === "payment_required") return "paymentRequired";
   return errorStatus(e) === 403 ? "forbidden" : "generic";
 }
 
@@ -121,11 +122,7 @@ export function RegistrationActions({
           }}
         >
           <DialogTrigger asChild>
-            <Button
-              type="button"
-              variant="cancel"
-              disabled={saving}
-            >
+            <Button type="button" variant="cancel" disabled={saving}>
               {compact ? tPanel("cancel") : tDetail("cancel")}
             </Button>
           </DialogTrigger>

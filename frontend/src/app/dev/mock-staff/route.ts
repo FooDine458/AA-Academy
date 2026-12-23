@@ -34,12 +34,12 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!enabled) return notFound();
   const body = (await request.json().catch(() => null)) as {
-    name?: string;
     email?: string;
     role?: StaffRole;
+    name?: string;
     password?: string;
   } | null;
-  if (!body?.name || !body.email || !body.role || !body.password) {
+  if (!body?.email || !body.role) {
     return NextResponse.json({ code: "invalid_body" }, { status: 400 });
   }
 
@@ -57,15 +57,33 @@ export async function POST(request: Request) {
 
   const account: MockStaffAccount = {
     id: `usr-2026-${String(current.nextNumber++).padStart(5, "0")}`,
-    name: body.name.trim(),
+    // Empty until the staff member accepts; a trainer invitation (P2.1-08) sends both.
+    name: body.name ?? "",
     email,
     role: body.role,
     createdAt: new Date().toISOString(),
-    password: body.password,
+    password: body.password ?? "password123",
   };
   current.accounts.unshift(account);
   current.deletedEmails = current.deletedEmails.filter((deleted) => deleted !== email);
   return NextResponse.json({ user: publicStaffUser(account) }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  if (!enabled) return notFound();
+  const body = (await request.json().catch(() => null)) as {
+    email?: string;
+    password?: string;
+  } | null;
+  if (!body?.email || !body.password) {
+    return NextResponse.json({ code: "invalid_body" }, { status: 400 });
+  }
+  const email = body.email.trim().toLowerCase();
+  const current = store();
+  const account = current.accounts.find((item) => item.email === email);
+  if (!account) return NextResponse.json({ code: "user_not_found" }, { status: 404 });
+  account.password = body.password;
+  return NextResponse.json({ user: publicStaffUser(account) });
 }
 
 export async function DELETE(request: Request) {

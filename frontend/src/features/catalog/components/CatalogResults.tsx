@@ -1,7 +1,15 @@
 import { getTranslations } from "next-intl/server";
 
-import { filterCourses, paginate, parseCatalogQuery, sortCourses, type RawParams } from "../query";
+import {
+  catalogHref,
+  filterCourses,
+  paginate,
+  parseCatalogQuery,
+  sortCourses,
+  type RawParams,
+} from "../query";
 import { CategoryBar, EmptyState, Pagination, Toolbar } from "./Controls";
+import { CoursePrices } from "./CoursePrice";
 import { CourseCard, CourseRow } from "./CourseViews";
 import { FilterForm } from "./FilterForm";
 import { FilterSheet } from "./FilterSheet";
@@ -35,16 +43,20 @@ export async function CatalogResults({ searchParams }: { searchParams: Promise<R
           <h2 className="sr-only">{t("results")}</h2>
           <Toolbar q={q} total={total} />
           {items.length ? (
-            <ul
-              aria-label={t("results")}
-              className={
-                grid ? "grid gap-[22px] sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-3.5"
-              }
-            >
-              {items.map((c) => (
-                <li key={c.code}>{grid ? <CourseCard course={c} /> : <CourseRow course={c} />}</li>
-              ))}
-            </ul>
+            <CoursePrices path={catalogHref(q, { page, view: "grid" })}>
+              <ul
+                aria-label={t("results")}
+                className={
+                  grid ? "grid gap-[22px] sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-3.5"
+                }
+              >
+                {items.map((c) => (
+                  <li key={c.code}>
+                    {grid ? <CourseCard course={c} /> : <CourseRow course={c} />}
+                  </li>
+                ))}
+              </ul>
+            </CoursePrices>
           ) : (
             <EmptyState />
           )}

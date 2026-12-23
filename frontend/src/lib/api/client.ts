@@ -7,9 +7,10 @@ import type { AdminDashboard } from "@/features/admin/dashboard/compute";
 import type { AdminReport } from "@/features/admin/reports/compute";
 import type { TrainerRequestInput } from "@/features/admin/trainers/schema";
 import type { CreateStaffInput } from "@/features/admin/users/schema";
-import type { LoginInput, RegisterRequest } from "@/features/auth/schema";
+import type { ChangePasswordInput, LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
 import type { EnrollmentInput } from "@/features/enrollment/schema";
+import type { BatchStatus, CourseUpdate, Quote } from "@/lib/api/phase2";
 import type { Role, StaffRole } from "@/lib/auth/permissions";
 import { isProtectedPath, loginUrl } from "@/lib/auth/routes";
 
@@ -25,7 +26,7 @@ export class ApiError extends Error {
 
 // Auth flow calls never trigger a refresh: their 401s are answers, not expired sessions.
 // Logout does refresh, or an expired access token would leave the user signed in.
-const NO_REFRESH = /^\/auth\/(?!(?:me|logout)$)/;
+const NO_REFRESH = /^\/auth\/(?!(?:me|logout|change-password)$)/;
 let refreshing: Promise<boolean> | null = null;
 
 /** One refresh at a time: parallel 401s share it. Only a 401 means signed out; an outage throws. */
@@ -61,6 +62,10 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   }
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, body);
+  // Lets the admin sidebar refresh its counts after a saved change.
+  if (init?.method && path.startsWith("/admin/") && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("admin:changed"));
+  }
   return body as T;
 }
 
@@ -90,6 +95,14 @@ export const getPublicEvents = () => apiFetch<{ events: PublicEvent[] }>("/event
 export const getPublicTrainers = () => apiFetch<{ trainers: PublicTrainer[] }>("/trainers");
 export const getFeaturedCourses = () =>
   apiFetch<{ courses: FeaturedCourse[] }>("/courses?featured=true");
+/** `path` is `/courses` with catalog filters, or `/courses/:code`. */
+export const getCourseUpdates = (path: string) =>
+  apiFetch<{ courses: CourseUpdate[]; totalPages: number } | { course: CourseUpdate }>(path).then(
+    (r) =>
+      "course" in r
+        ? { courses: [r.course], totalPages: 1 }
+        : { courses: r.courses, totalPages: r.totalPages },
+  );
 
 // Auth (T4.3). Proposed in docs/progress.md until T4.1 adds them to the contract.
 // Tokens arrive as httpOnly cookies; nothing here reads or stores them.
@@ -106,6 +119,7 @@ export const forgotPassword = (email: string, locale: string) =>
   post("/auth/forgot-password", { email, locale });
 export const resetPassword = (token: string, password: string) =>
   post("/auth/reset-password", { token, password });
+export const changePassword = (input: ChangePasswordInput) => post("/auth/change-password", input);
 
 export type SessionUser = {
   id: string;
@@ -135,6 +149,10 @@ export const updateProfile = (input: ProfileInput) =>
 export type EnrollmentResult = {
   reference: string;
   studentId: string;
+  // Phase 2: set for a paid course; the Phase 1 API leaves them out.
+  holdUntil?: string | null;
+  payToken?: string | null;
+  quote?: Quote | null;
 };
 export const enroll = (input: EnrollmentInput & { locale: string }) =>
   post<EnrollmentResult>("/enrollments", input);
@@ -204,6 +222,19 @@ export type StudentEnrollment = {
   fee: number;
   status: EnrollmentStatus;
   enrolledAt: string;
+  // Phase 2: `payToken` is set while the enrollment can still be paid.
+  payToken?: string | null;
+  totalCents?: number | null;
+  // Phase 2 batches: absent in Phase 1; the link and sessions are empty unless confirmed.
+  batchStatus?: BatchStatus;
+  meetingUrl?: string | null;
+  sessions?: {
+    startsAt: string;
+    endsAt: string;
+    topic: string;
+    location: string | null;
+    meetingUrl: string | null;
+  }[];
 };
 export const getMyEnrollments = () =>
   apiFetch<{ enrollments: StudentEnrollment[] }>("/me/enrollments");

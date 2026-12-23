@@ -9,7 +9,9 @@ const PRIVATE = [
   "verify-email",
   "forgot-password",
   "reset-password",
+  "accept-invitation",
   "enroll",
+  "checkout",
 ];
 
 export default function robots(): MetadataRoute.Robots {

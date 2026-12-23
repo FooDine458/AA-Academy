@@ -63,6 +63,16 @@ const rows: [number, string, EnrollmentStatus, string, number][] = [
   [4, "LAW2703-101", "confirmed", "2026-12-05T15:30:00+07:00", 1],
   [2, "TAX2703-101", "confirmed", "2026-11-28T08:50:00+07:00", 3],
   [1, "AI2601-101", "cancelled", "2026-11-20T17:05:00+07:00", 5],
+  // The trainer portal rosters, and enough people to fill the two full courses.
+  [15, "AI2601-101", "confirmed", "2026-12-18T09:00:00+07:00", 4],
+  [16, "AI2602-101", "confirmed", "2026-12-18T09:10:00+07:00", 3],
+  [17, "AI2602-101", "confirmed", "2026-12-18T09:20:00+07:00", 5],
+  [18, "AI2602-101", "confirmed", "2026-12-18T09:30:00+07:00", 4],
+  [19, "AI2701-201", "confirmed", "2026-12-18T09:40:00+07:00", 3],
+  [20, "LAW2702-301", "confirmed", "2026-12-18T09:50:00+07:00", 1],
+  [21, "LAW2702-301", "confirmed", "2026-12-18T10:00:00+07:00", 2],
+  [22, "BUS2702-101", "confirmed", "2026-12-18T10:10:00+07:00", 1],
+  [23, "BUS2702-101", "confirmed", "2026-12-18T10:20:00+07:00", 2],
 ];
 
 export const seedAdminRegistrations: AdminRegistration[] = rows.map(

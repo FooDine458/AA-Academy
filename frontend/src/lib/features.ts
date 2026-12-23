@@ -2,6 +2,7 @@
 // time, so each variable is written out in full and a change needs a rebuild. A flag only hides
 // screens; the API still decides access.
 export const features = {
+  /** All of P2.1: batches, sessions, rosters, trainer invitations and the trainer portal. */
   trainerPortal: process.env.NEXT_PUBLIC_FEATURE_TRAINER_PORTAL === "enabled",
   payments: process.env.NEXT_PUBLIC_FEATURE_PAYMENTS === "enabled",
   membership: process.env.NEXT_PUBLIC_FEATURE_MEMBERSHIP === "enabled",

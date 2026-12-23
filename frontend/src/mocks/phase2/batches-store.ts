@@ -1,0 +1,276 @@
+import type { Session } from "@/features/admin/trainer-portal/api";
+import type { AttendanceStatus } from "@/features/admin/trainer-portal/schema";
+import { features } from "@/lib/features";
+import type { AdminRegistration } from "@/lib/api/client";
+import type {
+  AdminPaymentDetail,
+  AssessmentResult,
+  BatchStatus,
+  CompletionRules,
+} from "@/lib/api/phase2";
+
+import type { StoredAdminCourse } from "../admin-courses";
+import { readCourses } from "../courses-store";
+import { readRegistrations } from "../registrations-store";
+import { readTrainers } from "../trainers-store";
+import { settleAndClose, settleDueOrders } from "./checkout";
+import { inReview, oneAtATime, ordersStore, paymentsStore } from "./checkout-store";
+import { isRefundDue } from "./payments-seed";
+import { mockStore } from "./store";
+import { readSettings } from "./system";
+
+// The operational side of an admin course: a batch has the same id as its course. A course gets a
+// record on its first write; without one it has no sessions, marks or results.
+export type BatchRecord = {
+  id: string;
+  /** The lead trainer is the course's `trainerId`; these are the others. */
+  assistantIds: string[];
+  /** What staff decided. Every other status is derived from the course, dates and seats. */
+  decision: "closed" | "completed" | "cancelled" | null;
+  meetingUrl: string | null;
+  completionRules: CompletionRules;
+  sessions: Omit<Session, "attendanceTaken">[];
+  marks: Record<string, Record<string, AttendanceStatus>>;
+  results: Record<string, AssessmentResult>;
+};
+
+function record(
+  courseNumber: number,
+  code: string,
+  assessment: CompletionRules["assessment"],
+  days: [string, string, string, string][],
+): BatchRecord {
+  return {
+    id: `crs-2026-${String(courseNumber).padStart(5, "0")}`,
+    assistantIds: [],
+    decision: null,
+    meetingUrl: null,
+    completionRules: {
+      minAttendance: 80,
+      assessment,
+      passMark: assessment === "score" ? 60 : null,
+    },
+    sessions: days.map(([day, from, to, topic], i) => ({
+      id: `ses-${code}-${i + 1}`,
+      startsAt: `${day}T${from}:00+07:00`,
+      endsAt: `${day}T${to}:00+07:00`,
+      topic,
+      location: null,
+      meetingUrl: null,
+    })),
+    marks: {},
+    results: {},
+  };
+}
+
+const done = record(1, "AI2601-101", "pass_fail", [
+  ["2026-12-20", "08:30", "12:00", "Prompting basics"],
+  ["2026-12-20", "13:00", "16:00", "Research summaries and decks"],
+]);
+done.decision = "completed";
+done.marks = Object.fromEntries(
+  done.sessions.map((s) => [s.id, { "ENR-2026-000013": "present", "ENR-2026-000015": "late" }]),
+);
+done.results = { "ENR-2026-000013": { score: null, passed: true } };
+
+const running = record(2, "AI2602-101", "score", [
+  ["2026-12-21", "17:30", "19:30", "Prompting basics"],
+  ["2026-12-22", "17:30", "19:30", "Research summaries"],
+  ["2026-12-23", "17:30", "19:30", "Documents to slides"],
+  ["2026-12-24", "17:30", "19:30", "Daily habits and review"],
+]);
+// One session in another room, so the override of the batch venue shows.
+running.sessions[1]!.location = "Room 3B, Example Building";
+running.marks = {
+  [running.sessions[0]!.id]: {
+    "ENR-2026-000011": "present",
+    "ENR-2026-000016": "absent",
+    "ENR-2026-000017": "excused",
+    "ENR-2026-000018": "present",
+  },
+};
+
+const workflows = record(3, "AI2701-201", "none", [
+  ["2027-01-13", "17:30", "20:00", "Mapping a workflow"],
+  ["2027-01-20", "17:30", "20:00", "Connecting forms and email"],
+]);
+workflows.meetingUrl = "https://meet.example.com/ai2701-201";
+const webinar = record(4, "AI2702-101", "none", []);
+webinar.meetingUrl = "https://meet.example.com/ai2702-101";
+
+export const seedTrainerBatches: BatchRecord[] = [
+  done,
+  running,
+  workflows,
+  record(5, "LAW2701-101", "none", [["2027-01-09", "08:30", "16:00", "Company types"]]),
+  webinar,
+];
+
+export const trainerStore = mockStore("batch-records", seedTrainerBatches);
+
+export async function loadBatches() {
+  await settleDueOrders();
+  const [courses, records, registrations, trainers, orders, payments, settings] = await Promise.all(
+    [
+      readCourses(),
+      trainerStore.read(),
+      readRegistrations(),
+      readTrainers(),
+      ordersStore.read(),
+      paymentsStore.read(),
+      readSettings(),
+    ],
+  );
+  return {
+    courses: courses.filter((c) => !c.deleted),
+    records,
+    registrations,
+    trainers: trainers.filter((t) => !t.deleted),
+    orders,
+    payments,
+    defaultRules: settings.defaultCompletionRules,
+  };
+}
+export type Batches = Awaited<ReturnType<typeof loadBatches>>;
+
+/** A pending enrollment holds a seat until its order is closed, or while Finance is checking. */
+// shortcut: group registrations live in their own mock and hold no seat here.
+const holdsSeat = (ctx: Batches, r: AdminRegistration) =>
+  r.status === "pending" &&
+  (ctx.orders.some((o) => o.reference === r.reference && !o.closed) ||
+    ctx.payments.some(
+      (p) => inReview(p) && p.enrollments.some((e) => e.reference === r.reference),
+    ));
+
+export function view(ctx: Batches, course: StoredAdminCourse) {
+  const record: BatchRecord = ctx.records.find((r) => r.id === course.id) ?? {
+    id: course.id,
+    assistantIds: [],
+    decision: null,
+    meetingUrl: null,
+    completionRules: ctx.defaultRules,
+    sessions: [],
+    marks: {},
+    results: {},
+  };
+  const mine = ctx.registrations.filter((r) => r.courseCode === course.code);
+  const roster = mine.filter((r) => r.status === "confirmed");
+  const heldSeats = mine.filter((r) => holdsSeat(ctx, r)).length;
+  const seatsLeft = Math.max(0, course.capacity - roster.length - heldSeats);
+  const trainers = [...new Set([course.trainerId, ...record.assistantIds])].flatMap((id) => {
+    const found = ctx.trainers.find((t) => t.id === id);
+    return found ? [{ id: found.id, name: found.name }] : [];
+  });
+  const now = Date.now();
+  const started = now >= Date.parse(record.sessions[0]?.startsAt ?? course.startsAt);
+  const status: BatchStatus =
+    course.status === "draft"
+      ? "draft"
+      : record.decision === "completed" || record.decision === "cancelled"
+        ? record.decision
+        : started
+          ? "running"
+          : record.decision === "closed" || now >= Date.parse(course.deadline)
+            ? "closed"
+            : seatsLeft === 0
+              ? "full"
+              : "open";
+  return { course, record, status, roster, heldSeats, seatsLeft, trainers };
+}
+export type BatchView = ReturnType<typeof view>;
+
+export async function saveRecord(ctx: Batches, record: BatchRecord) {
+  record.sessions.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  if (!ctx.records.includes(record)) ctx.records.push(record);
+  await trainerStore.write(ctx.records);
+}
+
+/** For the public pages: what a visitor may know about a batch. Null when there is no such course. */
+export async function publicSeats(courseIdOrCode: string) {
+  const ctx = await loadBatches();
+  const course = ctx.courses.find((c) => c.id === courseIdOrCode || c.code === courseIdOrCode);
+  if (!course) return null;
+  const { status, seatsLeft } = view(ctx, course);
+  return { batchStatus: status, seatsLeft, deadline: course.deadline };
+}
+
+/**
+ * What cancelling does to money: unpaid attempts expire, submitted ones go to Finance, paid ones
+ * become due a refund. Nothing is paid back here. `cancelledBatch` is the code of a whole batch
+ * that was cancelled: then the refund is the full amount (D16).
+ */
+export const releasePayments = (references: Set<string>, cancelledBatch?: string) =>
+  oneAtATime(() => release(references, cancelledBatch));
+
+async function release(references: Set<string>, cancelledBatch?: string) {
+  for (const order of await ordersStore.read()) {
+    if (!order.closed && order.type === "enrollment" && references.has(order.reference)) {
+      await settleAndClose(order.payToken);
+    }
+  }
+  const payments = await paymentsStore.read();
+  await paymentsStore.write(
+    payments.map((p) => {
+      const wholeGroup = p.type === "group" && p.courseCode === cancelledBatch;
+      if (!wholeGroup && !p.enrollments.some((e) => references.has(e.reference))) return p;
+      const enrollments = p.enrollments.map((e) =>
+        wholeGroup || references.has(e.reference) ? { ...e, status: "cancelled" as const } : e,
+      );
+      const nobodyLeft = enrollments.every((e) => e.status === "cancelled");
+      const next: AdminPaymentDetail = {
+        ...p,
+        enrollments,
+        status: !nobodyLeft
+          ? p.status
+          : p.status === "pending"
+            ? "expired"
+            : p.status === "pending_verification"
+              ? "under_review"
+              : p.status,
+        policyRefundCents: cancelledBatch ? p.refundableCents : p.policyRefundCents,
+      };
+      return { ...next, refundDue: isRefundDue(next) };
+    }),
+  );
+}
+
+/** Reads the stores directly: `loadBatches` would wait for the queue its caller is in. */
+export async function isBatchCancelled(courseCode: string | null) {
+  const course = (await readCourses()).find((c) => c.code === courseCode);
+  return (await trainerStore.read()).some((r) => r.id === course?.id && r.decision === "cancelled");
+}
+
+/** Why `PATCH /api/admin/registrations/:reference` may not confirm, as a contract code. */
+export async function confirmRefusal(registration: AdminRegistration) {
+  const ctx = await loadBatches();
+  const course = ctx.courses.find((c) => c.code === registration.courseCode);
+  if (features.trainerPortal && course) {
+    const { status, roster, heldSeats } = view(ctx, course);
+    if (status === "completed" || status === "cancelled") return "invalid_status";
+    const others = heldSeats - (holdsSeat(ctx, registration) ? 1 : 0);
+    if (roster.length + others >= course.capacity) return "course_full";
+  }
+  if (features.payments) {
+    const { reference } = registration;
+    const attempts = ctx.payments.filter((p) =>
+      p.enrollments.some((e) => e.reference === reference),
+    );
+    const owes = attempts.length > 0 || ctx.orders.some((o) => o.reference === reference);
+    if (owes && !attempts.some((p) => p.status === "paid")) return "payment_required";
+  }
+  return null;
+}
+
+/** A batch with people in it must be cancelled or completed before its course is deleted. */
+export async function courseInUse(courseId: string) {
+  if (!features.trainerPortal) return false;
+  const ctx = await loadBatches();
+  const course = ctx.courses.find((c) => c.id === courseId);
+  if (!course) return false;
+  const { status } = view(ctx, course);
+  return (
+    status !== "completed" &&
+    status !== "cancelled" &&
+    ctx.registrations.some((r) => r.courseCode === course.code && r.status !== "cancelled")
+  );
+}

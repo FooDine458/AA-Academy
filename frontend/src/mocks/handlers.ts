@@ -1,5 +1,4 @@
 import { delay, http, HttpResponse, passthrough } from "msw";
-import type { ZodType } from "zod";
 
 import {
   otpSchema,
@@ -45,7 +44,7 @@ import {
   type TrainerRequestInput,
 } from "@/features/admin/trainers/schema";
 import { createStaffSchema, type CreateStaffInput } from "@/features/admin/users/schema";
-import { loginSchema, registerRequestSchema } from "@/features/auth/schema";
+import { changePasswordSchema, loginSchema, registerRequestSchema } from "@/features/auth/schema";
 import { courses } from "@/features/catalog/data";
 import { inquirySchema, type InquiryInput } from "@/features/contact/schema";
 import { enrollmentSchema, type EnrollmentInput } from "@/features/enrollment/schema";
@@ -59,32 +58,55 @@ import type {
   StudentEnrollment,
 } from "@/lib/api/client";
 import { assignableRoles, can, removableRoles } from "@/lib/auth/permissions";
+import { features } from "@/lib/features";
 
 import type { StoredAdminCourse } from "./admin-courses";
 import type { StoredAdminEvent } from "./admin-events";
 import type { StoredAdminTrainer } from "./admin-trainers";
 import { seedAdminRegistrations } from "./admin-registrations";
-import { publicStaffUser, type MockStaffAccount } from "./staff";
-
-// 400 with the first error per field, the shape the forms map onto fields.
-async function invalid(schema: ZodType, request: Request) {
-  const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (parsed.success) return null;
-  const errors: Record<string, string> = {};
-  for (const issue of parsed.error.issues)
-    errors[String(issue.path[0] ?? "form")] ??= issue.message;
-  return HttpResponse.json({ errors }, { status: 400 });
-}
+import { COURSE_STORE, readCourses, writeCourses } from "./courses-store";
+import { phase2Handlers } from "./phase2";
+import {
+  confirmRefusal,
+  courseInUse,
+  loadBatches,
+  releasePayments,
+  trainerStore,
+  view,
+} from "./phase2/batches-store";
+import { openEnrollmentOrder } from "./phase2/checkout";
+import { ordersStore } from "./phase2/checkout-store";
+import { publicSeatFields } from "./phase2/public-seats";
+import { REGISTRATION_STORE, readRegistrations, writeRegistrations } from "./registrations-store";
+import { cancelInvitation, findTrainerAccount } from "./phase2/invitations";
+import { TRAINER_STORE, readTrainers, writeTrainers } from "./trainers-store";
+import {
+  STAFF_STORE,
+  fetchStaffAccounts,
+  findStaffAccount,
+  forbidden,
+  hasActiveSession,
+  hasSession,
+  invalid,
+  isDeletedStaffEmail,
+  mockUser,
+  sessionEmail,
+  staffRole,
+  studentUser,
+  unauthorized,
+} from "./session";
+import { publicStaffUser } from "./staff";
 
 const ok = (status = 200) => HttpResponse.json(null, { status });
 
 /*
  * Session (T4.4). The real API sets httpOnly cookies; MSW can only mock cookies that JavaScript
  * can read, so in mock mode they are plain cookies. aa_access is short-lived (60 s here, 15 min
- * for real) so the refresh path runs in dev; aa_refresh holds the email for /auth/me.
+ * for real) so the refresh path runs in dev; aa_refresh holds the email for /auth/me and lasts
+ * at most 7 days, so everyone has to sign in again every week.
  * Staff emails get the role of their account in mocks/staff.ts; any other email is a student.
  */
-function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) {
+function sessionCookies(email: string, maxAge = { access: 60, refresh: 604800 }) {
   const h = new Headers();
   h.append("Set-Cookie", `aa_access=1; Path=/; Max-Age=${maxAge.access}; SameSite=Lax`);
   h.append(
@@ -93,59 +115,6 @@ function sessionCookies(email: string, maxAge = { access: 60, refresh: 86400 }) 
   );
   return h;
 }
-
-// Staff accounts (T5.2) live in the dev-only mock store (/dev/mock-staff) so accounts created
-// in the Users screen work across tabs, reloads and private windows on this dev server.
-const STAFF_STORE = "/dev/mock-staff";
-const studentUser = (email: string) => ({
-  id: "STU-2026-00003",
-  name: "SOK Malis",
-  email,
-  role: "student" as const,
-});
-
-type StaffStoreData = { users?: MockStaffAccount[]; deletedEmails?: string[] };
-
-async function fetchStaffStore(): Promise<{
-  accounts: MockStaffAccount[];
-  deletedEmails: string[];
-}> {
-  try {
-    const response = await fetch(STAFF_STORE, { cache: "no-store" });
-    if (!response.ok) return { accounts: [], deletedEmails: [] };
-    const data = (await response.json()) as StaffStoreData;
-    return { accounts: data.users ?? [], deletedEmails: data.deletedEmails ?? [] };
-  } catch {
-    return { accounts: [], deletedEmails: [] };
-  }
-}
-
-const fetchStaffAccounts = async () => (await fetchStaffStore()).accounts;
-
-const findStaffAccount = async (email: string) =>
-  (await fetchStaffAccounts()).find((account) => account.email === email.trim().toLowerCase());
-
-// Deleted staff accounts lose their sessions and can no longer sign in.
-async function isDeletedStaffEmail(email: string) {
-  const trimmed = email.trim().toLowerCase();
-  const { accounts, deletedEmails } = await fetchStaffStore();
-  return deletedEmails.includes(trimmed) && !accounts.some((account) => account.email === trimmed);
-}
-
-async function mockUser(email: string) {
-  const staff = await findStaffAccount(email);
-  if (staff) {
-    return { id: staff.id, name: staff.name, email: staff.email, role: staff.role };
-  }
-  return studentUser(email);
-}
-
-const hasSession = (cookies: Partial<Record<string, string>>) =>
-  Boolean(cookies.aa_access && cookies.aa_refresh);
-const sessionEmail = (cookies: Partial<Record<string, string>>) =>
-  decodeURIComponent(cookies.aa_refresh ?? "");
-const hasActiveSession = async (cookies: Partial<Record<string, string>>) =>
-  hasSession(cookies) && !(await isDeletedStaffEmail(sessionEmail(cookies)));
 
 // Saved profile for enrolled students (T4.7 GET/PATCH /api/me/profile); fake data only.
 const mockProfile = (email: string) => ({
@@ -215,23 +184,70 @@ const mockEnrollments: StudentEnrollment[] = [
   },
 ];
 
-const unauthorized = () => HttpResponse.json({ code: "unauthorized" }, { status: 401 });
-
 /** /api/me/* is for students: 401 signed out, 403 for staff. */
 async function studentOnly(cookies: Partial<Record<string, string>>) {
   if (!hasSession(cookies)) return unauthorized();
   return (await mockUser(sessionEmail(cookies))).role === "student" ? null : forbidden();
 }
 
+/** With batches on, the list is the registrations store, so what staff change shows here. */
+async function batchEnrollments(email: string): Promise<StudentEnrollment[]> {
+  const ctx = await loadBatches();
+  const orders = features.payments ? await ordersStore.read() : [];
+  return ctx.registrations
+    .filter((r) => r.email === email)
+    .toSorted((a, b) => Date.parse(b.enrolledAt) - Date.parse(a.enrolledAt))
+    .flatMap((r) => {
+      const course = ctx.courses.find((c) => c.code === r.courseCode);
+      if (!course) return [];
+      const { record, status: batchStatus } = view(ctx, course);
+      const joins = r.status === "confirmed" && batchStatus !== "cancelled";
+      const order = orders.find((o) => o.reference === r.reference);
+      const { reference, courseCode, courseTitle, category, status, enrolledAt } = r;
+      const { mode, startsAt, endsAt, venue, fee } = course;
+      return {
+        reference,
+        courseCode,
+        courseTitle,
+        category,
+        status,
+        enrolledAt,
+        mode,
+        startsAt,
+        endsAt,
+        venue,
+        fee,
+        payToken: order && !order.closed && status === "pending" ? order.payToken : null,
+        totalCents: order?.quote.totalCents ?? null,
+        batchStatus,
+        meetingUrl: joins ? record.meetingUrl : null,
+        sessions: joins
+          ? record.sessions.map(({ startsAt, endsAt, topic, location, meetingUrl }) => ({
+              startsAt,
+              endsAt,
+              topic,
+              location,
+              meetingUrl,
+            }))
+          : [],
+      };
+    });
+}
+
 /** Enrollments made through the form in this dev session (the fixed list above covers the seed). */
 async function newEnrollments(email: string): Promise<StudentEnrollment[]> {
   const seeded = new Set(seedAdminRegistrations.map((r) => r.reference));
+  const orders = features.payments ? await ordersStore.read() : [];
   return (await readRegistrations()).flatMap((r) => {
     const course = courses.find((c) => c.code === r.courseCode);
     if (seeded.has(r.reference) || r.email !== email || !course) return [];
     const { mode, startsAt, endsAt, venue, fee } = course;
+    const order = orders.find((o) => o.reference === r.reference);
+    const payable = order && !order.closed && r.status === "pending";
     const { reference, courseCode, courseTitle, category, status, enrolledAt } = r;
     return {
+      payToken: payable ? order.payToken : null,
+      totalCents: order?.quote.totalCents ?? null,
       reference,
       courseCode,
       courseTitle,
@@ -307,7 +323,9 @@ const authHandlers = [
     if (email === "profilefail@example.com") return ok(500);
     if (email === "empty@example.com") return HttpResponse.json({ enrollments: [] });
     return HttpResponse.json({
-      enrollments: [...(await newEnrollments(email)), ...mockEnrollments],
+      enrollments: features.trainerPortal
+        ? await batchEnrollments(email)
+        : [...(await newEnrollments(email)), ...mockEnrollments],
     });
   }),
   // T4.9: 6-digit email OTP (D6). Any email gets a code; "000000" is wrong, "111111" expired,
@@ -354,6 +372,10 @@ const authHandlers = [
     if (body?.email?.endsWith("@fail.example.com")) return ok(500);
     if (body?.email === "locked@example.com")
       return HttpResponse.json({ code: "too_many_attempts" }, { status: 429 });
+    // D57: Super Admin is merged into Administrator, so `superadmin@example.com` is gone and
+    // must not fall through to the mock student account (same name as the admin).
+    if (body?.email === "superadmin@example.com")
+      return HttpResponse.json({ code: "invalid_credentials" }, { status: 401 });
     if (await isDeletedStaffEmail(body?.email ?? ""))
       return HttpResponse.json({ code: "invalid_credentials" }, { status: 401 });
     const staff = await findStaffAccount(body?.email ?? "");
@@ -397,6 +419,38 @@ const authHandlers = [
       return ok(body?.email?.endsWith("@fail.example.com") ? 500 : 202);
     }),
   ),
+  // Change password for a signed-in staff account. Wrong current password fails cleanly;
+  // "@fail.example.com" simulates a server error. The new password is saved in the mock store.
+  http.post("/api/auth/change-password", async ({ request, cookies }) => {
+    if (!hasSession(cookies)) return unauthorized();
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as { currentPassword?: string; newPassword?: string } | null;
+    const bad = await invalid(changePasswordSchema, request);
+    if (bad) return bad;
+    if (!body?.currentPassword || !body.newPassword)
+      return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    await delay(500);
+    const email = sessionEmail(cookies);
+    if (email.endsWith("@fail.example.com")) return ok(500);
+    const staff = await findStaffAccount(email);
+    const expectedPassword = staff?.password ?? "password123";
+    if (body.currentPassword !== expectedPassword) {
+      return HttpResponse.json(
+        { errors: { currentPassword: "currentPasswordInvalid" } },
+        { status: 400 },
+      );
+    }
+    if (staff) {
+      await fetch(STAFF_STORE, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: body.newPassword }),
+      });
+    }
+    return ok();
+  }),
 ];
 
 // Admin staff accounts (T5.2): accounts.manage only, limited to the roles the caller may manage.
@@ -463,30 +517,8 @@ const adminUsersHandlers = [
  * from nextCourseCode; deleted courses stay in the store so their codes stay reserved (D1).
  * Published codes never change, so category, level and part are locked once published.
  */
-const COURSE_STORE = "/dev/mock-courses";
-const forbidden = () => HttpResponse.json({ code: "forbidden" }, { status: 403 });
 const roleNotAllowed = () => HttpResponse.json({ code: "role_not_allowed" }, { status: 403 });
 const courseNotFound = () => HttpResponse.json({ code: "course_not_found" }, { status: 404 });
-
-async function readCourses(): Promise<StoredAdminCourse[]> {
-  const response = await fetch(COURSE_STORE, { cache: "no-store" });
-  if (!response.ok) throw new Error("mock course store unavailable");
-  return ((await response.json()) as { courses: StoredAdminCourse[] }).courses;
-}
-
-async function writeCourses(courses: StoredAdminCourse[]) {
-  const response = await fetch(COURSE_STORE, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ courses }),
-  });
-  if (!response.ok) throw new Error("mock course store unavailable");
-}
-
-async function staffRole(cookies: Partial<Record<string, string>>) {
-  if (!(await hasActiveSession(cookies))) return "signed_out" as const;
-  return (await mockUser(sessionEmail(cookies))).role;
-}
 
 function publicCourse(course: StoredAdminCourse): AdminCourse {
   const copy = { ...course };
@@ -653,6 +685,9 @@ const adminCoursesHandlers = [
     const all = await readCourses();
     const course = all.find((c) => c.id === params.id && !c.deleted);
     if (!course) return courseNotFound();
+    if (await courseInUse(course.id)) {
+      return HttpResponse.json({ code: "course_in_use" }, { status: 409 });
+    }
     course.deleted = true;
     await writeCourses(all);
     return ok();
@@ -665,24 +700,8 @@ const adminCoursesHandlers = [
  * assigned to a course cannot be deleted (409 trainer_in_use). Photo uploads get a presigned-
  * style URL on the dev-only /dev/mock-uploads route instead of R2/S3.
  */
-const TRAINER_STORE = "/dev/mock-trainers";
 const UPLOAD_STORE = "/dev/mock-uploads";
 const trainerNotFound = () => HttpResponse.json({ code: "trainer_not_found" }, { status: 404 });
-
-async function readTrainers(): Promise<StoredAdminTrainer[]> {
-  const response = await fetch(TRAINER_STORE, { cache: "no-store" });
-  if (!response.ok) throw new Error("mock trainer store unavailable");
-  return ((await response.json()) as { trainers: StoredAdminTrainer[] }).trainers;
-}
-
-async function writeTrainers(trainers: StoredAdminTrainer[]) {
-  const response = await fetch(TRAINER_STORE, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ trainers }),
-  });
-  if (!response.ok) throw new Error("mock trainer store unavailable");
-}
 
 function publicTrainer(trainer: StoredAdminTrainer): AdminTrainer {
   const copy = { ...trainer };
@@ -763,8 +782,14 @@ const adminTrainersHandlers = [
     const all = await readTrainers();
     const trainer = all.find((t) => t.id === params.id && !t.deleted);
     if (!trainer) return trainerNotFound();
+    if (features.trainerPortal && (await findTrainerAccount(trainer.name)))
+      return HttpResponse.json({ code: "trainer_has_account" }, { status: 409 });
+    const records = features.trainerPortal ? await trainerStore.read() : [];
     const courses = (await readCourses()).filter(
-      (course) => !course.deleted && course.trainerId === trainer.id,
+      (course) =>
+        !course.deleted &&
+        (course.trainerId === trainer.id ||
+          records.some((r) => r.id === course.id && r.assistantIds.includes(trainer.id))),
     );
     if (courses.length > 0) {
       return HttpResponse.json(
@@ -774,6 +799,7 @@ const adminTrainersHandlers = [
     }
     trainer.deleted = true;
     await writeTrainers(all);
+    if (features.trainerPortal) await cancelInvitation(trainer.id);
     return ok();
   }),
   // Presigned-upload stand-in: same rules as the photo picker (JPEG, PNG or WebP up to 2 MB).
@@ -797,24 +823,8 @@ const adminTrainersHandlers = [
  * Admin registrations (T5.6 draft). Admins and Coordinators view, filter and confirm or cancel
  * registrations. Filters arrive as query params, newest first. One course code = one offering.
  */
-const REGISTRATION_STORE = "/dev/mock-registrations";
 const registrationNotFound = () =>
   HttpResponse.json({ code: "registration_not_found" }, { status: 404 });
-
-async function readRegistrations(): Promise<AdminRegistration[]> {
-  const response = await fetch(REGISTRATION_STORE, { cache: "no-store" });
-  if (!response.ok) throw new Error("mock registration store unavailable");
-  return ((await response.json()) as { registrations: AdminRegistration[] }).registrations;
-}
-
-async function writeRegistrations(registrations: AdminRegistration[]) {
-  const response = await fetch(REGISTRATION_STORE, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ registrations }),
-  });
-  if (!response.ok) throw new Error("mock registration store unavailable");
-}
 
 const adminRegistrationsHandlers = [
   http.get("/api/admin/registrations", async ({ request, cookies }) => {
@@ -850,6 +860,11 @@ const adminRegistrationsHandlers = [
     if (!registration) return registrationNotFound();
     if (!canSetRegistrationStatus(registration.status, body.status)) {
       return HttpResponse.json({ code: "invalid_status" }, { status: 409 });
+    }
+    const refusal = body.status === "confirmed" && (await confirmRefusal(registration));
+    if (refusal) return HttpResponse.json({ code: refusal }, { status: 409 });
+    if (body.status === "cancelled" && features.payments) {
+      await releasePayments(new Set([registration.reference]));
     }
     registration.status = body.status;
     registration.updatedAt = new Date().toISOString();
@@ -1157,17 +1172,15 @@ const publicContentHandlers = [
     return HttpResponse.json({ trainers });
   }),
   http.get("/api/courses", async ({ request }) => {
+    // Other queries are answered by phase2/course-prices.ts.
+    if (new URL(request.url).searchParams.get("featured") !== "true") return;
     await delay(250);
-    const params = new URL(request.url).searchParams;
     const published = (await readCourses())
       .filter((course) => !course.deleted && course.status === "published")
       .toSorted((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-    const featured = params.get("featured") === "true";
-    const selected = featured
-      ? [published.find((course) => course.code === "AI2602-101") ?? published[0]].filter(
-          (course) => course !== undefined,
-        )
-      : published;
+    const selected = [
+      published.find((course) => course.code === "AI2602-101") ?? published[0],
+    ].filter((course) => course !== undefined);
     return HttpResponse.json({
       courses: selected.map(({ code, title }) => ({ code, title })),
     });
@@ -1206,6 +1219,7 @@ export const handlers = [
   ...adminReportsHandlers,
   ...adminDashboardHandlers,
   ...publicContentHandlers,
+  ...phase2Handlers,
   // Enrollment (T4.6): any valid guest or student succeeds unless a test email or batch
   // asks for an error: @fail.example.com 500, full@example.com course_full,
   // duplicate@example.com already_enrolled. Closed batches return registration_closed.
@@ -1225,11 +1239,23 @@ export const handlers = [
     if (body.email.endsWith("@fail.example.com")) return ok(500);
     if (body.email === "duplicate@example.com")
       return HttpResponse.json({ code: "already_enrolled" }, { status: 409 });
+    if (body.email === "pending@example.com")
+      return HttpResponse.json({ code: "payment_pending" }, { status: 409 });
     if (body.email === "full@example.com")
       return HttpResponse.json({ code: "course_full" }, { status: 409 });
     const course = courses.find((c) => c.code === body.courseCode);
     if (!course) return HttpResponse.json({ code: "course_not_found" }, { status: 404 });
-    if (course.status === "closed")
+    let status = course.status;
+    if (features.trainerPortal) {
+      const ctx = await loadBatches();
+      const live = ctx.courses.find((c) => c.code === course.code);
+      if (!live) return HttpResponse.json({ code: "course_not_found" }, { status: 404 });
+      status = publicSeatFields(ctx, live).status;
+      // Only a batch listed as waitlist takes one; the request cannot say it wants to wait.
+      if (status === "waitlist" && course.status !== "waitlist")
+        return HttpResponse.json({ code: "course_full" }, { status: 409 });
+    }
+    if (status === "closed")
       return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
     const input = enrollmentSchema.parse(body);
     const all = await readRegistrations();
@@ -1251,7 +1277,23 @@ export const handlers = [
     };
     await writeRegistrations([registration, ...all]);
     const { reference, studentId } = registration;
-    return HttpResponse.json({ reference, studentId }, { status: 201 });
+    const order =
+      features.payments && status !== "waitlist"
+        ? await openEnrollmentOrder(
+            registration,
+            hasSession(cookies) ? sessionEmail(cookies) : null,
+          )
+        : null;
+    return HttpResponse.json(
+      {
+        reference,
+        studentId,
+        holdUntil: order?.payBy ?? null,
+        payToken: order?.payToken ?? null,
+        quote: order?.quote ?? null,
+      },
+      { status: 201 },
+    );
   }),
   http.post("/api/inquiries", async ({ request }) => {
     const body = (await request
