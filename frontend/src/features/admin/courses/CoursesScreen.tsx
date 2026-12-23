@@ -29,6 +29,7 @@ import {
   ADMIN_PANEL,
   AdminPageHeader,
   FilterPill,
+  ViewSwitch,
 } from "../components/AdminPage";
 import { toBatchRow, toCatalog, type CourseRow, type CourseState } from "./catalog";
 import { StatusBadge, formatCourseDate } from "./CourseParts";
@@ -342,33 +343,21 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
         </p>
       )}
 
-      <div
-        role="group"
-        aria-label={tCourses("views.legend")}
-        className="flex w-fit gap-1 rounded-full bg-[#e9e6e0] p-1"
-      >
-        {(["courses", "batches"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={view === key}
-            onClick={() => setQuery({ view: key === "courses" ? "" : key })}
-            className={cn(
-              "h-10 cursor-pointer rounded-full px-4.5 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20",
-              view === key
-                ? "bg-white text-admin-ink shadow-[0_2px_8px_rgb(37_36_34/0.1)]"
-                : "text-admin-muted hover:text-admin-ink",
-            )}
-          >
-            {tCourses(`views.${key}`)}{" "}
-            {state.status === "ready"
+      <ViewSwitch
+        label={tCourses("views.legend")}
+        value={view}
+        options={(["courses", "batches"] as const).map((key) => ({
+          key,
+          label: tCourses(`views.${key}`),
+          count:
+            state.status === "ready"
               ? key === "courses"
                 ? catalog.length
                 : courses.length
-              : null}
-          </button>
-        ))}
-      </div>
+              : undefined,
+        }))}
+        onChange={(key) => setQuery({ view: key === "courses" ? "" : key })}
+      />
     </>
   );
 

@@ -21,7 +21,8 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | Checkout | `/checkout/[payToken]` (`PAYMENTS` flag, else 404; not indexed) | Anyone with the pay link | `GET /api/pay/:payToken`, `POST /api/payments`, `POST /api/payments/transfer`, `POST /api/uploads/payment-proof` |
 | Contact | `/contact` | Public | `POST /api/inquiries` (form validation client + server; rate limit) |
 | Site search | `/search?q=` | Public | Only public content: courses, events, trainers and static pages (`noindex`). Uses `GET /api/courses`, `/api/events`, `/api/trainers` when wired; local fixtures until T3.8 |
-| Enroll | `/enroll?course=<code>` | Public (guest) or student session | `GET /api/courses/:code` (offering details; fixtures until T3.8; prices from the API with the `MEMBERSHIP` flag), `POST /api/enrollments`; signed-in students prefill from the session/profile |
+| Enroll | `/enroll?course=<code>` | Public (guest) or student session | `GET /api/courses/:code` (offering details; fixtures until T3.8; prices from the API with the `MEMBERSHIP` flag), `POST /api/enrollments`, `POST /api/pricing/quote` (`PROMOTIONS` flag); signed-in students prefill from the session/profile |
+| Group registration | `/enroll/group?course=<code>` (`PROMOTIONS` and `PAYMENTS` flags, else 404) | Public (guest) or student session | `POST /api/pricing/quote`, `POST /api/group-registrations`; an Admin approves before the organizer pays |
 | Localized not found | `/[locale]/...` unknown paths | Public | None (`noindex`) |
 | Sitemap / robots | `/sitemap.xml`, `/robots.txt` | Public | None; public pages only, private/admin/dev paths kept out of the index |
 

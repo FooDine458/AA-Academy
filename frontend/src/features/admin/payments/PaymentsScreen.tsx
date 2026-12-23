@@ -22,6 +22,7 @@ import {
   ADMIN_PANEL,
   AdminPageHeader,
   AdminStatCard,
+  ViewSwitch,
 } from "../components/AdminPage";
 import { SearchBox } from "../components/SearchBox";
 import { getPayments, getQueue } from "./api";
@@ -37,8 +38,11 @@ import {
 import { PaymentActions, type ActionProps, type DoneKind } from "./PaymentActions";
 import { useLoad } from "./useLoad";
 
-const PAGE_SIZE = 25;
-const PAYMENT_TYPES = ["enrollment", "group", "membership"];
+const PAGE_SIZE = 10;
+/** Course money (single and group) and membership money are listed apart. */
+const LISTS = ["courses", "memberships"] as const;
+type ListKey = (typeof LISTS)[number];
+const listOf = (p: AdminPayment): ListKey => (p.type === "membership" ? "memberships" : "courses");
 const CARD = cn(ADMIN_PANEL, "min-w-0 rounded-[20px] px-4 py-[22px] md:px-6");
 const paymentHref = (id: string) => `/admin/payments/${encodeURIComponent(id)}`;
 const inQueue = (p: AdminPayment) =>
@@ -55,8 +59,8 @@ export function PaymentsScreen() {
   const t = useTranslations("Admin");
   const tPay = useTranslations("Admin.payments");
   const params = useSearchParams();
-  // `type` has no control here: the Memberships screen links with it.
-  const type = params.get("type") ?? "";
+  // The Memberships screen links with it too.
+  const shown: ListKey = params.get("type") === "membership" ? "memberships" : "courses";
   // The API searches, as it also matches numbers the rows do not carry. Waits for typing to pause.
   const typed = (params.get("q") ?? "").trim();
   const [q, setQ] = useState(typed);
@@ -64,17 +68,19 @@ export function PaymentsScreen() {
     const timer = setTimeout(() => setQ(typed), 300);
     return () => clearTimeout(timer);
   }, [typed]);
-  const list = useLoad(JSON.stringify([q, type]), () => getPayments({ q, type }));
+  const list = useLoad(q, () => getPayments({ q }));
   const queue = useLoad("queue", getQueue);
   const report = useLoad("report", () => getFinanceReport(thisMonth()));
   const [done, setDone] = useState<{ id: string; kind: DoneKind } | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
-  // What is waiting sits in the queue only. A search or type narrows both cards to its matches.
+  // What is waiting sits in the queue only. A search narrows both cards to its matches.
   const rows = list.data?.filter((p) => !inQueue(p));
+  const mine = rows?.filter((p) => listOf(p) === shown);
   const matches = list.data?.filter(inQueue);
-  const shownQueue =
-    q || type ? { ...list, data: matches && { items: matches, total: matches.length } } : queue;
+  const shownQueue = q
+    ? { ...list, data: matches && { items: matches, total: matches.length } }
+    : queue;
 
   function refresh() {
     list.refresh();
@@ -119,10 +125,10 @@ export function PaymentsScreen() {
       "checkedBy",
     ] as const;
     downloadCsv(
-      "payments.csv",
+      `${shown === "courses" ? "course" : "membership"}-payments.csv`,
       buildCsv(
         headers.map((key) => tPay(`csv.${key}`)),
-        (rows ?? []).map((p) => [
+        (mine ?? []).map((p) => [
           p.id,
           p.reference,
           tPay(`type.${p.type}`),
@@ -198,47 +204,47 @@ export function PaymentsScreen() {
           emptyText={tPay(q ? "queue.noMatch" : "queue.empty")}
           actionProps={actionProps}
         />
-        <section aria-labelledby="recent-payments" className={CARD}>
+        <section aria-label={tPay(`lists.${shown}`)} className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="recent-payments" className="text-lg font-bold">
-              {tPay("recent")}
-            </h2>
+            <ViewSwitch
+              label={tPay("lists.legend")}
+              value={shown}
+              options={LISTS.map((key) => ({
+                key,
+                label: tPay(`lists.${key}`),
+                count: rows?.filter((p) => listOf(p) === key).length,
+              }))}
+              onChange={(key) => setQuery({ type: key === "memberships" ? "membership" : "" })}
+            />
             <Button
               type="button"
               variant="outline"
               className={cn("h-9 text-[13px]", ADMIN_BTN_OUTLINE)}
-              disabled={!rows?.length}
+              disabled={!mine?.length}
               onClick={exportCsv}
             >
               {tPay("export")}
             </Button>
           </div>
-          {PAYMENT_TYPES.includes(type) ? (
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[13px] text-admin-muted">
-              {tPay("showing", { type: tPay(`type.${type as AdminPayment["type"]}`) })}
-              <button
-                type="button"
-                onClick={() => setQuery({ type: "" })}
-                className="cursor-pointer rounded-sm font-bold text-admin-brand outline-none hover:underline focus-visible:ring-3 focus-visible:ring-admin-ink/20"
-              >
-                {tPay("showAll")}
-              </button>
-            </p>
-          ) : null}
           {list.error !== undefined ? (
             <div className="mt-3">
               <LoadError onRetry={list.retry} />
             </div>
-          ) : !rows ? (
+          ) : !mine ? (
             <p role="status" className="mt-3 animate-pulse text-sm text-admin-muted">
               {tPay("loading")}
             </p>
-          ) : rows.length === 0 ? (
+          ) : mine.length === 0 ? (
             <p className="mt-3 text-sm text-admin-muted">
-              {q || type ? tPay("emptyFiltered") : tPay("empty")}
+              {q ? tPay("emptyFiltered") : tPay("empty")}
             </p>
           ) : (
-            <RecentTable rows={rows} page={Number(params.get("page")) || 1} checkedBy={checkedBy} />
+            <PaymentTable
+              list={shown}
+              rows={mine}
+              page={Number(params.get("page")) || 1}
+              checkedBy={checkedBy}
+            />
           )}
         </section>
       </div>
@@ -246,11 +252,13 @@ export function PaymentsScreen() {
   );
 }
 
-function RecentTable({
+function PaymentTable({
+  list,
   rows,
   page: asked,
   checkedBy,
 }: {
+  list: ListKey;
   rows: AdminPayment[];
   page: number;
   checkedBy: (p: AdminPayment) => string;
@@ -264,12 +272,12 @@ function RecentTable({
       {/* Focusable so the keyboard can scroll the table on narrow screens. */}
       <div
         role="region"
-        aria-label={t("recent")}
+        aria-label={t(`lists.${list}`)}
         tabIndex={0}
         className="mt-3 overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
       >
         <table className="w-full min-w-[540px] border-collapse text-[13px]">
-          <caption className="sr-only">{t("recent")}</caption>
+          <caption className="sr-only">{t(`lists.${list}`)}</caption>
           <thead>
             <tr className="text-[11px] tracking-[0.8px] text-admin-muted uppercase">
               {(["registration", "method", "amount", "status", "checkedBy"] as const).map((key) => (
@@ -281,7 +289,11 @@ function RecentTable({
                     key === "amount" && "text-right",
                   )}
                 >
-                  {t(`columns.${key}`)}
+                  {t(
+                    key === "registration" && list === "memberships"
+                      ? "columns.membership"
+                      : `columns.${key}`,
+                  )}
                 </th>
               ))}
             </tr>
@@ -323,7 +335,7 @@ function RecentTable({
       </div>
       {pageCount > 1 ? (
         <nav
-          aria-label={t("pages.label")}
+          aria-label={`${t(`lists.${list}`)}, ${t("pages.label")}`}
           className="mt-3 flex items-center justify-end gap-2 text-[12px] text-admin-muted"
         >
           {([-1, 1] as const).map((step) => (

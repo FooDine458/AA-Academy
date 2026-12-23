@@ -63,6 +63,13 @@ export type Quote = {
   freeCourses: { code: string; title: string; startsAt: string; priceCents: number }[];
 };
 
+export type QuoteRequest =
+  | { kind: "enrollment"; courseCode: string; freeCourseCode?: string }
+  | { kind: "group"; courseCode: string; attendeeCount: number };
+/** A preview: it holds no seat and stores nothing. */
+export const getQuote = (body: QuoteRequest) =>
+  apiFetch<{ quote: Quote }>("/pricing/quote", { method: "POST", body: JSON.stringify(body) });
+
 export type CompletionRules = {
   minAttendance: number;
   assessment: "none" | "pass_fail" | "score";

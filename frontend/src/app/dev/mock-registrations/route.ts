@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import type { AdminRegistration } from "@/lib/api/client";
 import { seedAdminRegistrations } from "@/mocks/admin-registrations";
+import { seedPayments } from "@/mocks/phase2/payments-seed";
 import { dropStoreIfSeedChanged } from "@/mocks/store-seed";
 
 // T5.6 mock registration store shared by every tab on this dev server. The MSW handlers own
@@ -13,7 +14,8 @@ const globalStore = globalThis as typeof globalThis & {
   __aaMockRegistrations?: AdminRegistration[];
 };
 function store() {
-  dropStoreIfSeedChanged("__aaMockRegistrations", seedAdminRegistrations);
+  // The payments too: a saved seat whose payment was reset would look unpaid.
+  dropStoreIfSeedChanged("__aaMockRegistrations", [seedAdminRegistrations, seedPayments]);
   return (globalStore.__aaMockRegistrations ??= seedAdminRegistrations.map((r) => ({ ...r })));
 }
 

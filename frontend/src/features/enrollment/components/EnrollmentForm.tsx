@@ -3,11 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowUpRightIcon, CheckCircle2Icon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { useQuote } from "@/features/checkout/useQuote";
+import { groupHref } from "@/features/group-registration/api";
 import { Link } from "@/i18n/navigation";
 import {
   ApiError,
@@ -16,8 +18,9 @@ import {
   type EnrollmentResult,
   type StudentProfile,
 } from "@/lib/api/client";
+import { formatCents, type Quote } from "@/lib/api/phase2";
 import { useSession } from "@/lib/auth/session";
-import { features } from "@/lib/features";
+import { features, groupsOpen } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import {
@@ -58,7 +61,8 @@ type Failure =
   | "already_enrolled"
   | "course_full"
   | "registration_closed"
-  | "course_not_found";
+  | "course_not_found"
+  | "free_course_unavailable";
 
 function failureOf(e: unknown): Failure | null {
   if (!(e instanceof ApiError)) return null;
@@ -68,7 +72,8 @@ function failureOf(e: unknown): Failure | null {
     code === "already_enrolled" ||
     code === "course_full" ||
     code === "registration_closed" ||
-    code === "course_not_found"
+    code === "course_not_found" ||
+    code === "free_course_unavailable"
   )
     return code;
   return null;
@@ -162,6 +167,10 @@ function EnrollForm({
   const tForm = useTranslations("Enroll.form");
   const tErrors = useTranslations("Enroll.errors");
   const tFailure = useTranslations("Enroll.failure");
+  const tFree = useTranslations("Enroll.free");
+  const tEnroll = useTranslations("Enroll");
+  const tQuote = useTranslations("Quote");
+  const format = useFormatter();
   const [failure, setFailure] = useState<Failure | "generic" | null>(initialFailure);
   const [result, setResult] = useState<
     (EnrollmentResult & { courseCode: string; email: string }) | null
@@ -196,6 +205,24 @@ function EnrollForm({
       ? "registration_closed"
       : null;
   const shownFailure = blocked ?? failure;
+  // Buy 1 Get 1: the API says which courses may be picked and whether the pick counts.
+  const [freeChoice, setFreeChoice] = useState("");
+  const { quote } = useQuote(
+    groupsOpen && course && !waitlist && !blocked && course.fee !== 0
+      ? { kind: "enrollment", courseCode, freeCourseCode: freeChoice || undefined }
+      : null,
+  );
+  // The last answer for this course, so the picker stays while the next one loads.
+  const [last, setLast] = useState<{ code: string; quote: Quote } | null>(null);
+  if (quote && last?.quote !== quote) setLast({ code: courseCode, quote });
+  const freeCourses =
+    last && last.code === courseCode && !waitlist && !blocked ? last.quote.freeCourses : [];
+  const freeCourseCode = freeCourses.some((c) => c.code === freeChoice) ? freeChoice : "";
+  const freeNotUsed =
+    freeCourseCode &&
+    quote?.discounts.some(
+      (d) => d.source === "buy_one_get_one" && !d.applied && d.reason === "lower_than_applied",
+    );
   // The state in words, so the choice does not have to be opened to learn it.
   const optionState = (c: LiveCourse) =>
     !c.batchStatus
@@ -218,11 +245,17 @@ function EnrollForm({
     setFailure(null);
     clearErrors();
     try {
-      const response = await enroll({ ...values, locale });
+      const response = await enroll({
+        ...values,
+        locale,
+        ...(freeCourseCode && { freeCourseCode }),
+      });
       setResult({ ...response, courseCode: values.courseCode, email: values.email });
     } catch (e) {
       if (applyFieldErrors(e, setError)) return;
       const known = failureOf(e);
+      // Dropping the pick also asks for a fresh list.
+      if (known === "free_course_unavailable") setFreeChoice("");
       if (known) setFailure(known);
       else setFailure("generic");
     }
@@ -352,7 +385,12 @@ function EnrollForm({
               </span>
             </label>
             <select
-              {...register("courseCode", { onChange: () => setFailure(null) })}
+              {...register("courseCode", {
+                onChange: () => {
+                  setFailure(null);
+                  setFreeChoice("");
+                },
+              })}
               {...inputA11y("courseCode")}
               aria-required="true"
               className={cn(FIELD, "bg-[#faf9f7]")}
@@ -367,7 +405,55 @@ function EnrollForm({
             </select>
             {errorLine("courseCode")}
             <p className="mt-1.5 text-xs text-muted-foreground">{tForm("courseHint")}</p>
+            {groupsOpen ? (
+              <p className="mt-1.5 text-sm">
+                <Link href={groupHref(waitlist || blocked ? "" : courseCode)} className={LINK}>
+                  {tEnroll("groupLink")}
+                </Link>
+              </p>
+            ) : null}
           </div>
+
+          {freeCourses.length > 0 ? (
+            <div className="min-w-0 sm:col-span-2">
+              <label htmlFor="enroll-freeCourse" className="mb-2 block text-sm font-semibold">
+                {tFree("label")}
+              </label>
+              <select
+                id="enroll-freeCourse"
+                value={freeCourseCode}
+                onChange={(e) => {
+                  setFailure(null);
+                  setFreeChoice(e.target.value);
+                }}
+                aria-describedby="enroll-freeCourse-hint"
+                className={FIELD}
+              >
+                <option value="">{tFree("none")}</option>
+                {freeCourses.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {tFree("option", {
+                      title: c.title,
+                      date: format.dateTime(new Date(c.startsAt), {
+                        dateStyle: "medium",
+                        timeZone: "Asia/Phnom_Penh",
+                      }),
+                      price: formatCents(c.priceCents),
+                    })}
+                  </option>
+                ))}
+              </select>
+              <p id="enroll-freeCourse-hint" className="mt-1.5 text-xs text-muted-foreground">
+                {tFree("hint")}
+              </p>
+              <p role="status" className="mt-1.5 text-sm font-semibold">
+                {freeNotUsed ? tFree("notUsed") : null}
+                {quote ? (
+                  <span className="sr-only">{` ${tQuote("total")}: ${formatCents(quote.totalCents)}`}</span>
+                ) : null}
+              </p>
+            </div>
+          ) : null}
 
           {textField(
             "name",
@@ -433,7 +519,7 @@ function EnrollForm({
           {selectedLabel}
         </p>
       </form>
-      <OfferingSummary course={course} />
+      <OfferingSummary course={course} quote={quote} />
     </div>
   );
 }

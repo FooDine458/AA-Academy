@@ -228,7 +228,10 @@ export function DataTable<TData extends RowData>({
       ) : null}
 
       {cards && renderCard ? (
-        <ul aria-label={caption} className="grid gap-4 md:grid-cols-2">
+        <ul
+          aria-label={caption}
+          className={cn("grid gap-4 md:grid-cols-2", (toolbar || !header) && "mt-4")}
+        >
           {cards.map((row) => (
             <li key={row.id}>{renderCard(row.original)}</li>
           ))}

@@ -12,6 +12,7 @@ import { useSession } from "@/lib/auth/session";
 
 import { checkoutStep, getCheckout, type CheckoutOrder, type CheckoutPayment } from "../api";
 import { CARD, Deadline, Failure, Heading, type HeadingRef } from "./parts";
+import { QuoteBreakdown } from "./QuoteBreakdown";
 import { Transfer } from "./Transfer";
 import { usePolling } from "./usePolling";
 import { statusOf, useStartPayment } from "./useStartPayment";
@@ -367,6 +368,7 @@ function Result({
 
 function Summary({ order }: { order: CheckoutOrder }) {
   const t = useTranslations("Checkout.summary");
+  const tQuote = useTranslations("Quote");
   const format = useFormatter();
   const { quote } = order;
   const row = "flex justify-between gap-4";
@@ -392,7 +394,9 @@ function Summary({ order }: { order: CheckoutOrder }) {
               ) : null}
             </span>
             <span className="font-semibold">
-              {formatCents(line.totalCents + line.discountCents)}
+              {line.totalCents === 0 && line.discountCents > 0
+                ? tQuote("free")
+                : formatCents(line.totalCents + line.discountCents)}
             </span>
           </li>
         ))}
@@ -408,20 +412,9 @@ function Summary({ order }: { order: CheckoutOrder }) {
           })}
         </p>
       ) : null}
-      <dl className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-sm">
-        {quote.discounts
-          .filter((d) => d.applied)
-          .map((d) => (
-            <div key={`${d.source}-${d.promotionId}`} className={`${row} text-status-open`}>
-              <dt>{d.percentOff === null ? d.name : `${d.name} (${d.percentOff}%)`}</dt>
-              <dd className="font-semibold">−{formatCents(d.amountCents)}</dd>
-            </div>
-          ))}
-        <div className={`${row} text-lg font-bold`}>
-          <dt>{t("total")}</dt>
-          <dd>{formatCents(quote.totalCents)}</dd>
-        </div>
-      </dl>
+      <div className="mt-4 border-t border-border pt-4">
+        <QuoteBreakdown quote={quote} />
+      </div>
       <p className="mt-4 text-xs text-muted-foreground">
         {t("reference")} <span className="font-mono font-bold break-all">{order.reference}</span>
       </p>

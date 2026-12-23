@@ -26,7 +26,6 @@ export function promotionState(p: PriceablePromotion, now: Date): PromotionState
 const covers = (p: PriceablePromotion, course: PricedCourse) =>
   p.courseCodes.includes(course.code) || p.categories.includes(course.category);
 
-// shortcut: discountStacking is off (D17 default); read the setting here if it is ever turned on.
 export function priceQuote({
   course,
   attendeeCount,
@@ -36,6 +35,7 @@ export function priceQuote({
   at,
   promotions,
   catalog,
+  stacking = false,
 }: {
   course: PricedCourse;
   attendeeCount: number;
@@ -45,6 +45,7 @@ export function priceQuote({
   at: string;
   promotions: PriceablePromotion[];
   catalog: PricedCourse[];
+  stacking?: boolean;
 }): Quote | "quote_required" {
   if (attendeeCount >= 20) return "quote_required";
   const subtotal = course.priceCents * attendeeCount;
@@ -67,6 +68,8 @@ export function priceQuote({
   const free = new Map<string, PricedCourse>();
   for (const p of promotions) {
     if (!p.enabled || !covers(p, course)) continue;
+    // A group cannot pick free courses, so the offer is not shown to it.
+    if (p.type === "buy_one_get_one" && attendeeCount > 1) continue;
     let percentOff = p.percentOff;
     let amountCents = 0;
     let reason: QuoteDiscount["reason"] = null;
@@ -84,7 +87,7 @@ export function priceQuote({
       const chosen = pickable.find((c) => c.code === freeCourseCode);
       if (!freeCourseCode) reason = "free_course_not_chosen";
       else if (!chosen) reason = "free_course_not_eligible";
-      else amountCents = chosen.priceCents * attendeeCount;
+      else amountCents = chosen.priceCents;
     } else {
       if (p.type === "group") {
         const tier = p.tiers?.find(
@@ -107,15 +110,31 @@ export function priceQuote({
   }
 
   // Highest only. On a tie the earlier one wins, so the member benefit never uses up a promotion.
-  let best: QuoteDiscount | undefined;
-  for (const d of discounts) if (!d.reason && d.amountCents > (best?.amountCents ?? 0)) best = d;
-  for (const d of discounts) {
-    if (d === best) d.applied = true;
-    else d.reason ??= "lower_than_applied";
+  // Stacking (proposed rule, D17): every eligible one, largest first, each on the price that is left.
+  const eligible = discounts
+    .filter((d) => !d.reason && d.amountCents > 0)
+    .sort((a, b) => b.amountCents - a.amountCents);
+  let off = 0;
+  let gift: PricedCourse | undefined;
+  for (const d of stacking ? eligible : eligible.slice(0, 1)) {
+    if (d.source === "buy_one_get_one") {
+      if (gift) continue;
+      gift = free.get(freeCourseCode!);
+    } else {
+      const left = subtotal - off;
+      // The benefit covers one seat, at what that seat now costs.
+      const amount =
+        d.source === "member"
+          ? percentOf(Math.round(left / attendeeCount), memberPercent)
+          : percentOf(left, d.percentOff!);
+      if (!amount) continue;
+      d.amountCents = amount;
+      off += amount;
+    }
+    d.applied = true;
   }
+  for (const d of discounts) if (!d.applied) d.reason ??= "lower_than_applied";
 
-  const isFree = best?.source === "buy_one_get_one";
-  const off = isFree ? 0 : (best?.amountCents ?? 0);
   const lines: Quote["lines"] = [
     {
       courseCode: course.code,
@@ -126,7 +145,6 @@ export function priceQuote({
       totalCents: subtotal - off,
     },
   ];
-  const gift = isFree ? free.get(freeCourseCode!) : undefined;
   if (gift) {
     lines.push({
       courseCode: gift.code,

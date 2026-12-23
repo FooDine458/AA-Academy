@@ -5,6 +5,7 @@ import type { MyPayment } from "@/features/account/payments";
 import type { Membership, PublicPlan } from "@/features/membership/api";
 import { boardStatus, renewalWeeks, selectMember } from "@/features/admin/memberships/rules";
 
+import { paymentsStore } from "./checkout-store";
 import { membershipStore } from "./memberships";
 import { seedPayments } from "./payments-seed";
 import { auditStore } from "./store";
@@ -302,9 +303,11 @@ describe("joining as a student", () => {
     expect((await get("student")).body.total).toBe(0);
     expect((await get("finance")).status).toBe(403);
     expect((await get(null)).status).toBe(401);
-    const all = await membershipStore.read();
-    await membershipStore.write(
-      all.map((m) => (m.name === "Yim Chantha" ? { ...m, email: "student@example.com" } : m)),
+    const all = await paymentsStore.read();
+    await paymentsStore.write(
+      all.map((p) =>
+        p.payerName === "Yim Chantha" ? { ...p, payerEmail: "student@example.com" } : p,
+      ),
     );
     const { body } = await get("student");
     expect(body.payments.map((p) => [p.createdAt.slice(0, 10), p.status])).toEqual([

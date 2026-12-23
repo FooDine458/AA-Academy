@@ -2,6 +2,54 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-23 10:45 | P2.4-06, P2.4-08, P2.4-09 and P2.4-10, frontend | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done, with the promotions and payments flags on:
+  - `/enroll/group`: an organizer registers 2 to 19 people and sees the group price, or asks for a quote from 20. After an Admin approves, the organizer pays through the normal checkout and every seat confirms together. The mock sends no email, so its pay link is `/en/checkout/demo-GRP-2026-NNNNNN`.
+  - Enrollment and checkout show the normal price, the discount used, the total, and why other discounts were not used. Buy 1 Get 1 lets the student pick the free course ("HR Buy 1 Get 1" is a sample to try).
+  - Course cards and pages show promotion badges and the price breakdown.
+- Done: sample payments now match the other pages. Nine confirmed seats (ENR-2026-000015 to 000023) had no payment, and older membership months were only on the Memberships page. Sample income is $1,061.50: courses $703.50, groups $181.00, memberships $177.00. A test keeps the pages in step. The saved demo data was reset once by this.
+- Done at the user's request: `/admin/payments` lists course payments (single and group) and membership payments on two tabs, 10 per page, each with its own export. The tab switch is shared with Courses & batches (`ViewSwitch`).
+- Done after the advisor review (in the mocks, with tests): an expired session is renewed instead of priced as a guest; changing a registration no longer undoes automatic changes; a cancelled group attendee is owed only their share; a promotion's limit is enforced; the last seat cannot be sold twice; an ended free-course offer is refused instead of dropped; confirming a seat that was cancelled by mistake clears its refund; a member who picks a free course sees the total they will pay.
+- Not done: discount codes at checkout (the contract has no field). Sample groups that are already approved do not lower the public seat count. The mock never answers 429.
+- Next step: Finance checks the table below, then P2.5.
+- Files touched: frontend/src/features/{group-registration,checkout,enrollment,catalog,admin/payments}/**, frontend/src/app/[locale]/(public)/enroll/group/**, frontend/src/components/admin/DataTable.tsx (card spacing), frontend/src/mocks/**, frontend/src/lib/{features.ts,api/{client,phase2}.ts}, frontend/src/messages/{en,km}.json, frontend/e2e/group-registration.spec.ts, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (496), E2E with flags on ✓ (18), production build with flags on ✓ and off ✓. Browser: group form at 375 and 768 px, course page at 1280 px, Khmer group form at 768 px and Khmer enrollment at 375 px, submit and error focus by keyboard; Payments at 375 and 1280 px, with its page buttons. No screen reader test.
+- Blockers / questions: the new Khmer text needs a native reader. Finance must sign these totals (P2.4-09), for a $40 course:
+
+  | Case | Total |
+  |---|---|
+  | Member, 10% | $36.00 |
+  | Early bird, 20% | $32.00 |
+  | 50% off | $20.00 |
+  | Group of 2 / 4 (5%) | $76.00 / $152.00 |
+  | Group of 5 / 9 (10%) | $180.00 / $324.00 |
+  | Group of 10 / 19 (15%) | $340.00 / $646.00 |
+  | Group of 20 or more | by quote |
+  | Member and early bird (highest wins) | $32.00 |
+  | Member and 50% | $20.00 |
+  | Group of 5 and early bird | $160.00 |
+  | Stacking on: member and early bird | $28.80 |
+  | Stacking on: member, 50% and early bird | $14.40 |
+  | Stacking on: member in a group of 2 | $72.20 |
+  | Buy 1 Get 1, guest or member | $40.00 |
+  | Stacking on: Buy 1 Get 1, member | $36.00 |
+  | Expired, used up or other course | $40.00 |
+
+- Requests for backend (please settle these in the contract):
+  - Public endpoints that read an optional session must answer 401 when the access token has expired but a refresh token is present. Otherwise a member pays the guest price.
+  - When does a promotion use count, and when is it given back? The mock counts it when the order is made and gives it back when the order closes unpaid.
+  - `free_course_unavailable` when the offer ended or ran out before the enrollment was sent.
+  - `policyRefundCents` when one attendee of a paid group cancels (the mock uses an equal share), and nothing for a cancelled free seat.
+  - An attendee who moved to another batch before the first batch was cancelled: the mock keeps the seat and refunds the others.
+  - Does the member benefit apply in a group? The mock takes it off one seat when the organizer is a member.
+  - Stacking order and rounding: the mock takes the largest discount first, each on the price that is left (D17).
+  - Buy 1 Get 1 for groups: the mock does not offer it.
+  - `totalCents` and `paymentStatus` of a free seat. The mock uses 0 for the total.
+  - Which email links a group payment to an account: the mock uses the organizer's.
+  - A `code` field on `POST /api/pricing/quote` and `POST /api/enrollments`, and a `code` discount source.
+
 ## 2026-12-23 09:55 | P2.1-05 to P2.1-08 and P2.3-08, frontend | done on mocks
 
 - Branch: feat/P2.1-P2.3-remaining-frontend, squashed into main with the earlier unpushed Phase 2 work (admin screens, membership, checkout, member prices, My payments).

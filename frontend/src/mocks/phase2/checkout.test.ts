@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkoutStep, type CheckoutOrder } from "@/features/checkout/api";
 import type { Membership } from "@/features/membership/api";
 import type { AdminRegistration } from "@/lib/api/client";
-import type { AdminPayment, AdminPaymentDetail } from "@/lib/api/phase2";
+import type { AdminPayment, AdminPaymentDetail, Quote } from "@/lib/api/phase2";
 
 import { readRegistrations, writeRegistrations } from "../registrations-store";
-import { loadBatches } from "./batches-store";
+import { loadBatches, releasePayments } from "./batches-store";
 import { openEnrollmentOrder } from "./checkout";
-import { openOrder, ordersStore } from "./checkout-store";
+import { openOrder, ordersStore, setEnrollment, type StoredOrder } from "./checkout-store";
 import { addMonth, membershipStore } from "./memberships";
 import { callApi, stubStores } from "./test-api";
 
@@ -31,7 +31,7 @@ async function enrollment(email = "guest@example.com", sessionEmail: string | nu
     enrolledAt: new Date().toISOString(),
   };
   await writeRegistrations([registration, ...all]);
-  return (await openEnrollmentOrder(registration, sessionEmail))!;
+  return (await openEnrollmentOrder(registration, sessionEmail)) as StoredOrder;
 }
 const seat = async () =>
   (await readRegistrations()).find((r) => r.reference === "ENR-2026-009999")?.status;
@@ -266,7 +266,12 @@ describe("bank transfer", () => {
 
   it("does not change a group or membership hold", async () => {
     const [demo] = await ordersStore.read();
-    const order = await openOrder({ ...demo!, type: "group", payBy: "2026-12-23T10:00:00+07:00" });
+    const order = await openOrder({
+      ...demo!,
+      payToken: undefined,
+      type: "group",
+      payBy: "2026-12-23T10:00:00+07:00",
+    });
     expect((await choose(order.payToken)).body.order.payBy).toBe(order.payBy);
   });
 
@@ -301,7 +306,11 @@ describe("bank transfer", () => {
     await choose(other.payToken);
     const foreign = await proof(other.payToken);
     const [demo] = await ordersStore.read();
-    const mine = await openOrder({ ...demo!, reference: "ENR-2026-008888" });
+    const mine = await openOrder({
+      ...demo!,
+      payToken: undefined,
+      reference: "ENR-2026-008888",
+    });
     await choose(mine.payToken);
     const never = (await presign(mine.payToken)).body.proofKey;
     for (const proofKey of [foreign, never])
@@ -527,5 +536,130 @@ describe("bank transfer", () => {
     await loadBatches();
     expect(await seat()).toBe("cancelled");
     expect(checkoutStep(await get(unpaid.payToken))).toBe("closed");
+  });
+});
+
+describe("quote endpoint", () => {
+  type Priced = { quote: Quote; errors?: object; code?: string };
+  const quote = (as: "student" | "admin" | null, body: object) =>
+    callApi<Priced>(as, "POST", "/pricing/quote", {
+      kind: "enrollment",
+      courseCode: "BUS2701-101",
+      ...body,
+    });
+
+  it("lets the session decide membership and refuses staff and bad input", async () => {
+    const all = await membershipStore.read();
+    const active = all.find((m) => m.status === "active")!;
+    await membershipStore.write([
+      { ...active, id: "mem-000099", email: "student@example.com" },
+      ...all,
+    ]);
+    const guest = await quote(null, { email: "student@example.com" });
+    expect(guest.body.quote).toMatchObject({ isMember: false, totalCents: 4500 });
+    expect((await quote("student", {})).body.quote.totalCents).toBe(4050);
+    expect((await quote("admin", {})).status).toBe(403);
+    expect((await quote(null, { courseCode: "" })).body.errors).toEqual({
+      courseCode: "courseRequired",
+    });
+    expect((await quote(null, { courseCode: "NOPE" })).status).toBe(404);
+    for (const attendeeCount of [1, 2.5, "3"])
+      expect((await quote(null, { kind: "group", attendeeCount })).body.errors).toEqual({
+        attendeeCount: "attendeeCountInvalid",
+      });
+    expect((await quote(null, { kind: "group", attendeeCount: 5 })).body.quote.kind).toBe("group");
+    expect((await quote(null, { kind: "group", attendeeCount: 20 })).body.code).toBe(
+      "quote_required",
+    );
+  });
+
+  it("lists only running promotions and free courses that are open", async () => {
+    const hr = { courseCode: "HR2701-101" };
+    const { body } = await quote(null, hr);
+    expect(body.quote.discounts.every((d) => d.reason !== "outside_period")).toBe(true);
+    expect(body.quote.freeCourses.map((c) => c.code)).toContain("IT2701-101");
+    vi.setSystemTime(new Date("2027-01-19T10:00:00+07:00"));
+    // The offer has ended.
+    expect((await quote(null, hr)).body.quote.freeCourses).toEqual([]);
+  });
+});
+
+describe("buy 1 get 1", () => {
+  const PAID = "ENR-2026-009999";
+  async function buy(freeCourseCode = "IT2701-101") {
+    const all = await readRegistrations();
+    const registration: AdminRegistration = {
+      ...all[0]!,
+      reference: PAID,
+      courseCode: "HR2701-101",
+      email: "bogo@example.com",
+      status: "pending",
+      enrolledAt: new Date().toISOString(),
+    };
+    const order = await openEnrollmentOrder(registration, null, freeCourseCode);
+    if (order && typeof order !== "string")
+      await writeRegistrations([registration, ...(await readRegistrations())]);
+    return order;
+  }
+  const statuses = async (order: StoredOrder) => {
+    const all = await readRegistrations();
+    return order.enrollments.map((e) => all.find((r) => r.reference === e.reference)?.status);
+  };
+
+  it("registers a free seat that is confirmed with the paid one", async () => {
+    const order = (await buy()) as StoredOrder;
+    expect(order.enrollments).toHaveLength(2);
+    expect(order.quote.totalCents).toBe(3000);
+    await pay(order.payToken);
+    wait(11);
+    await get(order.payToken);
+    expect(await statuses(order)).toEqual(["confirmed", "confirmed"]);
+  });
+
+  it("releases both seats when the hold ends", async () => {
+    const order = (await buy()) as StoredOrder;
+    wait(31 * 60);
+    await loadBatches();
+    expect(await statuses(order)).toEqual(["cancelled", "cancelled"]);
+  });
+
+  it("cancels the free seat with the paid one, but not the other way round", async () => {
+    const order = (await buy()) as StoredOrder;
+    const [paid, free] = order.enrollments.map((e) => e.reference);
+    await releasePayments(new Set([free!]));
+    await setEnrollment(free!, "cancelled");
+    await loadBatches();
+    expect(await statuses(order)).toEqual(["pending", "cancelled"]);
+    expect((await get(order.payToken)).paymentStatus).toBe("pending");
+
+    const other = (await buy("LAW2703-101")) as StoredOrder;
+    await releasePayments(new Set([paid!]));
+    expect((await statuses(other))[1]).toBe("cancelled");
+    expect((await get(other.payToken)).paymentStatus).toBe("expired");
+  });
+
+  it("follows a paid seat that was cancelled without releasing its payments", async () => {
+    const order = (await buy()) as StoredOrder;
+    await setEnrollment(PAID, "cancelled");
+    await loadBatches();
+    expect(await statuses(order)).toEqual(["cancelled", "cancelled"]);
+  });
+
+  it("refuses a course that cannot be free, before writing anything", async () => {
+    const before = (await readRegistrations()).length;
+    expect(await buy("AI2601-101")).toBe("free_course_unavailable");
+    expect((await readRegistrations()).length).toBe(before);
+  });
+
+  it("stores the price it showed, with stacking on", async () => {
+    const settings = (await callApi<{ settings: object }>("admin", "GET", "/admin/settings")).body
+      .settings;
+    await callApi("admin", "PATCH", "/admin/settings", { ...settings, discountStacking: true });
+    const shown = await callApi<{ quote: Quote }>(null, "POST", "/pricing/quote", {
+      kind: "enrollment",
+      courseCode: "HR2701-101",
+      freeCourseCode: "IT2701-101",
+    });
+    expect(((await buy()) as StoredOrder).quote).toEqual(shown.body.quote);
   });
 });

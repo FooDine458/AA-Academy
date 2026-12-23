@@ -22,7 +22,7 @@ export function EnrollmentConfirmation({
   signedIn,
 }: {
   course?: Course;
-  result: EnrollmentResult;
+  result: EnrollmentResult & { courseCode: string };
   email: string;
   signedIn: boolean;
 }) {
@@ -46,8 +46,12 @@ export function EnrollmentConfirmation({
         timeZone: "Asia/Phnom_Penh",
       })
     : "";
+  const freeLine = result.freeReference
+    ? result.quote?.lines.find((l) => l.totalCents === 0 && l.courseCode !== result.courseCode)
+    : undefined;
   const steps: ReactNode[] = [t(waitlist ? "nextWaitlist" : payHref ? "nextPay" : "nextEmail")];
   if (!waitlist && course?.mode === "online_live") steps.push(t("nextJoin"));
+  if (result.freeReference) steps.push(t("nextFree"));
   steps.push(
     signedIn ? (
       t("nextStudent")
@@ -126,6 +130,17 @@ export function EnrollmentConfirmation({
               </div>
             </>
           )}
+          {result.freeReference ? (
+            <div className="grid gap-1 border-t border-border px-5 py-3.5 sm:grid-cols-[170px_1fr] sm:gap-4">
+              <dt className="text-muted-foreground">{t("free")}</dt>
+              <dd>
+                <span className="block font-semibold">{freeLine?.title}</span>
+                <span className="mt-0.5 block font-mono text-xs font-bold text-muted-foreground">
+                  {t("freeReference", { reference: result.freeReference })}
+                </span>
+              </dd>
+            </div>
+          ) : null}
         </dl>
 
         <section className="mt-8" aria-labelledby="next-heading">

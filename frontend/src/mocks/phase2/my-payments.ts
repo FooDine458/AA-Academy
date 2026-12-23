@@ -4,10 +4,7 @@ import type { MyPayment } from "@/features/account/payments";
 
 import { checkOrder } from "./checkout";
 import { oneAtATime, ordersStore, paymentsStore } from "./checkout-store";
-import { membershipStore } from "./memberships";
 import { pageOf, requirePermission } from "./store";
-
-const day = (iso: string) => iso.slice(0, 10);
 
 export const myPaymentsHandlers: RequestHandler[] = [
   http.get("/api/me/payments", async ({ request, cookies }) => {
@@ -44,37 +41,9 @@ export const myPaymentsHandlers: RequestHandler[] = [
           documents: p.documents,
         };
       });
-    // Older sample months exist only on the membership itself, without documents.
-    const older = (await membershipStore.read())
-      .filter((m) => m.email === me.email)
-      .flatMap((m) =>
-        m.payments
-          .filter(
-            (p) =>
-              !saved.some(
-                (s) => s.id === p.id || (s.reference === m.id && day(s.createdAt) === day(p.at)),
-              ),
-          )
-          .map((p, i): MyPayment => ({
-            id: `PAY-2026-${m.id.slice(-3)}${String(i + 1).padStart(3, "0")}`,
-            type: "membership",
-            reference: m.id,
-            title: "Monthly membership",
-            method: m.paymentMethod,
-            status: p.status,
-            amountCents: p.amountCents,
-            refundedCents: 0,
-            currency: "USD",
-            createdAt: p.at,
-            paidAt: p.status === "paid" ? p.at : null,
-            payToken: null,
-            documents: [],
-          })),
-      );
-
     const params = new URL(request.url).searchParams;
     const type = params.get("type");
-    const payments = [...saved, ...older]
+    const payments = saved
       .filter((p) => !["enrollment", "group", "membership"].includes(type ?? "") || p.type === type)
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     const { items, ...page } = pageOf(payments, params);

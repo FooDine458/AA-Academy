@@ -68,6 +68,13 @@ export const sessionEmail = (cookies: Partial<Record<string, string>>) =>
 export const hasActiveSession = async (cookies: Partial<Record<string, string>>) =>
   hasSession(cookies) && !(await isDeletedStaffEmail(sessionEmail(cookies)));
 
+/**
+ * For endpoints a guest may also use: an expired sign-in is not a guest. The 401 makes apiFetch
+ * renew the session and ask again, so a member keeps the member price.
+ */
+export const sessionExpired = (cookies: Partial<Record<string, string>>) =>
+  Boolean(cookies.aa_refresh && !cookies.aa_access);
+
 export const unauthorized = () => HttpResponse.json({ code: "unauthorized" }, { status: 401 });
 
 export const forbidden = () => HttpResponse.json({ code: "forbidden" }, { status: 403 });

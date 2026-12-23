@@ -6,7 +6,7 @@ import { proofProblem, transferSchema } from "@/features/checkout/schema";
 import type { AdminRegistration } from "@/lib/api/client";
 import type { AdminPaymentDetail, EnrollmentPaymentStatus, PaymentMethod } from "@/lib/api/phase2";
 
-import { readRegistrations } from "../registrations-store";
+import { readRegistrations, writeRegistrations } from "../registrations-store";
 import {
   closeOrder,
   expirePending,
@@ -21,6 +21,7 @@ import {
 } from "./checkout-store";
 import { seatQuote } from "./course-prices";
 import { isMember, membershipOrderClosed, membershipPaid } from "./memberships";
+import { withRefundDue } from "./payments-seed";
 import { fieldErrors, mockStore, problem } from "./store";
 import { readSettings } from "./system";
 
@@ -57,18 +58,52 @@ const DEMO_QR = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" font-family="sans-serif" text-anchor="middle"><rect width="200" height="200" fill="#fff"/><g fill="none" stroke="#252422" stroke-width="10"><path d="M15 15h45v45H15zM140 15h45v45h-45zM15 140h45v45H15z"/></g><text x="100" y="100" font-size="24" font-weight="700" fill="#252422">DEMO QR</text><text x="100" y="122" font-size="12" fill="#252422">No real payment</text></svg>`,
 )}`;
 
-/** Makes the order for a new enrollment, or null when nothing is due. */
+/**
+ * Makes the order for a new enrollment, or null when nothing is due. When Buy 1 Get 1 applies it
+ * also registers the free seat, so call it before saving anything else about the enrollment.
+ */
 export async function openEnrollmentOrder(
   registration: AdminRegistration,
   sessionEmail: string | null,
+  freeCourseCode?: string,
 ) {
   const course = courses.find((c) => c.code === registration.courseCode)!;
   const settings = await readSettings();
   // The session decides the member price, never the email typed in the form.
   const asMember = sessionEmail !== null && (await isMember(sessionEmail));
-  const { quote } = await seatQuote(course.code, asMember, registration.enrolledAt);
+  const priced = await seatQuote({
+    code: course.code,
+    asMember,
+    at: registration.enrolledAt,
+    freeCourseCode,
+  });
+  if (priced === "quote_required") throw new Error("one seat always has a price");
+  const { quote } = priced;
+  const offers = quote.discounts.filter((d) => d.source === "buy_one_get_one");
+  // Only a better discount may drop the pick quietly; an ended offer must not.
+  if (freeCourseCode && !offers.some((d) => d.applied || d.reason === "lower_than_applied"))
+    return "free_course_unavailable";
   if (quote.totalCents === 0) return null;
   const { reference, name, email, studentId } = registration;
+  const enrollments = [{ reference, name }];
+  if (offers.some((d) => d.applied)) {
+    const gift = courses.find((c) => c.code === freeCourseCode)!;
+    const all = await readRegistrations();
+    const same = (r: AdminRegistration) => r.email.toLowerCase() === email.toLowerCase();
+    if (all.some((r) => r.courseCode === gift.code && same(r) && r.status !== "cancelled"))
+      return "free_course_unavailable";
+    const numbers = [...all, registration].map((r) => Number(r.reference.split("-")[2]));
+    const free: AdminRegistration = {
+      ...registration,
+      reference: `ENR-2026-${String(Math.max(...numbers) + 1).padStart(6, "0")}`,
+      courseCode: gift.code,
+      courseTitle: gift.title,
+      category: gift.category,
+      startsAt: gift.startsAt,
+    };
+    await oneAtATime(async () => writeRegistrations([free, ...(await readRegistrations())]));
+    enrollments.push({ reference: free.reference, name });
+  }
   return openOrder({
     type: "enrollment",
     reference,
@@ -79,7 +114,19 @@ export async function openEnrollmentOrder(
     payBy: new Date(Date.now() + settings.khqrHoldMinutes * 60_000).toISOString(),
     payer: { name, email, studentId },
     membershipId: null,
+    enrollments,
   });
+}
+
+async function setEnrollments(order: StoredOrder, ...[status, from]: SetArgs) {
+  // One at a time: each write replaces the whole list.
+  for (const { reference } of order.enrollments) await setEnrollment(reference, status, from);
+}
+type SetArgs = [status: "confirmed" | "cancelled", from?: string[]];
+
+async function cancelledRefs() {
+  const all = await readRegistrations();
+  return new Set(all.filter((r) => r.status === "cancelled").map((r) => r.reference));
 }
 
 /** The attempt that speaks for the order: a paid one, else one in review, else the latest. */
@@ -123,13 +170,14 @@ export async function checkOrder(order: StoredOrder) {
     if (order.payer.email !== NEVER_PAYS && now >= paidAt) return receive(order, payment);
     if (now >= Date.parse(qrExpiry(order, payment.createdAt))) await expirePending(order);
   }
+  const gone = await cancelledRefs();
   const cancelledByStaff =
-    order.type === "enrollment" &&
-    (await readRegistrations()).find((r) => r.reference === order.reference)?.status ===
-      "cancelled";
+    order.type === "group"
+      ? order.enrollments.length > 0 && order.enrollments.every((e) => gone.has(e.reference))
+      : order.type === "enrollment" && gone.has(order.reference);
   if (now < Date.parse(order.payBy) && !cancelledByStaff) return;
   await closeOrder(order.payToken);
-  if (order.type === "enrollment") await setEnrollment(order.reference, "cancelled");
+  await setEnrollments(order, "cancelled");
   if (order.membershipId) await membershipOrderClosed(order.membershipId, order.payToken);
 }
 
@@ -143,13 +191,43 @@ export async function settleAndClose(payToken: string) {
 
 /** Orders past their last day to pay: asks Bakong a last time, then releases the seat. */
 export async function settleDueOrders() {
+  await followPaidSeats();
   const due = (o: StoredOrder) =>
-    !o.closed && o.type === "enrollment" && Date.parse(o.payBy) <= Date.now();
+    !o.closed && o.type !== "membership" && Date.parse(o.payBy) <= Date.now();
   if (!(await ordersStore.read()).some(due)) return;
   await oneAtATime(async () => {
     for (const order of (await ordersStore.read()).filter(due)) await checkOrder(order);
   });
 }
+
+/** A free seat follows its paid one (D18), however staff cancelled that. */
+async function followPaidSeats() {
+  const withFree = (await ordersStore.read()).filter(
+    (o) => o.type === "enrollment" && o.enrollments.length > 1,
+  );
+  if (!withFree.length) return;
+  const gone = await cancelledRefs();
+  const due = withFree.filter(
+    (o) => gone.has(o.reference) && o.enrollments.some((e) => !gone.has(e.reference)),
+  );
+  if (!due.length) return;
+  await oneAtATime(async () => {
+    for (const order of due) {
+      await setEnrollments(order, "cancelled", ["pending", "confirmed"]);
+      await closeOrder(order.payToken);
+    }
+  });
+}
+
+/** For the groups mock. Null for an unknown link. Not to be called inside `oneAtATime`. */
+export const orderStatus = (payToken: string) =>
+  oneAtATime(async () => {
+    const order = await findOrder(payToken);
+    if (!order) return null;
+    await checkOrder(order);
+    const fresh = (await findOrder(payToken))!;
+    return statusOf(fresh, await latest(fresh));
+  });
 
 async function receive(order: StoredOrder, payment: AdminPaymentDetail) {
   const at = new Date().toISOString();
@@ -178,17 +256,20 @@ async function receive(order: StoredOrder, payment: AdminPaymentDetail) {
     received: { amount: (receivedCents / 100).toFixed(2), currency: "USD" },
   };
   const updated: AdminPaymentDetail = exact
-    ? {
+    ? withRefundDue({
         ...payment,
         ...received,
         status: "paid",
         paidAt: at,
         refundableCents: payment.amountCents,
         policyRefundCents: payment.amountCents,
-        enrollments: payment.enrollments.map((e) => ({ ...e, status: "confirmed" })),
+        // A seat staff cancelled stays cancelled.
+        enrollments: payment.enrollments.map((e) =>
+          e.status === "cancelled" ? e : { ...e, status: "confirmed" },
+        ),
         documents: [document("invoice", "INV"), document("receipt", "RCP")],
         events: [...payment.events, event("status_check"), event("paid")],
-      }
+      })
     : {
         ...payment,
         ...received,
@@ -208,7 +289,7 @@ async function receive(order: StoredOrder, payment: AdminPaymentDetail) {
     (await paymentsStore.read()).map((p) => (p.id === payment.id ? updated : p)),
   );
   if (!exact) return;
-  if (order.type === "enrollment") await setEnrollment(order.reference, "confirmed");
+  await setEnrollments(order, "confirmed");
   if (order.membershipId) await membershipPaid(order.membershipId, updated);
 }
 
@@ -283,6 +364,7 @@ async function startPayment(order: StoredOrder, method: PaymentMethod) {
   const id = `PAY-2026-${String(number).padStart(6, "0")}`;
   const at = new Date().toISOString();
   const { type, reference, title, courseCode, quote, payer } = order;
+  const gone = await cancelledRefs();
   const created: AdminPaymentDetail = {
     id,
     type,
@@ -301,7 +383,10 @@ async function startPayment(order: StoredOrder, method: PaymentMethod) {
     createdAt: at,
     paidAt: null,
     quote,
-    enrollments: type === "enrollment" ? [{ reference, name: payer.name, status: "pending" }] : [],
+    enrollments: order.enrollments.map((e) => ({
+      ...e,
+      status: gone.has(e.reference) ? "cancelled" : "pending",
+    })),
     providerReference: null,
     transferReference: null,
     proofUrl: null,

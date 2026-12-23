@@ -23,6 +23,7 @@ import {
   ordersStore,
   paymentsStore,
 } from "./checkout-store";
+import { seedPayments } from "./payments-seed";
 import { publicPlan } from "./system";
 
 // `renewals` backs the report's "renewed" count and is never sent to the screen.
@@ -173,7 +174,7 @@ const rows: Row[] = [
   },
 ];
 
-const seed: Stored[] = rows.map((r, index) => {
+export const membershipSeed: Stored[] = rows.map((r, index) => {
   const id = `mem-${String(rows.length - index).padStart(6, "0")}`;
   return {
     id,
@@ -204,7 +205,7 @@ const seed: Stored[] = rows.map((r, index) => {
   };
 });
 
-export const membershipStore = mockStore<Stored[]>("memberships", seed);
+export const membershipStore = mockStore<Stored[]>("memberships", membershipSeed, seedPayments);
 
 // shortcut: ignores membershipGraceDays from Settings; read it here if the mock must follow it.
 const GRACE_MS = 3 * 86_400_000;

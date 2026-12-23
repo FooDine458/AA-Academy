@@ -10,7 +10,7 @@ import type { CreateStaffInput } from "@/features/admin/users/schema";
 import type { ChangePasswordInput, LoginInput, RegisterRequest } from "@/features/auth/schema";
 import type { InquiryInput } from "@/features/contact/schema";
 import type { EnrollmentInput } from "@/features/enrollment/schema";
-import type { BatchStatus, CourseUpdate, Quote } from "@/lib/api/phase2";
+import type { BatchStatus, CourseUpdate, EnrollmentPaymentStatus, Quote } from "@/lib/api/phase2";
 import type { Role, StaffRole } from "@/lib/auth/permissions";
 import { isProtectedPath, loginUrl } from "@/lib/auth/routes";
 
@@ -153,8 +153,12 @@ export type EnrollmentResult = {
   holdUntil?: string | null;
   payToken?: string | null;
   quote?: Quote | null;
+  /** The free seat of a Buy 1 Get 1, when that was the discount that applied. */
+  freeReference?: string | null;
+  status?: EnrollmentStatus;
+  paymentStatus?: EnrollmentPaymentStatus;
 };
-export const enroll = (input: EnrollmentInput & { locale: string }) =>
+export const enroll = (input: EnrollmentInput & { locale: string; freeCourseCode?: string }) =>
   post<EnrollmentResult>("/enrollments", input);
 
 // Admin registrations (T5.6). Admins and Coordinators; filters go to the API as query params.

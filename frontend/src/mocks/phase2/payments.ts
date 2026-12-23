@@ -23,7 +23,7 @@ import {
 } from "./checkout-store";
 import { isBatchCancelled } from "./batches-store";
 import { membershipOrderClosed, membershipPaid, membershipRefunded } from "./memberships";
-import { isRefundDue } from "./payments-seed";
+import { withRefundDue } from "./payments-seed";
 import {
   fieldErrors,
   mockStore,
@@ -168,7 +168,12 @@ export const paymentsHandlers: RequestHandler[] = [
       );
       const approve = body.decision === "approve";
       if (approve && orderPaid) return problem(409, "already_paid");
-      if (approve && (await isBatchCancelled(payment.courseCode)))
+      const registrations = await readRegistrations();
+      // Someone moved to another batch before this one was cancelled still has a seat to pay for.
+      const seated = payment.enrollments.some((e) =>
+        registrations.some((r) => r.reference === e.reference && r.status !== "cancelled"),
+      );
+      if (approve && !seated && (await isBatchCancelled(payment.courseCode)))
         return problem(409, "batch_cancelled");
       // A cancelled membership stays cancelled: the money is returned with a rejection.
       if (approve && payment.type === "membership" && order?.closed)
@@ -204,14 +209,13 @@ export const paymentsHandlers: RequestHandler[] = [
             ? setEnrollment(e.reference, "confirmed")
             : setEnrollment(e.reference, "cancelled", ["pending", "confirmed"]));
       // Staff may have cancelled a seat meanwhile: it stays cancelled, so a refund shows as due.
-      const registrations = await readRegistrations();
+      const after = await readRegistrations();
       const enrollments = onlyThis
         ? payment.enrollments
         : payment.enrollments.map((e) => ({
             ...e,
             status:
-              !approve ||
-              registrations.find((r) => r.reference === e.reference)?.status === "cancelled"
+              !approve || after.find((r) => r.reference === e.reference)?.status === "cancelled"
                 ? ("cancelled" as const)
                 : ("confirmed" as const),
           }));
@@ -221,7 +225,7 @@ export const paymentsHandlers: RequestHandler[] = [
           ? Math.round(Number(payment.received.amount) * 100)
           : payment.amountCents;
       const refundableCents = Math.min(payment.amountCents, receivedCents);
-      const updated: AdminPaymentDetail = approve
+      const decided: AdminPaymentDetail = approve
         ? {
             ...payment,
             status: "paid",
@@ -246,7 +250,7 @@ export const paymentsHandlers: RequestHandler[] = [
               ),
             ],
           };
-      updated.refundDue = isRefundDue(updated);
+      const updated = withRefundDue(decided);
       await paymentsStore.write(payments.map((p) => (p.id === updated.id ? updated : p)));
       if (!onlyThis) {
         if (payment.type === "membership")
@@ -304,7 +308,7 @@ export const paymentsHandlers: RequestHandler[] = [
       const at = new Date().toISOString();
       const refundedCents = payment.refundedCents + amountCents;
       const count = payment.refunds.length + 1;
-      const updated: AdminPaymentDetail = {
+      const refunded: AdminPaymentDetail = {
         ...payment,
         status: full ? "refunded" : "partially_refunded",
         refundedCents,
@@ -341,7 +345,7 @@ export const paymentsHandlers: RequestHandler[] = [
           { id: crypto.randomUUID(), at, type: "refunded", actor: person(me), note: reason },
         ],
       };
-      updated.refundDue = isRefundDue(updated);
+      const updated = withRefundDue(refunded);
       await paymentsStore.write(payments.map((p) => (p.id === updated.id ? updated : p)));
       await refundKeys.write([...keys, used]);
       for (const e of updated.enrollments)

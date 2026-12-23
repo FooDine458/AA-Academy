@@ -14,8 +14,8 @@ import { readCourses } from "../courses-store";
 import { readRegistrations } from "../registrations-store";
 import { readTrainers } from "../trainers-store";
 import { settleAndClose, settleDueOrders } from "./checkout";
-import { inReview, oneAtATime, ordersStore, paymentsStore } from "./checkout-store";
-import { isRefundDue } from "./payments-seed";
+import { inReview, oneAtATime, ordersStore, paymentsStore, setEnrollment } from "./checkout-store";
+import { withRefundDue } from "./payments-seed";
 import { mockStore } from "./store";
 import { readSettings } from "./system";
 
@@ -134,10 +134,9 @@ export async function loadBatches() {
 export type Batches = Awaited<ReturnType<typeof loadBatches>>;
 
 /** A pending enrollment holds a seat until its order is closed, or while Finance is checking. */
-// shortcut: group registrations live in their own mock and hold no seat here.
 const holdsSeat = (ctx: Batches, r: AdminRegistration) =>
   r.status === "pending" &&
-  (ctx.orders.some((o) => o.reference === r.reference && !o.closed) ||
+  (ctx.orders.some((o) => !o.closed && o.enrollments.some((e) => e.reference === r.reference)) ||
     ctx.payments.some(
       (p) => inReview(p) && p.enrollments.some((e) => e.reference === r.reference),
     ));
@@ -203,18 +202,37 @@ export const releasePayments = (references: Set<string>, cancelledBatch?: string
   oneAtATime(() => release(references, cancelledBatch));
 
 async function release(references: Set<string>, cancelledBatch?: string) {
-  for (const order of await ordersStore.read()) {
-    if (!order.closed && order.type === "enrollment" && references.has(order.reference)) {
-      await settleAndClose(order.payToken);
-    }
+  const orders = await ordersStore.read();
+  const registrations = await readRegistrations();
+  const gone = (ref: string) =>
+    references.has(ref) ||
+    registrations.some((r) => r.reference === ref && r.status === "cancelled");
+  // A free seat follows its paid one (D18); a group stays open while anyone is left.
+  const free: string[] = [];
+  for (const order of orders) {
+    const paidGone = order.type === "enrollment" && references.has(order.reference);
+    if (paidGone)
+      free.push(...order.enrollments.map((e) => e.reference).filter((r) => !references.has(r)));
+    const groupGone =
+      order.type === "group" &&
+      order.enrollments.some((e) => references.has(e.reference)) &&
+      order.enrollments.every((e) => gone(e.reference));
+    if (!order.closed && (paidGone || groupGone)) await settleAndClose(order.payToken);
   }
+  for (const reference of free)
+    await setEnrollment(reference, "cancelled", ["pending", "confirmed"]);
+  const all = new Set([...references, ...free]);
   const payments = await paymentsStore.read();
   await paymentsStore.write(
     payments.map((p) => {
-      const wholeGroup = p.type === "group" && p.courseCode === cancelledBatch;
-      if (!wholeGroup && !p.enrollments.some((e) => references.has(e.reference))) return p;
+      // Sample groups have no registrations to go by. In a real one, a moved attendee stays.
+      const wholeGroup =
+        p.type === "group" &&
+        p.courseCode === cancelledBatch &&
+        !p.enrollments.some((e) => registrations.some((r) => r.reference === e.reference));
+      if (!wholeGroup && !p.enrollments.some((e) => all.has(e.reference))) return p;
       const enrollments = p.enrollments.map((e) =>
-        wholeGroup || references.has(e.reference) ? { ...e, status: "cancelled" as const } : e,
+        wholeGroup || all.has(e.reference) ? { ...e, status: "cancelled" as const } : e,
       );
       const nobodyLeft = enrollments.every((e) => e.status === "cancelled");
       const next: AdminPaymentDetail = {
@@ -227,9 +245,13 @@ async function release(references: Set<string>, cancelledBatch?: string) {
             : p.status === "pending_verification"
               ? "under_review"
               : p.status,
-        policyRefundCents: cancelledBatch ? p.refundableCents : p.policyRefundCents,
+        // Cancelling the free course's batch gives no full refund of the paid one.
+        policyRefundCents:
+          cancelledBatch && p.courseCode === cancelledBatch
+            ? p.refundableCents
+            : p.policyRefundCents,
       };
-      return { ...next, refundDue: isRefundDue(next) };
+      return withRefundDue(next);
     }),
   );
 }
@@ -252,10 +274,17 @@ export async function confirmRefusal(registration: AdminRegistration) {
   }
   if (features.payments) {
     const { reference } = registration;
+    // A free seat follows its paid one (D18), so staff confirm the paid seat first.
+    const order = ctx.orders.find((o) => o.enrollments.some((e) => e.reference === reference));
+    const paidSeat = ctx.registrations.find((r) => r.reference === order?.reference);
+    if (paidSeat && paidSeat.reference !== reference && paidSeat.status === "cancelled")
+      return "invalid_status";
     const attempts = ctx.payments.filter((p) =>
       p.enrollments.some((e) => e.reference === reference),
     );
-    const owes = attempts.length > 0 || ctx.orders.some((o) => o.reference === reference);
+    const owes =
+      attempts.length > 0 ||
+      ctx.orders.some((o) => o.enrollments.some((e) => e.reference === reference));
     if (owes && !attempts.some((p) => p.status === "paid")) return "payment_required";
   }
   return null;

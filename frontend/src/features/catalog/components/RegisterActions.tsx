@@ -2,8 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
+import { groupHref } from "@/features/group-registration/api";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "@/lib/auth/session";
+import { groupsOpen } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import type { Course } from "../data";
@@ -66,6 +68,17 @@ export function RegisterActions({
           {t("login")}
         </Link>
       )}
+      {groupsOpen && status !== "waitlist" ? (
+        <Link
+          href={groupHref(code)}
+          className={cn(
+            "mt-3 block rounded text-center text-sm font-semibold underline hover:text-brand-deep",
+            FOCUS,
+          )}
+        >
+          {t("group")}
+        </Link>
+      ) : null}
     </>
   );
 }

@@ -8,9 +8,26 @@ import {
   type GroupStatus,
 } from "@/features/admin/groups/api";
 import { rejectSchema } from "@/features/admin/groups/schema";
+import { groupSchema, type GroupInput } from "@/features/group-registration/schema";
+import type { AdminRegistration } from "@/lib/api/client";
 import type { Quote } from "@/lib/api/phase2";
 
-import { seedAdminRegistrations } from "../admin-registrations";
+import { readRegistrations, writeRegistrations } from "../registrations-store";
+import { hasActiveSession, mockUser, sessionEmail, sessionExpired, unauthorized } from "../session";
+import { loadBatches, view, type Batches } from "./batches-store";
+import { orderStatus } from "./checkout";
+import {
+  isAttemptOf,
+  oneAtATime,
+  oneSeatChangeAtATime,
+  openOrder,
+  ordersStore,
+  paymentsStore,
+} from "./checkout-store";
+import { seedPayments } from "./payments-seed";
+import { seatQuote } from "./course-prices";
+import { isMember } from "./memberships";
+import { publicSeatFields } from "./public-seats";
 import {
   fieldErrors,
   mockStore,
@@ -20,6 +37,7 @@ import {
   recordAudit,
   requirePermission,
 } from "./store";
+import { readSettings } from "./system";
 
 export type StoredGroup = AdminGroupRegistration & {
   attendees: (Attendee & { reference: string | null })[];
@@ -137,45 +155,173 @@ export const seedGroups: StoredGroup[] = [
   seed(9, "expired", "TAX2703-101", "rotha", ["rotha", "visal"], { percentOff: 5 }),
 ];
 
-export const groupStore = mockStore<StoredGroup[]>("group-registrations", seedGroups);
+export const groupStore = mockStore<StoredGroup[]>("group-registrations", seedGroups, seedPayments);
 
-// shortcut: ignores transferHoldHours from Settings; store the hold end at approval to follow it.
-const HOLD_MS = 48 * 60 * 60 * 1000;
-
-async function readGroups() {
-  const all = await groupStore.read();
+/** Seeded unpaid groups have no order, so their hold ends here. Approved ones follow their order. */
+function lapse(all: StoredGroup[]) {
   for (const group of all) {
     if (group.status !== "awaiting_payment") continue;
     group.decidedAt ??= new Date().toISOString();
-    if (Date.now() - Date.parse(group.decidedAt) > HOLD_MS) group.status = "expired";
+    if (Date.now() - Date.parse(group.decidedAt) > 48 * 3_600_000) group.status = "expired";
+  }
+  return all;
+}
+
+/** The list with each approved group's status and payment taken from its order. */
+async function readGroups() {
+  const all = lapse(await groupStore.read());
+  const orders = (await ordersStore.read()).filter((o) => o.type === "group");
+  for (const group of all) {
+    const order = orders.find((o) => o.reference === group.id);
+    if (!order) continue;
+    const status = await orderStatus(order.payToken);
+    group.status =
+      status === "paid" || status === "partially_refunded" || status === "refunded"
+        ? "paid"
+        : status === "expired" || status === "failed"
+          ? "expired"
+          : "awaiting_payment";
+    const attempts = (await paymentsStore.read()).filter(isAttemptOf(order));
+    const paid = attempts.find((p) =>
+      ["paid", "partially_refunded", "refunded"].includes(p.status),
+    );
+    group.paymentId = paid?.id ?? order.paymentIds.at(-1) ?? null;
   }
   return all;
 }
 
 const holdsSeats = (g: StoredGroup) => g.status === "awaiting_payment" || g.status === "paid";
 
-function seatsLeft(courseCode: string, all: StoredGroup[]) {
-  const free = courses.find((c) => c.code === courseCode)?.seatsLeft ?? 100;
-  const held = all
+/** Seeded groups' attendees have no registration records, so the batch cannot count them. */
+// shortcut: only this mock counts them, not the public course answer; give the seeds records if that shows.
+function unrecorded(ctx: Batches, all: StoredGroup[], courseCode: string) {
+  const known = new Set<string | null>(ctx.registrations.map((r) => r.reference));
+  return all
     .filter((g) => g.courseCode === courseCode && holdsSeats(g))
-    .reduce((sum, g) => sum + g.attendeeCount, 0);
-  return Math.max(0, free - held);
+    .flatMap((g) => g.attendees)
+    .filter((a) => !known.has(a.reference));
 }
 
-// shortcut: sees the seeded registrations and mock groups, not edits made on the Phase 1 screens.
-function isEnrolled(email: string, group: StoredGroup, all: StoredGroup[]) {
+function seatsLeft(ctx: Batches, all: StoredGroup[], courseCode: string) {
+  const course = ctx.courses.find((c) => c.code === courseCode);
+  if (!course) return 0;
+  return Math.max(0, view(ctx, course).seatsLeft - unrecorded(ctx, all, courseCode).length);
+}
+
+const closed = (ctx: Batches, courseCode: string) => {
+  const course = ctx.courses.find((c) => c.code === courseCode);
+  return !course || publicSeatFields(ctx, course).status === "closed";
+};
+
+function isEnrolled(ctx: Batches, all: StoredGroup[], group: StoredGroup, email: string) {
+  const key = email.toLowerCase();
+  const own = new Set(group.attendees.map((a) => a.reference));
   return (
-    seedAdminRegistrations.some(
-      (r) => r.courseCode === group.courseCode && r.email === email && r.status !== "cancelled",
+    ctx.registrations.some(
+      (r) =>
+        r.courseCode === group.courseCode &&
+        r.email.toLowerCase() === key &&
+        r.status !== "cancelled" &&
+        !own.has(r.reference),
     ) ||
-    all.some(
-      (g) =>
-        g.id !== group.id &&
-        g.courseCode === group.courseCode &&
-        holdsSeats(g) &&
-        g.attendees.some((a) => a.email === email),
-    )
+    unrecorded(
+      ctx,
+      all.filter((g) => g.id !== group.id),
+      group.courseCode,
+    ).some((a) => a.email.toLowerCase() === key)
   );
+}
+
+const nextNumber = (ids: string[]) => Math.max(0, ...ids.map((id) => Number(id.split("-")[2]))) + 1;
+
+/** One pending enrollment per attendee and, unless nothing is due, the organizer's pay link. */
+async function enroll(ctx: Batches, group: StoredGroup) {
+  const course = ctx.courses.find((c) => c.code === group.courseCode)!;
+  const all = await readRegistrations();
+  const now = new Date().toISOString();
+  let reference = nextNumber(all.map((r) => r.reference));
+  let student = nextNumber(all.map((r) => r.studentId));
+  const free = group.totalCents === 0;
+  const added = group.attendees.map((attendee): AdminRegistration => {
+    attendee.reference = `ENR-2026-${String(reference++).padStart(6, "0")}`;
+    const known = all.find((r) => r.email.toLowerCase() === attendee.email.toLowerCase());
+    const { name, email, phone, organization, position } = attendee;
+    return {
+      name,
+      email,
+      phone,
+      organization,
+      position,
+      reference: attendee.reference,
+      studentId: known?.studentId ?? `STU-2026-${String(student++).padStart(5, "0")}`,
+      status: free ? "confirmed" : "pending",
+      enrolledAt: now,
+      updatedAt: now,
+      courseCode: course.code,
+      courseTitle: course.title,
+      category: course.category,
+      startsAt: course.startsAt,
+    };
+  });
+  await writeRegistrations([...added, ...all]);
+  if (free) return;
+  const { transferHoldHours } = await readSettings();
+  const { name, email } = group.organizer;
+  await openOrder({
+    type: "group",
+    reference: group.id,
+    title: course.title,
+    courseCode: course.code,
+    startsAt: course.startsAt,
+    quote: group.quote!,
+    payBy: new Date(Date.now() + transferHoldHours * 3_600_000).toISOString(),
+    payer: { name, email, studentId: null },
+    membershipId: null,
+    enrollments: added.map((r) => ({ reference: r.reference, name: r.name })),
+    // shortcut: a fixed link, as the mock sends no email. The real one is random (see the contract).
+    payToken: `demo-${group.id}`,
+  });
+}
+
+async function register(input: GroupInput, asMember: boolean) {
+  const { courseCode, organizer, attendees, attendeeCount } = input;
+  const ctx = await loadBatches();
+  const course = ctx.courses.find((c) => c.code === courseCode);
+  if (!course || !courses.some((c) => c.code === courseCode))
+    return problem(404, "course_not_found");
+  if (closed(ctx, courseCode)) return problem(409, "registration_closed");
+  const priced = await seatQuote({
+    code: courseCode,
+    asMember,
+    at: new Date().toISOString(),
+    attendeeCount,
+  });
+  const quote = priced === "quote_required" ? null : priced.quote;
+  if (quote && seatsLeft(ctx, lapse(await groupStore.read()), courseCode) < attendeeCount)
+    return problem(409, "course_full");
+
+  return oneAtATime(async () => {
+    const all = await groupStore.read();
+    const group: StoredGroup = {
+      id: `GRP-2026-${String(Math.max(0, ...all.map((g) => Number(g.id.slice(-6)))) + 1).padStart(6, "0")}`,
+      status: quote ? "pending_approval" : "quote_requested",
+      courseCode,
+      courseTitle: course.title,
+      startsAt: course.startsAt,
+      organizer,
+      attendeeCount,
+      totalCents: quote?.totalCents ?? null,
+      createdAt: new Date().toISOString(),
+      decidedAt: null,
+      decidedBy: null,
+      reason: null,
+      attendees: attendees.map((a) => ({ ...a, reference: null })),
+      quote,
+      paymentId: null,
+    };
+    await groupStore.write([...all, group]);
+    return HttpResponse.json({ id: group.id, status: group.status, quote }, { status: 201 });
+  });
 }
 
 function summary(group: StoredGroup): AdminGroupRegistration {
@@ -191,6 +337,22 @@ const notFound = () => problem(404, "group_not_found");
 const invalidStatus = () => problem(409, "invalid_status");
 
 export const groupsHandlers: RequestHandler[] = [
+  http.post("/api/group-registrations", async ({ request, cookies }) => {
+    if (sessionExpired(cookies)) return unauthorized();
+    const signedIn = await hasActiveSession(cookies);
+    if (signedIn && (await mockUser(sessionEmail(cookies))).role !== "student")
+      return problem(403, "forbidden");
+    const parsed = groupSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      const errors: Record<string, string> = {};
+      for (const { path, message } of parsed.error.issues) errors[path.join(".")] ??= message;
+      return fieldErrors(errors);
+    }
+    await delay(700);
+    if (parsed.data.organizer.email.endsWith("@fail.example.com"))
+      return new HttpResponse(null, { status: 500 });
+    return register(parsed.data, signedIn && (await isMember(sessionEmail(cookies))));
+  }),
   http.get(BASE, async ({ request, cookies }) => {
     const me = await requirePermission(cookies, "groups.approve");
     if (me instanceof Response) return me;
@@ -220,79 +382,89 @@ export const groupsHandlers: RequestHandler[] = [
     const all = await readGroups();
     const group = all.find((g) => g.id === params.id);
     if (!group) return notFound();
+    const ctx = await loadBatches();
     return HttpResponse.json({
       groupRegistration: summary(group),
       attendees: group.attendees.map((a) => ({
         ...a,
-        alreadyEnrolled: isEnrolled(a.email, group, all),
+        alreadyEnrolled: isEnrolled(ctx, all, group, a.email),
       })),
       quote: group.quote,
-      seatsLeft: seatsLeft(group.courseCode, all),
+      seatsLeft: seatsLeft(ctx, all, group.courseCode),
       paymentId: group.paymentId,
     });
   }),
   http.post(`${BASE}/:id/approve`, async ({ params, cookies }) => {
     const me = await requirePermission(cookies, "groups.approve");
     if (me instanceof Response) return me;
-    const all = await readGroups();
-    const group = all.find((g) => g.id === params.id);
-    if (!group) return notFound();
-    if (group.status !== "pending_approval") return invalidStatus();
-    const course = courses.find((c) => c.code === group.courseCode)!;
-    if (Date.parse(course.deadline) < new Date().getTime()) {
-      return problem(409, "registration_closed");
-    }
-    const emails = group.attendees
-      .map((a) => a.email)
-      .filter((email) => isEnrolled(email, group, all));
-    if (emails.length) return problem(409, "already_enrolled", { emails });
-    const left = seatsLeft(group.courseCode, all);
-    if (left < group.attendeeCount) return problem(409, "course_full", { seatsLeft: left });
+    return oneSeatChangeAtATime(async () => {
+      // Loaded before queueing: it settles due orders, which queues too.
+      const loaded = await loadBatches();
+      return oneAtATime(async () => {
+        const all = lapse(await groupStore.read());
+        const group = all.find((g) => g.id === params.id);
+        if (!group) return notFound();
+        if (group.status !== "pending_approval") return invalidStatus();
+        const ctx: Batches = {
+          ...loaded,
+          registrations: await readRegistrations(),
+          orders: await ordersStore.read(),
+          payments: await paymentsStore.read(),
+        };
+        if (closed(ctx, group.courseCode)) return problem(409, "registration_closed");
+        const emails = group.attendees
+          .map((a) => a.email)
+          .filter((email) => isEnrolled(ctx, all, group, email));
+        if (emails.length) return problem(409, "already_enrolled", { emails });
+        const left = seatsLeft(ctx, all, group.courseCode);
+        if (left < group.attendeeCount) return problem(409, "course_full", { seatsLeft: left });
 
-    const from = group.status;
-    group.status = group.totalCents === 0 ? "paid" : "awaiting_payment";
-    group.decidedAt = new Date().toISOString();
-    group.decidedBy = person(me);
-    let next = all.flatMap((g) => g.attendees).filter((a) => a.reference).length;
-    for (const attendee of group.attendees) {
-      attendee.reference = `ENR-2026-${String(900000 + ++next)}`;
-    }
-    await groupStore.write(all);
-    await recordAudit(me, {
-      action: "group_registration.approved",
-      objectType: "group_registration",
-      objectId: group.id,
-      changes: [{ field: "status", from, to: group.status }],
+        const from = group.status;
+        group.status = group.totalCents === 0 ? "paid" : "awaiting_payment";
+        group.decidedAt = new Date().toISOString();
+        group.decidedBy = person(me);
+        await enroll(ctx, group);
+        await groupStore.write(all);
+        await recordAudit(me, {
+          action: "group_registration.approved",
+          objectType: "group_registration",
+          objectId: group.id,
+          changes: [{ field: "status", from, to: group.status }],
+        });
+        return HttpResponse.json({ groupRegistration: summary(group) });
+      });
     });
-    return HttpResponse.json({ groupRegistration: summary(group) });
   }),
   http.post(`${BASE}/:id/reject`, async ({ params, request, cookies }) => {
     const me = await requirePermission(cookies, "groups.approve");
     if (me instanceof Response) return me;
-    const all = await readGroups();
-    const group = all.find((g) => g.id === params.id);
-    if (!group) return notFound();
-    if (group.status !== "pending_approval" && group.status !== "quote_requested") {
-      return invalidStatus();
-    }
-    const parsed = rejectSchema.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) {
-      const tooLong = parsed.error.issues[0]?.message === "reasonTooLong";
-      return fieldErrors({ reason: tooLong ? "reasonTooLong" : "reasonRequired" });
-    }
-    const from = group.status;
-    group.status = "rejected";
-    group.decidedAt = new Date().toISOString();
-    group.decidedBy = person(me);
-    group.reason = parsed.data.reason;
-    await groupStore.write(all);
-    await recordAudit(me, {
-      action: "group_registration.rejected",
-      objectType: "group_registration",
-      objectId: group.id,
-      changes: [{ field: "status", from, to: group.status }],
-      reason: group.reason,
+    const body = await request.json().catch(() => null);
+    return oneAtATime(async () => {
+      const all = await groupStore.read();
+      const group = all.find((g) => g.id === params.id);
+      if (!group) return notFound();
+      if (group.status !== "pending_approval" && group.status !== "quote_requested") {
+        return invalidStatus();
+      }
+      const parsed = rejectSchema.safeParse(body);
+      if (!parsed.success) {
+        const tooLong = parsed.error.issues[0]?.message === "reasonTooLong";
+        return fieldErrors({ reason: tooLong ? "reasonTooLong" : "reasonRequired" });
+      }
+      const from = group.status;
+      group.status = "rejected";
+      group.decidedAt = new Date().toISOString();
+      group.decidedBy = person(me);
+      group.reason = parsed.data.reason;
+      await groupStore.write(all);
+      await recordAudit(me, {
+        action: "group_registration.rejected",
+        objectType: "group_registration",
+        objectId: group.id,
+        changes: [{ field: "status", from, to: group.status }],
+        reason: group.reason,
+      });
+      return HttpResponse.json({ groupRegistration: summary(group) });
     });
-    return HttpResponse.json({ groupRegistration: summary(group) });
   }),
 ];

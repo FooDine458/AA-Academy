@@ -53,8 +53,9 @@ describe("course prices", () => {
     });
     expect(saved.status).toBe(200);
     expect((await price("student", "BUS2701-101")).yourPriceCents).toBe(3375);
-    const { quote } = await seatQuote("BUS2701-101", true, new Date().toISOString());
-    expect(quote.totalCents).toBe(3375);
+    const at = new Date().toISOString();
+    const priced = await seatQuote({ code: "BUS2701-101", asMember: true, at });
+    expect(priced).toMatchObject({ quote: { totalCents: 3375 } });
   });
 
   it("lists the prices of the courses on one catalog page", async () => {

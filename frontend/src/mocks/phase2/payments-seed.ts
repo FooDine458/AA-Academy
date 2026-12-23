@@ -15,12 +15,30 @@ import { seedAdminRegistrations } from "../admin-registrations";
 // Fake payments for the Finance screens. Single references match src/mocks/admin-registrations.ts.
 const staff: Person = { id: "usr-finance", name: "Finance team" };
 
-export const isRefundDue = (
-  p: Pick<AdminPaymentDetail, "status" | "enrollments" | "policyRefundCents">,
-) =>
+const isRefundDue = (p: AdminPaymentDetail) =>
   (p.status === "paid" || p.status === "partially_refunded") &&
   p.policyRefundCents > 0 &&
-  p.enrollments.some((e) => e.status === "cancelled");
+  // Nothing was paid for a Buy 1 Get 1 free seat, so losing only that one (the second) owes nothing.
+  (p.type === "enrollment" ? p.enrollments.slice(0, 1) : p.enrollments).some(
+    (e) => e.status === "cancelled",
+  );
+
+/**
+ * Works out again whether money is owed. A group owes an equal share for each cancelled seat
+ * (proposed, D16), less what was already returned.
+ */
+export function withRefundDue(p: AdminPaymentDetail): AdminPaymentDetail {
+  const gone = p.enrollments.filter((e) => e.status === "cancelled").length;
+  const share = Math.round((p.amountCents * gone) / (p.enrollments.length || 1));
+  const next =
+    p.type === "group" && gone > 0
+      ? {
+          ...p,
+          policyRefundCents: Math.min(p.refundableCents, Math.max(0, share - p.refundedCents)),
+        }
+      : p;
+  return { ...next, refundDue: isRefundDue(next) };
+}
 
 const reference = (prefix: string, n: number) => `${prefix}-2026-${String(n).padStart(6, "0")}`;
 const course = (code: string) => courses.find((c) => c.code === code)!;
@@ -44,6 +62,8 @@ type Spec = {
   received?: string;
   /** Membership only: a member who is not in the sample registrations. */
   payer?: { name: string; email: string; studentId: string };
+  /** Membership only: the plan price of that month, $15 unless set. */
+  priceCents?: number;
 };
 
 function build(spec: Spec): AdminPaymentDetail {
@@ -53,7 +73,7 @@ function build(spec: Spec): AdminPaymentDetail {
   const courseCode = single?.courseCode ?? spec.courseCode ?? null;
   const title = courseCode ? course(courseCode).title : "Monthly membership";
   const quantity = spec.attendees?.length ?? 1;
-  const unitPriceCents = courseCode ? course(courseCode).fee * 100 : 1500;
+  const unitPriceCents = courseCode ? course(courseCode).fee * 100 : (spec.priceCents ?? 1500);
   const discountCents = spec.discountCents ?? 0;
   const amountCents = unitPriceCents * quantity - discountCents;
   const id = reference("PAY", n);
@@ -201,6 +221,50 @@ function build(spec: Spec): AdminPaymentDetail {
 
 const day = (date: string, time: string) => `${date}T${time}:00+07:00`;
 
+// The other months of the members in ./memberships, as [member, date, status, method, price].
+type Month = [number, string, "paid" | "failed", PaymentMethod?, number?];
+const members: Record<number, [string, number]> = {
+  8: ["Ouk Rotha", 30],
+  7: ["Seng Pisey", 27],
+  6: ["Nhem Dalin", 36],
+  5: ["Yim Chantha", 18],
+  3: ["Mao Vuthy", 21],
+  2: ["Pich Rathana", 22],
+  1: ["Tep Navy", 16],
+};
+const months = (
+  [
+    [8, "2026-11-21", "paid", "bank_transfer"],
+    [7, "2026-11-27", "paid"],
+    [6, "2026-11-30", "paid"],
+    [5, "2026-12-02", "paid", "bank_transfer"],
+    [5, "2026-11-02", "paid", "bank_transfer"],
+    [3, "2026-11-28", "paid"],
+    [3, "2026-10-28", "paid"],
+    [2, "2026-12-10", "failed", "bank_transfer"],
+    [2, "2026-11-10", "paid", "bank_transfer"],
+    [2, "2026-10-10", "paid", "bank_transfer"],
+    [1, "2026-10-30", "paid"],
+    [1, "2026-09-30", "paid", "khqr", 1200],
+  ] satisfies Month[] as Month[]
+).map(([order, date, status, method = "khqr", priceCents], i): Spec => {
+  const [name, student] = members[order]!;
+  return {
+    n: 29 + i,
+    type: "membership",
+    order,
+    status,
+    method,
+    at: day(date, "09:00"),
+    priceCents,
+    payer: {
+      name,
+      email: `${name.toLowerCase().replace(" ", ".")}@example.com`,
+      studentId: `STU-2026-${String(student).padStart(5, "0")}`,
+    },
+  };
+});
+
 export const seedPayments: AdminPaymentDetail[] = (
   [
     { n: 1, order: 1, status: "expired", method: "khqr", at: day("2026-11-20", "17:06") },
@@ -313,5 +377,16 @@ export const seedPayments: AdminPaymentDetail[] = (
         studentId: "STU-2026-00034",
       },
     },
+    // The confirmed seats that fill the class lists.
+    { n: 20, order: 15, status: "paid", method: "khqr", at: day("2026-12-18", "09:02") },
+    { n: 21, order: 16, status: "paid", method: "khqr", at: day("2026-12-18", "09:12") },
+    { n: 22, order: 17, status: "paid", method: "bank_transfer", at: day("2026-12-18", "09:22") },
+    { n: 23, order: 18, status: "paid", method: "khqr", at: day("2026-12-18", "09:32") },
+    { n: 24, order: 19, status: "paid", method: "khqr", at: day("2026-12-18", "09:42") },
+    { n: 25, order: 20, status: "paid", method: "bank_transfer", at: day("2026-12-18", "09:52") },
+    { n: 26, order: 21, status: "paid", method: "khqr", at: day("2026-12-18", "10:02") },
+    { n: 27, order: 22, status: "paid", method: "khqr", at: day("2026-12-18", "10:12") },
+    { n: 28, order: 23, status: "paid", method: "khqr", at: day("2026-12-18", "10:22") },
+    ...months,
   ] satisfies Spec[]
 ).map(build);

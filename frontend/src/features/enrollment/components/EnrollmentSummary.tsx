@@ -3,16 +3,18 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { formatCents, type Quote } from "@/lib/api/phase2";
 import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
+import { QuoteBreakdown } from "../../checkout/components/QuoteBreakdown";
 import { CATEGORY_STYLE, StatusChip, useCourseText } from "../../catalog/components/CourseParts";
 import { CoursePrice, CoursePrices } from "../../catalog/components/CoursePrice";
 import type { Course } from "../../catalog/data";
 import { getTrainer } from "../../trainers/data";
 
 // The course summary beside the enrollment form; updates as the offering select changes.
-export function OfferingSummary({ course }: { course?: Course }) {
+export function OfferingSummary({ course, quote }: { course?: Course; quote?: Quote | null }) {
   const t = useTranslations("Enroll.summary");
   const tc = useTranslations("Catalog");
   const text = useCourseText();
@@ -110,13 +112,22 @@ export function OfferingSummary({ course }: { course?: Course }) {
           <div className="text-right">
             <span className="text-xs text-muted-foreground">{t("fee")}</span>
             {/* With live seats on, the form's provider already has this course's price. */}
-            {features.trainerPortal ? (
+            {quote && quote.lines.length > 1 ? (
+              // With a free course the course price alone (say, the member price) is not what is paid.
+              <strong className="block text-2xl font-bold">{formatCents(quote.totalCents)}</strong>
+            ) : features.trainerPortal ? (
               price
             ) : (
               <CoursePrices path={`/courses/${course.code}`}>{price}</CoursePrices>
             )}
           </div>
         </div>
+
+        {quote && (quote.discountCents > 0 || quote.freeCourses.length > 0) ? (
+          <div className="mt-4 border-t border-border pt-4">
+            <QuoteBreakdown quote={quote} />
+          </div>
+        ) : null}
 
         {course.certificate && (
           <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">

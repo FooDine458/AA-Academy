@@ -21,9 +21,12 @@ function storeUrl(name: string, seed: unknown) {
   return `${STORE}?name=${encodeURIComponent(`${name}:${hash}`)}`;
 }
 
-/** A named list or object that survives reloads. `seed` must be the same constant on every call. */
-export function mockStore<T>(name: string, seed: T) {
-  const url = storeUrl(name, seed);
+/**
+ * A named list or object that survives reloads. `seed` must be the same constant on every call.
+ * `linked` is a seed whose ids this store points to: a change there resets this store too.
+ */
+export function mockStore<T>(name: string, seed: T, linked?: unknown) {
+  const url = storeUrl(name, linked === undefined ? seed : [seed, linked]);
   return {
     async read(): Promise<T> {
       const response = await fetch(url, { cache: "no-store" });

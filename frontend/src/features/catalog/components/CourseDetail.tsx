@@ -18,9 +18,10 @@ import { TrainerPhoto } from "../../trainers/components/TrainerPhoto";
 import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
 import { batchesOf, calendarLinks, getDetail, otherWebinars } from "../detail";
-import { CoursePrice, CoursePrices } from "./CoursePrice";
+import { CoursePrice, CoursePrices, PromoBadge } from "./CoursePrice";
 import { CATEGORY_STYLE, useCourseText } from "./CourseParts";
 import { BatchOptions, BatchTable, Deadline, type BatchText } from "./LiveBatches";
+import { PriceDetails } from "./PriceDetails";
 import { RegisterActions } from "./RegisterActions";
 
 const FOCUS =
@@ -202,9 +203,11 @@ export function CourseDetailView({ course }: { course: Course }) {
               <div className="mt-5 flex items-baseline justify-between border-t border-border pt-4">
                 <span className="text-sm text-muted-foreground">{t("fee")}</span>
                 <span className="text-right">
-                  <CoursePrice course={course} className="text-[28px] font-bold" />
+                  <CoursePrice course={course} className="text-[28px] font-bold" badged />
                 </span>
               </div>
+              <PromoBadge code={course.code} className="mt-2" />
+              <PriceDetails course={course} />
               <p className="mt-1 text-xs text-muted-foreground">
                 <Deadline course={course} text={deadline} sentence />
               </p>
@@ -366,9 +369,11 @@ export function WebinarDetailView({ course }: { course: Course }) {
                   {t("registerHeading")}
                 </h2>
                 <span className="shrink-0 text-right">
-                  <CoursePrice course={course} className="text-[26px] font-bold" />
+                  <CoursePrice course={course} className="text-[26px] font-bold" badged />
                 </span>
               </div>
+              <PromoBadge code={course.code} className="mt-2" />
+              <PriceDetails course={course} />
               <p className="mt-2 text-[13px] text-muted-foreground">
                 <Deadline course={course} text={deadline} sentence />
               </p>

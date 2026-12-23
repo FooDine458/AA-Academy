@@ -804,6 +804,12 @@
       "running": "In progress",
       "completed": "Completed",
       "cancelled": "Cancelled"
+    },
+    "promo": {
+      "early_bird": "Early bird until {date}",
+      "fifty_off": "50% off until {date}",
+      "buy_one_get_one": "Buy 1 Get 1 until {date}",
+      "group": "Group offer until {date}"
     }
   },
   "CourseDetail": {
@@ -890,7 +896,8 @@
       "newTab": "(opens in a new tab)"
     },
     "registerSignedIn": "Register",
-    "full": "This batch is full"
+    "full": "This batch is full",
+    "group": "Register a group of 2 or more"
   },
   "Auth": {
     "tabsLabel": "Account",
@@ -1095,7 +1102,10 @@
       "payTitle": "Pay to confirm your seat",
       "payLead": "We are holding your seat until {time}. We also sent the payment link to {email}.",
       "nextPay": "Pay with Bakong KHQR. Your seat is confirmed as soon as the payment is verified.",
-      "pay": "Pay now"
+      "pay": "Pay now",
+      "free": "Free course",
+      "freeReference": "Reference {reference}",
+      "nextFree": "Your free course is confirmed together with your paid course."
     },
     "errors": {
       "courseRequired": "Choose a course or batch.",
@@ -1115,8 +1125,17 @@
       "course_not_found": "We could not find that course or batch. Choose another from the list.",
       "genericTitle": "We could not save your enrollment",
       "genericText": "Check your connection and try again, or contact us if it keeps failing.",
-      "payment_pending": "You already have an unpaid enrollment in this batch. Use the payment link in your email, or open My enrollments if you have an account."
-    }
+      "payment_pending": "You already have an unpaid enrollment in this batch. Use the payment link in your email, or open My enrollments if you have an account.",
+      "free_course_unavailable": "The free course you chose is full or closed. Choose another one, or continue without it."
+    },
+    "free": {
+      "label": "Your free course",
+      "hint": "Buy 1 Get 1: choose one course of the same or lower price. You pay only for the course above.",
+      "none": "No free course",
+      "option": "{title} ({date}), worth {price}",
+      "notUsed": "Another discount saves you more, so the free course is not added."
+    },
+    "groupLink": "Registering 2 or more people? Use the group form"
   },
   "Account": {
     "crumb": "My account",
@@ -3642,7 +3661,11 @@
       "subtitle": "Verify transfers, track refunds and export for finance",
       "rule": "A screenshot alone never confirms a seat. Finance checks each transfer against the bank or KHQR record, or the payment provider confirms it automatically.",
       "readOnly": "Read only. The Accountant verifies payments and makes refunds.",
-      "recent": "Recent payments",
+      "lists": {
+        "legend": "Payment type",
+        "courses": "Courses",
+        "memberships": "Memberships"
+      },
       "searchPlaceholder": "Search ENR- or name",
       "empty": "No payments yet.",
       "emptyFiltered": "No recent payments match.",
@@ -3726,6 +3749,7 @@
       },
       "columns": {
         "registration": "Registration",
+        "membership": "Membership",
         "method": "Method",
         "amount": "Amount",
         "status": "Status",
@@ -3843,9 +3867,7 @@
         "previous": "Previous",
         "next": "Next",
         "of": "Page {page} of {count}"
-      },
-      "showing": "Showing: {type}",
-      "showAll": "Show all"
+      }
     },
     "navWaiting": "{count, plural, one {# waiting} other {# waiting}}",
     "batches": {
@@ -4235,6 +4257,82 @@
         "upload": "We could not upload your file. Your reference is kept. Try again, or remove the file and send without it.",
         "generic": "We could not send your details. Check your connection and try again."
       }
+    }
+  },
+  "Quote": {
+    "normal": "Normal price",
+    "total": "Total",
+    "free": "Free",
+    "others": "Why other discounts were not used",
+    "reason": {
+      "lower_than_applied": "It does not save you more than the discount used.",
+      "not_member": "Only for signed-in members.",
+      "course_not_eligible": "Not available for this course.",
+      "too_few_attendees": "Your group is not in the size range for this discount.",
+      "free_course_not_chosen": "Choose your free course to use this offer.",
+      "free_course_not_eligible": "The course you chose is not part of this offer.",
+      "limit_reached": "All places in this offer have been used.",
+      "outside_period": "This offer is not running now."
+    }
+  },
+  "GroupEnroll": {
+    "crumb": "Group registration",
+    "eyebrow": "Group registration",
+    "title": "Register a group",
+    "lead": "One person registers and pays for everyone. We check each request before you pay, so nothing is charged now.",
+    "form": {
+      "course": "Course and batch",
+      "coursePlaceholder": "Choose a course or batch",
+      "courseHint": "Only batches that are open for registration are listed.",
+      "count": "Number of people",
+      "countHint": "From 2 people. For 20 or more we send you a quote.",
+      "organizer": "Organizer",
+      "organizerHint": "We email this person the decision and the payment link. The organizer only gets a seat if they are also listed as an attendee.",
+      "attendees": "Attendees",
+      "attendeesHint": "Each person needs their own email address.",
+      "attendee": "Attendee {number}",
+      "largeHint": "You can send the names later. We contact the organizer about the quote.",
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "organization": "Organization (optional)",
+      "position": "Position (optional)",
+      "submit": "Send for approval",
+      "submitQuote": "Ask for a quote",
+      "submitting": "Sending…",
+      "note": "You do not pay now. Seats are held only after we approve the request."
+    },
+    "summary": {
+      "label": "Group price",
+      "title": "Group price",
+      "empty": "Choose a course and the number of people to see the price.",
+      "loading": "Getting the price…",
+      "unavailable": "We could not get the price. You can still send the request.",
+      "quote": "For 20 or more people we prepare a price for you.",
+      "seats": "{count, plural, one {# seat} other {# seats}} at {price}"
+    },
+    "done": {
+      "eyebrow": "Request received",
+      "title": "We are checking your group registration",
+      "quoteTitle": "We are preparing your quote",
+      "lead": "When it is approved, we email the payment link to {email}. The seats are held from then, not before.",
+      "quoteLead": "We will email the quote to {email}. No seats are held yet.",
+      "reference": "Group reference",
+      "people": "People",
+      "course": "Course",
+      "total": "Total",
+      "browse": "Browse courses",
+      "another": "Register another group"
+    },
+    "errors": {
+      "attendeeCountInvalid": "Enter a whole number from 2 to 999.",
+      "attendeeEmailDuplicate": "This email is already used for another attendee."
+    },
+    "failure": {
+      "course_full": "This batch does not have enough free seats for your group. Try a smaller group or another batch.",
+      "registration_closed": "Registration for this batch has closed. Choose another batch.",
+      "course_not_found": "We could not find that course or batch. Choose another from the list.",
+      "generic": "We could not send your request. Check your connection and try again."
     }
   }
 }

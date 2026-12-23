@@ -74,8 +74,14 @@ import {
   trainerStore,
   view,
 } from "./phase2/batches-store";
-import { openEnrollmentOrder } from "./phase2/checkout";
-import { ordersStore } from "./phase2/checkout-store";
+import { restorePaidSeat } from "./phase2/checkout-store";
+import { openEnrollmentOrder, settleDueOrders } from "./phase2/checkout";
+import {
+  oneAtATime,
+  oneSeatChangeAtATime,
+  ordersStore,
+  type StoredOrder,
+} from "./phase2/checkout-store";
 import { publicSeatFields } from "./phase2/public-seats";
 import { REGISTRATION_STORE, readRegistrations, writeRegistrations } from "./registrations-store";
 import { cancelInvitation, findTrainerAccount } from "./phase2/invitations";
@@ -91,6 +97,7 @@ import {
   isDeletedStaffEmail,
   mockUser,
   sessionEmail,
+  sessionExpired,
   staffRole,
   studentUser,
   unauthorized,
@@ -190,6 +197,17 @@ async function studentOnly(cookies: Partial<Record<string, string>>) {
   return (await mockUser(sessionEmail(cookies))).role === "student" ? null : forbidden();
 }
 
+/** Only the paid seat has a link and an amount; a group's belong to the organizer. */
+function seatPayment(orders: StoredOrder[], r: AdminRegistration) {
+  const order = orders.find((o) => o.enrollments.some((e) => e.reference === r.reference));
+  if (!order || order.type === "group") return { payToken: null, totalCents: null };
+  const paid = order.reference === r.reference;
+  return {
+    payToken: paid && !order.closed && r.status === "pending" ? order.payToken : null,
+    totalCents: paid ? order.quote.totalCents : 0,
+  };
+}
+
 /** With batches on, the list is the registrations store, so what staff change shows here. */
 async function batchEnrollments(email: string): Promise<StudentEnrollment[]> {
   const ctx = await loadBatches();
@@ -202,7 +220,6 @@ async function batchEnrollments(email: string): Promise<StudentEnrollment[]> {
       if (!course) return [];
       const { record, status: batchStatus } = view(ctx, course);
       const joins = r.status === "confirmed" && batchStatus !== "cancelled";
-      const order = orders.find((o) => o.reference === r.reference);
       const { reference, courseCode, courseTitle, category, status, enrolledAt } = r;
       const { mode, startsAt, endsAt, venue, fee } = course;
       return {
@@ -217,8 +234,7 @@ async function batchEnrollments(email: string): Promise<StudentEnrollment[]> {
         endsAt,
         venue,
         fee,
-        payToken: order && !order.closed && status === "pending" ? order.payToken : null,
-        totalCents: order?.quote.totalCents ?? null,
+        ...seatPayment(orders, r),
         batchStatus,
         meetingUrl: joins ? record.meetingUrl : null,
         sessions: joins
@@ -237,17 +253,15 @@ async function batchEnrollments(email: string): Promise<StudentEnrollment[]> {
 /** Enrollments made through the form in this dev session (the fixed list above covers the seed). */
 async function newEnrollments(email: string): Promise<StudentEnrollment[]> {
   const seeded = new Set(seedAdminRegistrations.map((r) => r.reference));
+  if (features.payments) await settleDueOrders();
   const orders = features.payments ? await ordersStore.read() : [];
   return (await readRegistrations()).flatMap((r) => {
     const course = courses.find((c) => c.code === r.courseCode);
     if (seeded.has(r.reference) || r.email !== email || !course) return [];
     const { mode, startsAt, endsAt, venue, fee } = course;
-    const order = orders.find((o) => o.reference === r.reference);
-    const payable = order && !order.closed && r.status === "pending";
     const { reference, courseCode, courseTitle, category, status, enrolledAt } = r;
     return {
-      payToken: payable ? order.payToken : null,
-      totalCents: order?.quote.totalCents ?? null,
+      ...seatPayment(orders, r),
       reference,
       courseCode,
       courseTitle,
@@ -855,21 +869,30 @@ const adminRegistrationsHandlers = [
       return HttpResponse.json({ errors: { status: "statusInvalid" } }, { status: 400 });
     }
     await delay(400);
-    const all = await readRegistrations();
-    const registration = all.find((r) => r.reference === params.reference);
-    if (!registration) return registrationNotFound();
-    if (!canSetRegistrationStatus(registration.status, body.status)) {
-      return HttpResponse.json({ code: "invalid_status" }, { status: 409 });
-    }
-    const refusal = body.status === "confirmed" && (await confirmRefusal(registration));
-    if (refusal) return HttpResponse.json({ code: refusal }, { status: 409 });
-    if (body.status === "cancelled" && features.payments) {
-      await releasePayments(new Set([registration.reference]));
-    }
-    registration.status = body.status;
-    registration.updatedAt = new Date().toISOString();
-    await writeRegistrations(all);
-    return HttpResponse.json({ registration });
+    const next = body.status;
+    return oneSeatChangeAtATime(async () => {
+      const before = (await readRegistrations()).find((r) => r.reference === params.reference);
+      if (!before) return registrationNotFound();
+      if (!canSetRegistrationStatus(before.status, next)) {
+        return HttpResponse.json({ code: "invalid_status" }, { status: 409 });
+      }
+      const refusal = next === "confirmed" && (await confirmRefusal(before));
+      if (refusal) return HttpResponse.json({ code: refusal }, { status: 409 });
+      if (next === "cancelled" && features.payments) {
+        await releasePayments(new Set([before.reference]));
+      }
+      return oneAtATime(async () => {
+        // Read again: both of these may have changed this registration or others.
+        const all = await readRegistrations();
+        const registration = all.find((r) => r.reference === before.reference)!;
+        registration.status = next;
+        registration.updatedAt = new Date().toISOString();
+        await writeRegistrations(all);
+        if (next === "confirmed" && features.payments)
+          await restorePaidSeat(registration.reference);
+        return HttpResponse.json({ registration });
+      });
+    });
   }),
 ];
 
@@ -1231,6 +1254,7 @@ export const handlers = [
     const bad = await invalid(enrollmentSchema, request);
     if (bad) return bad;
     if (!body) return HttpResponse.json({ code: "invalid_body" }, { status: 400 });
+    if (sessionExpired(cookies)) return unauthorized();
     if (hasSession(cookies)) {
       const denied = await studentOnly(cookies);
       if (denied) return denied;
@@ -1245,55 +1269,68 @@ export const handlers = [
       return HttpResponse.json({ code: "course_full" }, { status: 409 });
     const course = courses.find((c) => c.code === body.courseCode);
     if (!course) return HttpResponse.json({ code: "course_not_found" }, { status: 404 });
-    let status = course.status;
-    if (features.trainerPortal) {
-      const ctx = await loadBatches();
-      const live = ctx.courses.find((c) => c.code === course.code);
-      if (!live) return HttpResponse.json({ code: "course_not_found" }, { status: 404 });
-      status = publicSeatFields(ctx, live).status;
-      // Only a batch listed as waitlist takes one; the request cannot say it wants to wait.
-      if (status === "waitlist" && course.status !== "waitlist")
-        return HttpResponse.json({ code: "course_full" }, { status: 409 });
-    }
-    if (status === "closed")
-      return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
-    const input = enrollmentSchema.parse(body);
-    const all = await readRegistrations();
-    const next = (ids: string[]) => Math.max(...ids.map((id) => Number(id.split("-")[2]))) + 1;
-    const now = new Date().toISOString();
-    const registration: AdminRegistration = {
-      ...input,
-      reference: `ENR-2026-${String(next(all.map((r) => r.reference))).padStart(6, "0")}`,
-      studentId: hasSession(cookies)
-        ? studentUser(input.email).id
-        : (all.find((r) => r.email === input.email)?.studentId ??
-          `STU-2026-${String(next(all.map((r) => r.studentId))).padStart(5, "0")}`),
-      status: "pending",
-      enrolledAt: now,
-      updatedAt: now,
-      courseTitle: course.title,
-      category: course.category,
-      startsAt: course.startsAt,
-    };
-    await writeRegistrations([registration, ...all]);
-    const { reference, studentId } = registration;
-    const order =
-      features.payments && status !== "waitlist"
-        ? await openEnrollmentOrder(
-            registration,
-            hasSession(cookies) ? sessionEmail(cookies) : null,
-          )
-        : null;
-    return HttpResponse.json(
-      {
-        reference,
-        studentId,
-        holdUntil: order?.payBy ?? null,
-        payToken: order?.payToken ?? null,
-        quote: order?.quote ?? null,
-      },
-      { status: 201 },
-    );
+    return oneSeatChangeAtATime(async () => {
+      let status = course.status;
+      if (features.trainerPortal) {
+        const ctx = await loadBatches();
+        const live = ctx.courses.find((c) => c.code === course.code);
+        if (!live) return HttpResponse.json({ code: "course_not_found" }, { status: 404 });
+        status = publicSeatFields(ctx, live).status;
+        // Only a batch listed as waitlist takes one; the request cannot say it wants to wait.
+        if (status === "waitlist" && course.status !== "waitlist")
+          return HttpResponse.json({ code: "course_full" }, { status: 409 });
+      }
+      if (status === "closed")
+        return HttpResponse.json({ code: "registration_closed" }, { status: 409 });
+      const input = enrollmentSchema.parse(body);
+      const all = await readRegistrations();
+      const next = (ids: string[]) => Math.max(...ids.map((id) => Number(id.split("-")[2]))) + 1;
+      const now = new Date().toISOString();
+      const registration: AdminRegistration = {
+        ...input,
+        reference: `ENR-2026-${String(next(all.map((r) => r.reference))).padStart(6, "0")}`,
+        studentId: hasSession(cookies)
+          ? studentUser(input.email).id
+          : (all.find((r) => r.email === input.email)?.studentId ??
+            `STU-2026-${String(next(all.map((r) => r.studentId))).padStart(5, "0")}`),
+        status: "pending",
+        enrolledAt: now,
+        updatedAt: now,
+        courseTitle: course.title,
+        category: course.category,
+        startsAt: course.startsAt,
+      };
+      // The schema strips it, so it is read from the body.
+      const { freeCourseCode } = body as { freeCourseCode?: unknown };
+      const order =
+        features.payments && status !== "waitlist"
+          ? await openEnrollmentOrder(
+              registration,
+              hasSession(cookies) ? sessionEmail(cookies) : null,
+              typeof freeCourseCode === "string" ? freeCourseCode : undefined,
+            )
+          : null;
+      if (order === "free_course_unavailable")
+        return HttpResponse.json({ code: order }, { status: 409 });
+      // Read again: a free seat may have been added.
+      await oneAtATime(async () =>
+        writeRegistrations([registration, ...(await readRegistrations())]),
+      );
+      const { reference, studentId } = registration;
+      return HttpResponse.json(
+        {
+          reference,
+          studentId,
+          holdUntil: order?.payBy ?? null,
+          payToken: order?.payToken ?? null,
+          quote: order?.quote ?? null,
+          freeReference: order?.enrollments[1]?.reference ?? null,
+          status: registration.status,
+          paymentStatus: order ? "pending" : "not_required",
+        },
+        { status: 201 },
+      );
+    });
   }),
   http.post("/api/inquiries", async ({ request }) => {
     const body = (await request

@@ -132,6 +132,41 @@ export function DetailRow({
   );
 }
 
+/** Switches one screen between two views of the same page, e.g. "Courses 20 | Batches 22". */
+export function ViewSwitch<K extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: K;
+  /** `count` is left out while it loads. */
+  options: { key: K; label: string; count?: number }[];
+  onChange: (key: K) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex w-fit gap-1 rounded-full bg-[#e9e6e0] p-1">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          aria-pressed={value === o.key}
+          onClick={() => onChange(o.key)}
+          className={cn(
+            "h-10 cursor-pointer rounded-full px-4.5 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20",
+            value === o.key
+              ? "bg-white text-admin-ink shadow-[0_2px_8px_rgb(37_36_34/0.1)]"
+              : "text-admin-muted hover:text-admin-ink",
+          )}
+        >
+          {o.label} {o.count}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Rounded filter pill (black when active, white outlined otherwise). */
 export function FilterPill({
   active,

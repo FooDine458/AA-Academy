@@ -14,3 +14,6 @@ export const features = {
 
 export type Features = typeof features;
 export type Feature = keyof Features;
+
+/** Quotes, free courses and groups are paid on the checkout, so they need both flags. */
+export const groupsOpen = features.promotions && features.payments;

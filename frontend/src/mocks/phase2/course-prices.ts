@@ -1,57 +1,116 @@
 import { delay, http, HttpResponse, type RequestHandler } from "msw";
 
+import { courses } from "@/features/catalog/data";
 import { filterCourses, paginate, parseCatalogQuery, sortCourses } from "@/features/catalog/query";
 import type { CoursePrice } from "@/lib/api/phase2";
 import { features } from "@/lib/features";
 
-import { hasActiveSession, sessionEmail } from "../session";
+import {
+  forbidden,
+  hasActiveSession,
+  mockUser,
+  sessionEmail,
+  sessionExpired,
+  unauthorized,
+} from "../session";
 import { loadBatches } from "./batches-store";
+import { settleDueOrders } from "./checkout";
 import { isMember } from "./memberships";
-import { pricedCourses, promotionsStore } from "./promotions";
-import { percentOf, priceQuote } from "./promotions-pricing";
+import { pricedCourses, readPromotions } from "./promotions";
+import { percentOf, priceQuote, promotionState } from "./promotions-pricing";
 import { publicBatches, publicSeatFields } from "./public-seats";
-import { problem } from "./store";
+import { fieldErrors, problem } from "./store";
 import { readSettings } from "./system";
 
-/** One seat today. The course pages and the checkout both use this, so they show the same price. */
-export async function seatQuote(code: string, asMember: boolean, at: string) {
-  const [settings, promotions] = await Promise.all([readSettings(), promotionsStore.read()]);
+/** The courses that can still take someone, so only those are offered for free. */
+async function openCourses(at: string) {
+  const takes = (status: string) => status === "open" || status === "few";
+  if (!features.trainerPortal)
+    return pricedCourses.filter((p) => {
+      const course = courses.find((c) => c.code === p.code)!;
+      return takes(course.status) && Date.parse(course.deadline) > Date.parse(at);
+    });
+  const ctx = await loadBatches();
+  return pricedCourses.filter((p) => {
+    const live = ctx.courses.find((c) => c.code === p.code);
+    return live !== undefined && takes(publicSeatFields(ctx, live).status);
+  });
+}
+
+// shortcut: like the real API it does not know the screen flags, so with promotions or membership off
+// an order can cost less than the plain fee shown. Turn those flags on together with payments.
+/** The course pages, the quote endpoint and the stored order all use this, so they agree. Never call it inside `oneAtATime`. */
+export async function seatQuote({
+  code,
+  asMember,
+  at,
+  attendeeCount = 1,
+  freeCourseCode,
+}: {
+  code: string;
+  asMember: boolean;
+  at: string;
+  attendeeCount?: number;
+  freeCourseCode?: string;
+}) {
+  // An unpaid order past its hold gives its promotion use back first.
+  if (features.payments) await settleDueOrders();
+  const [settings, saved] = await Promise.all([readSettings(), readPromotions()]);
+  // Only running ones are public; the admin simulate also shows the others.
+  const promotions = saved.filter(
+    (p) => !p.deletedAt && promotionState(p, new Date(at)) === "running",
+  );
   const quote = priceQuote({
     course: pricedCourses.find((c) => c.code === code)!,
-    attendeeCount: 1,
+    attendeeCount,
+    freeCourseCode,
     asMember,
     memberPercent: settings.memberPercent,
+    stacking: settings.discountStacking,
     at,
-    promotions: promotions.filter((p) => !p.deletedAt),
-    catalog: pricedCourses,
+    promotions,
+    catalog: promotions.some((p) => p.type === "buy_one_get_one")
+      ? await openCourses(at)
+      : pricedCourses,
   });
-  if (quote === "quote_required") throw new Error("one seat always has a price");
-  return { quote, promotions, memberPercent: settings.memberPercent };
+  return quote === "quote_required"
+    ? quote
+    : { quote, promotions, memberPercent: settings.memberPercent };
+}
+
+/** For one seat, which always has a price. */
+async function oneSeat(code: string, asMember: boolean, at: string) {
+  const priced = await seatQuote({ code, asMember, at });
+  if (priced === "quote_required") throw new Error("one seat always has a price");
+  return priced;
 }
 
 async function coursePrice(code: string, asMember: boolean): Promise<CoursePrice> {
   const at = new Date().toISOString();
-  const { quote, promotions, memberPercent } = await seatQuote(code, false, at);
+  const { quote, promotions, memberPercent } = await oneSeat(code, false, at);
   const priceCents = quote.subtotalCents;
   const eligible = pricedCourses.find((c) => c.code === code)!.memberDiscountEligible ?? true;
-  // shortcut: Buy 1 Get 1 has no price of its own and is left out until P2.4-08 shows its badge.
-  const applied = quote.discounts.find((d) => d.applied);
-  const promotion = promotions.find((p) => p.id === applied?.promotionId);
+  const applied = quote.discounts.find((d) => d.applied && d.promotionId);
+  // Buy 1 Get 1 changes no price until a free course is picked, but still gets its badge.
+  const offer = quote.freeCourses.length
+    ? quote.discounts.find(
+        (d) => d.source === "buy_one_get_one" && d.reason === "free_course_not_chosen",
+      )
+    : undefined;
+  const promotion = promotions.find((p) => p.id === (applied ?? offer)?.promotionId);
   return {
     code,
     priceCents,
     memberPriceCents:
       eligible && memberPercent > 0 ? priceCents - percentOf(priceCents, memberPercent) : null,
-    yourPriceCents: asMember
-      ? (await seatQuote(code, true, at)).quote.totalCents
-      : quote.totalCents,
+    yourPriceCents: asMember ? (await oneSeat(code, true, at)).quote.totalCents : quote.totalCents,
     promotion: promotion
       ? {
           type: promotion.type,
           name: promotion.name,
           percentOff: promotion.percentOff,
           endsAt: promotion.endsAt,
-          priceCents: quote.totalCents,
+          priceCents: applied ? quote.totalCents : null,
         }
       : null,
   };
@@ -77,7 +136,33 @@ async function withSeats(prices: CoursePrice[], batches: boolean) {
 
 // Only the price and seat fields of `CourseItem`: the pages still read the rest from features/catalog (T3.8).
 export const coursePricesHandlers: RequestHandler[] = [
+  http.post("/api/pricing/quote", async ({ request, cookies }) => {
+    if (sessionExpired(cookies)) return unauthorized();
+    if (await hasActiveSession(cookies)) {
+      if ((await mockUser(sessionEmail(cookies))).role !== "student") return forbidden();
+    }
+    const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    const { kind, courseCode, freeCourseCode, attendeeCount } = body;
+    if (typeof courseCode !== "string" || !courseCode)
+      return fieldErrors({ courseCode: "courseRequired" });
+    const group = kind === "group";
+    if (group && !(Number.isInteger(attendeeCount) && (attendeeCount as number) >= 2))
+      return fieldErrors({ attendeeCount: "attendeeCountInvalid" });
+    if (!pricedCourses.some((c) => c.code === courseCode)) return problem(404, "course_not_found");
+    await delay(250);
+    const priced = await seatQuote({
+      code: courseCode,
+      asMember: await member(cookies),
+      at: new Date().toISOString(),
+      attendeeCount: group ? (attendeeCount as number) : 1,
+      freeCourseCode: !group && typeof freeCourseCode === "string" ? freeCourseCode : undefined,
+    });
+    return priced === "quote_required"
+      ? problem(409, priced)
+      : HttpResponse.json({ quote: priced.quote });
+  }),
   http.get("/api/courses", async ({ request, cookies }) => {
+    if (sessionExpired(cookies)) return unauthorized();
     await delay(250);
     const params = new URL(request.url).searchParams;
     const query = parseCatalogQuery(
@@ -97,6 +182,7 @@ export const coursePricesHandlers: RequestHandler[] = [
     });
   }),
   http.get<{ code: string }>("/api/courses/:code", async ({ params, cookies }) => {
+    if (sessionExpired(cookies)) return unauthorized();
     await delay(250);
     if (!pricedCourses.some((c) => c.code === params.code)) return problem(404, "course_not_found");
     const [course] = await withSeats([await coursePrice(params.code, await member(cookies))], true);

@@ -9,6 +9,7 @@ import {
 import { courses } from "@/features/catalog/data";
 
 import { invalid } from "../session";
+import { isAttemptOf, ordersStore, paymentsStore } from "./checkout-store";
 import { promoCodeHandlers } from "./promo-codes";
 import {
   priceQuote,
@@ -42,6 +43,15 @@ const seed = (
 
 // Newest first, like the API.
 const SEED: StoredPromotion[] = [
+  seed("prm-006", 0, {
+    type: "buy_one_get_one",
+    name: "HR Buy 1 Get 1",
+    startsAt: "2026-12-15T00:00:00+07:00",
+    endsAt: "2027-01-15T23:59:00+07:00",
+    categories: ["HR"],
+    freeCourseCodes: ["IT2701-101", "AI2702-101", "LAW2703-101"],
+    maxUses: 30,
+  }),
   seed("prm-005", 0, {
     type: "early_bird",
     name: "Tax season early bird",
@@ -90,6 +100,23 @@ const SEED: StoredPromotion[] = [
 
 export const promotionsStore = mockStore<StoredPromotion[]>("promotions", SEED);
 
+/** With today's use counts: an order counts from when it is made, unless it closes unpaid. */
+export async function readPromotions(): Promise<StoredPromotion[]> {
+  const [all, orders, payments] = await Promise.all([
+    promotionsStore.read(),
+    ordersStore.read(),
+    paymentsStore.read(),
+  ]);
+  const used = orders
+    .filter((o) => !o.closed || payments.some((p) => p.paidAt && isAttemptOf(o)(p)))
+    .flatMap((o) => o.quote.discounts)
+    .filter((d) => d.applied);
+  return all.map((p) => ({
+    ...p,
+    usedCount: p.usedCount + used.filter((d) => d.promotionId === p.id).length,
+  }));
+}
+
 export const pricedCourses: PricedCourse[] = courses.map((c) => ({
   code: c.code,
   title: c.title,
@@ -125,7 +152,7 @@ export const promotionsHandlers: RequestHandler[] = [
     await delay(300);
     const me = await requirePermission(cookies, "promotions.manage");
     if (me instanceof Response) return me;
-    const all = await promotionsStore.read();
+    const all = await readPromotions();
     return HttpResponse.json({ promotions: all.filter((p) => !p.deletedAt).map(view) });
   }),
 
@@ -133,7 +160,7 @@ export const promotionsHandlers: RequestHandler[] = [
     await delay(300);
     const me = await requirePermission(cookies, "promotions.manage");
     if (me instanceof Response) return me;
-    const found = (await promotionsStore.read()).find((p) => p.id === params.id && !p.deletedAt);
+    const found = (await readPromotions()).find((p) => p.id === params.id && !p.deletedAt);
     return found ? HttpResponse.json({ promotion: view(found) }) : notFound();
   }),
 
@@ -145,12 +172,14 @@ export const promotionsHandlers: RequestHandler[] = [
     const input = simulateSchema.parse(await request.json());
     const course = pricedCourses.find((c) => c.code === input.courseCode);
     if (!course) return problem(404, "course_not_found");
+    const settings = await readSettings();
     const quote = priceQuote({
       ...input,
       course,
-      memberPercent: (await readSettings()).memberPercent,
+      memberPercent: settings.memberPercent,
+      stacking: settings.discountStacking,
       catalog: pricedCourses,
-      promotions: (await promotionsStore.read()).filter((p) => !p.deletedAt),
+      promotions: (await readPromotions()).filter((p) => !p.deletedAt),
     });
     return quote === "quote_required" ? problem(409, quote) : HttpResponse.json({ quote });
   }),
@@ -197,7 +226,8 @@ export const promotionsHandlers: RequestHandler[] = [
         .filter((key) => JSON.stringify(found[key]) !== JSON.stringify(input[key]))
         .map((field) => ({ field, from: found[field], to: input[field] })),
     });
-    return HttpResponse.json({ promotion: view(updated) });
+    const counted = (await readPromotions()).find((p) => p.id === updated.id)!;
+    return HttpResponse.json({ promotion: view(counted) });
   }),
 
   http.delete("/api/admin/promotions/:id", async ({ params, cookies }) => {
