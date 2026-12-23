@@ -30,8 +30,6 @@ const academy = [
   "reports",
 ];
 
-const withBatches = academy.toSpliced(3, 0, "batches");
-
 describe("admin nav", () => {
   it.each([
     ["admin", [...academy, "users"]],
@@ -45,17 +43,9 @@ describe("admin nav", () => {
   it.each([
     [
       "admin",
-      [
-        ...withBatches,
-        "payments",
-        "memberships",
-        "promotions",
-        "certificates",
-        "users",
-        "settings",
-      ],
+      [...academy, "payments", "memberships", "promotions", "certificates", "users", "settings"],
     ],
-    ["coordinator", [...withBatches, "certificates"]],
+    ["coordinator", [...academy, "certificates"]],
     ["finance", ["payments"]],
     ["trainer", ["my-batches"]],
   ] as const)("shows %s its sections with every flag on", (role, expected) => {
@@ -79,12 +69,24 @@ describe("admin nav", () => {
     for (const features of [off, on]) {
       for (const role of STAFF_ROLES) {
         const menu = keys(role, features);
-        for (const { key, href } of adminNav) {
+        for (const { key, href, parent } of adminNav) {
+          if (parent) continue;
           expect(canAccessAdminPath(role, href, features), `${role} ${href}`).toBe(
             menu.includes(key),
           );
         }
       }
+    }
+  });
+
+  it("keeps batch pages out of the menu but still guards them", () => {
+    const path = "/admin/batches/1";
+    for (const role of STAFF_ROLES) {
+      expect(keys(role, on)).not.toContain("batches");
+      expect(canAccessAdminPath(role, path, on), role).toBe(
+        role === "admin" || role === "coordinator",
+      );
+      expect(canAccessAdminPath(role, path, off), role).toBe(false);
     }
   });
 

@@ -47,6 +47,8 @@ export type AdminNavItem = {
   Icon: LucideIcon;
   permission: Permission;
   feature?: Feature;
+  /** Reached from this section, so it has no menu item of its own. */
+  parent?: AdminNavKey;
   /** Pages inside the section, listed under it while it is open. */
   pages?: readonly {
     key: "reconciliation" | "financeReport" | "automatic" | "groups";
@@ -69,6 +71,7 @@ export const adminNav: readonly AdminNavItem[] = [
     Icon: CalendarRangeIcon,
     permission: "batches.manage",
     feature: "trainerPortal",
+    parent: "courses",
   },
   {
     key: "students",
@@ -143,7 +146,7 @@ const canOpen = (item: AdminNavItem, role: Role, flags: Features) =>
 
 /** Sidebar items visible to a role. */
 export function visibleNavItems(role: Role, flags: Features = features) {
-  return adminNav.filter((item) => canOpen(item, role, flags));
+  return adminNav.filter((item) => !item.parent && canOpen(item, role, flags));
 }
 
 /** Matched sidebar item for a pathname, including future detail routes (e.g. /admin/courses/123). */

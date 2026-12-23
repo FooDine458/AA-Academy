@@ -98,7 +98,7 @@ function SidebarContent({
       <nav aria-label={t("navLabel")} className="mt-7 flex-1 overflow-y-auto">
         <ul className="flex flex-col gap-1 [@media(max-height:960px)]:gap-0.5">
           {items.map(({ key, href, Icon, pages }) => {
-            const active = activeItem?.key === key;
+            const active = (activeItem?.parent ?? activeItem?.key) === key;
             const openPage = pages?.find((page) => pathname.startsWith(page.href));
             const count = counts[key];
             return (

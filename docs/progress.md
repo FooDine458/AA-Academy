@@ -2,6 +2,20 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-23 11:20 | Admin layout fixes at the user's request (P2.1-05, P2.3) | done on mocks
+
+- Branch: main.
+- Done: the separate Batches list page and its menu item are removed. The Batches tab of `/admin/courses` now has the live batch status, held seats and filters for status, category, trainer and dates. A batch code opens `/admin/batches/[id]`, which keeps its permission and flag check; "Edit" opens the course. With the trainer portal flag off the tab links to the course editor as before.
+- Done: on `/admin/payments` the verification queue lines up with the payments card and shows 3 payments with "Show more".
+- Done: `/admin/payments/[id]` has a summary card and two even columns; empty rows and cards are hidden.
+- Done: the Finance report keeps the From, To, Course and Group by filters. Category, Method and Type are removed because the tables already split by them; the API still accepts them.
+- Not done: nothing known.
+- Next step: Finance checks the promotion totals in the entry below, then P2.5.
+- Files touched: frontend/src/features/admin/{nav.ts,nav.test.ts,components/AdminShell.tsx,courses/CoursesScreen.tsx,batches/**,payments/{PaymentsScreen,PaymentDetail}.tsx,finance/FinanceReportScreen.tsx}, frontend/src/app/admin/batches/page.tsx (removed), frontend/src/messages/en.json, docs/{sitemap,progress}.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (497), E2E with flags on ✓ (18), production build with flags on ✓ and off ✓. Browser: Payments and the Batches tab at 1440 px, payment detail and the Batches tab at 1280 and 375 px, Finance report at 1280 px, "Show more" focus. No screen reader test.
+- Blockers / questions: none.
+- Requests for backend: none.
+
 ## 2026-12-23 10:45 | P2.4-06, P2.4-08, P2.4-09 and P2.4-10, frontend | done on mocks
 
 - Branch: main (direct push, as agreed with the user).

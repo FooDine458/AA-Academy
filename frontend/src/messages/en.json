@@ -3264,10 +3264,7 @@
           "legend": "Report filters",
           "from": "From",
           "to": "To",
-          "category": "Category",
           "course": "Course",
-          "method": "Method",
-          "type": "Type",
           "groupBy": "Group by",
           "all": "All",
           "clear": "Clear filters",
@@ -3745,7 +3742,9 @@
         "proofImage": "Proof image",
         "today": "Today",
         "yesterday": "Yesterday",
-        "noMatch": "No waiting payment matches your search."
+        "noMatch": "No waiting payment matches your search.",
+        "showMore": "Show {count} more",
+        "showLess": "Show less"
       },
       "columns": {
         "registration": "Registration",
@@ -3753,8 +3752,7 @@
         "method": "Method",
         "amount": "Amount",
         "status": "Status",
-        "checkedBy": "Checked by",
-        "created": "Created"
+        "checkedBy": "Checked by"
       },
       "csv": {
         "id": "Payment",
@@ -3790,15 +3788,14 @@
         "total": "Total",
         "notApplied": "Not applied: {reason}",
         "enrollments": "Enrollments",
-        "noEnrollments": "No enrollments on this payment.",
         "documents": "Documents",
-        "noDocuments": "Documents are issued when a payment is paid.",
         "download": "Download",
         "downloadNamed": "Download {number}",
         "refunds": "Refunds",
-        "noRefunds": "No refunds.",
         "timeline": "Timeline",
-        "system": "Automatic"
+        "system": "Automatic",
+        "enrollment": "Enrollment",
+        "proof": "Proof"
       },
       "actions": {
         "verify": "Mark verified",
@@ -3877,35 +3874,17 @@
       "noTrainer": "No trainer assigned",
       "seats": "{confirmed} confirmed, {held} held, {left} left of {capacity}",
       "list": {
-        "subtitle": "Dates, sessions, seats, trainers and rosters",
-        "searchLabel": "Search batches by code or title",
-        "searchPlaceholder": "Search code or title",
-        "new": "New batch",
-        "statusFilter": "Filter by status",
-        "all": "All",
-        "category": "Category",
-        "allCategories": "All categories",
         "trainer": "Trainer",
         "allTrainers": "All trainers",
         "from": "Starts from",
         "to": "Starts until",
         "loadError": "The batches could not be loaded.",
         "noMatch": "No batch matches these filters.",
-        "empty": "There are no batches yet.",
-        "tableLabel": "Batches",
-        "columns": {
-          "batch": "Batch",
-          "dates": "Dates",
-          "trainers": "Trainers",
-          "status": "Status",
-          "capacity": "Capacity",
-          "deadline": "Deadline"
-        },
-        "until": "to {date}",
-        "pages": "Batch pages",
-        "previous": "Previous",
-        "next": "Next",
-        "pageOf": "Page {page} of {count}"
+        "status": "Batch status",
+        "allStatuses": "All statuses",
+        "held": "{count} held",
+        "clear": "Clear filters",
+        "allCategories": "All categories"
       },
       "detail": {
         "back": "Back to batches",
@@ -3922,7 +3901,8 @@
         "deadline": "Register by",
         "venue": "Venue",
         "meetingUrl": "Meeting link",
-        "noLink": "None"
+        "noLink": "None",
+        "editCourse": "Edit course"
       },
       "status": {
         "draft": "This batch is a draft. An Administrator publishes it on the course page.",

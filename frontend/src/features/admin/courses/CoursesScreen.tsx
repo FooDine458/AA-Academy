@@ -21,6 +21,8 @@ import {
   type AdminCourseStatus,
   type AdminTrainer,
 } from "@/lib/api/client";
+import type { BatchStatus } from "@/lib/api/phase2";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import {
@@ -31,14 +33,31 @@ import {
   FilterPill,
   ViewSwitch,
 } from "../components/AdminPage";
+import { getAllBatches } from "../batches/api";
+import { useLoad } from "../payments/useLoad";
+import { BatchBadge, khDay, LoadError } from "../trainer-portal/shared";
 import { toBatchRow, toCatalog, type CourseRow, type CourseState } from "./catalog";
-import { StatusBadge, formatCourseDate } from "./CourseParts";
+import { ControlField, controlClass, StatusBadge, formatCourseDate } from "./CourseParts";
 import { NewBatchPanel } from "./NewBatchPanel";
 
 type LoadState =
   { status: "loading" } | { status: "error" } | { status: "ready"; courses: AdminCourse[] };
 type CourseFilter = "all" | AdminCourseStatus;
 const COURSE_STATUSES: AdminCourseStatus[] = ["published", "draft", "archived"];
+
+const BATCH_STATUSES: BatchStatus[] = [
+  "draft",
+  "open",
+  "full",
+  "closed",
+  "running",
+  "completed",
+  "cancelled",
+];
+const BATCH_FILTERS = ["progress", "category", "trainer", "from", "to"] as const;
+/** With the trainer portal on, a batch opens its sessions, roster and trainers. */
+const batchHref = (id: string) =>
+  `/admin/${features.trainerPortal ? "batches" : "courses"}/${encodeURIComponent(id)}`;
 
 const STATE_TONE = {
   open: "success",
@@ -55,6 +74,8 @@ const columnHelper = adminTable.createAppColumnHelper<CourseRow>();
 export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
   const t = useTranslations("Admin");
   const tCourses = useTranslations("Admin.courses");
+  const tList = useTranslations("Admin.batches.list");
+  const tBatchStatus = useTranslations("Admin.trainerPortal.status");
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [trainers, setTrainers] = useState<AdminTrainer[]>([]);
@@ -65,6 +86,15 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
   const searchText = (searchParams.get("q") ?? "").trim().toLowerCase();
   const status = searchParams.get("status") as AdminCourseStatus;
   const filter: CourseFilter = COURSE_STATUSES.includes(status) ? status : "all";
+  // Live status, held seats and every trainer of each batch.
+  const batchList = useLoad("batches", async () => (features.trainerPortal ? getAllBatches() : []));
+  const live = useMemo(() => new Map(batchList.data?.map((b) => [b.id, b])), [batchList.data]);
+  const [asked, category, trainer, from, to] = BATCH_FILTERS.map((key) =>
+    features.trainerPortal ? (searchParams.get(key) ?? "") : "",
+  );
+  // Without the live list a status filter would hide every batch.
+  const progress = batchList.error === undefined ? asked : "";
+  const narrowed = Boolean(asked || category || trainer || from || to);
 
   useEffect(() => {
     let active = true;
@@ -97,23 +127,59 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
 
   const courses = useMemo(() => (state.status === "ready" ? state.courses : []), [state]);
   const catalog = useMemo(() => toCatalog(courses, seats), [courses, seats]);
+  const matching = useMemo(
+    () =>
+      courses.filter((c) => {
+        const batch = live.get(c.id);
+        const trainerIds = batch?.trainers.map((tr) => tr.id) ?? [c.trainerId];
+        const day = khDay(c.startsAt);
+        return (
+          (!progress || batch?.status === progress) &&
+          (!category || c.category === category) &&
+          (!trainer || trainerIds.includes(trainer)) &&
+          (!from || day >= from) &&
+          (!to || day <= to)
+        );
+      }),
+    [category, courses, from, live, progress, to, trainer],
+  );
   const batches = useMemo(
     () =>
-      courses
+      matching
         .filter((course) => filter === "all" || course.status === filter)
         .map((course) => toBatchRow(course, seats)),
-    [courses, filter, seats],
+    [filter, matching, seats],
   );
 
   const counts = useMemo(() => {
-    const of = (value: AdminCourseStatus) => courses.filter((c) => c.status === value).length;
+    const of = (value: AdminCourseStatus) => matching.filter((c) => c.status === value).length;
     return {
-      all: courses.length,
+      all: matching.length,
       published: of("published"),
       draft: of("draft"),
       archived: of("archived"),
     };
-  }, [courses]);
+  }, [matching]);
+
+  const editColumn = useMemo(
+    () =>
+      columnHelper.display({
+        id: "actions",
+        header: () => <span className="sr-only">{tCourses("columns.actions")}</span>,
+        enableSorting: false,
+        enableGlobalFilter: false,
+        cell: ({ row }) => (
+          <NextLink
+            href={`/admin/courses/${encodeURIComponent(row.original.id)}`}
+            aria-label={tCourses("openLabel", { code: row.original.code })}
+            className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
+          >
+            {tCourses("edit")}
+          </NextLink>
+        ),
+      }),
+    [tCourses],
+  );
 
   const columns = useMemo(
     () =>
@@ -143,7 +209,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
                         {found.map((b) => (
                           <NextLink
                             key={b.id}
-                            href={`/admin/courses/${encodeURIComponent(b.id)}`}
+                            href={batchHref(b.id)}
                             className={cn(
                               "font-mono text-[11px] font-bold hover:underline",
                               style.text,
@@ -197,23 +263,9 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
             </BaseStatusBadge>
           ),
         }),
-        columnHelper.display({
-          id: "actions",
-          header: () => <span className="sr-only">{tCourses("columns.actions")}</span>,
-          enableSorting: false,
-          enableGlobalFilter: false,
-          cell: ({ row }) => (
-            <NextLink
-              href={`/admin/courses/${encodeURIComponent(row.original.id)}`}
-              aria-label={tCourses("openLabel", { code: row.original.code })}
-              className="text-[12px] font-bold whitespace-nowrap text-admin-brand hover:underline"
-            >
-              {tCourses("edit")}
-            </NextLink>
-          ),
-        }),
+        editColumn,
       ]),
-    [searchText, tCourses],
+    [editColumn, searchText, tCourses],
   );
 
   // Same offerings seen as dated runs: when, who teaches, and how full.
@@ -226,7 +278,7 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
           cell: ({ row: { original: c } }) => (
             <div className="min-w-48">
               <NextLink
-                href={`/admin/courses/${encodeURIComponent(c.id)}`}
+                href={batchHref(c.id)}
                 className={cn(
                   "font-mono font-bold hover:underline",
                   CATEGORY_STYLE[c.category].text,
@@ -247,7 +299,13 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
         }),
         columnHelper.accessor(
           (c) =>
-            c.trainerId ? (trainers.find((tr) => tr.id === c.trainerId)?.name ?? c.trainerId) : "",
+            live
+              .get(c.id)
+              ?.trainers.map((tr) => tr.name)
+              .join(", ") ??
+            (c.trainerId
+              ? (trainers.find((tr) => tr.id === c.trainerId)?.name ?? c.trainerId)
+              : ""),
           {
             id: "trainer",
             header: tCourses("columns.trainer"),
@@ -257,16 +315,23 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
               ),
           },
         ),
-        columnHelper.accessor((c) => seats?.[c.code] ?? 0, {
+        columnHelper.accessor((c) => live.get(c.id)?.confirmedSeats ?? seats?.[c.code] ?? 0, {
           id: "seats",
           header: tCourses("columns.seats"),
           enableGlobalFilter: false,
           cell: ({ row: { original: c } }) => {
-            const taken = seats ? (seats[c.code] ?? 0) : null;
+            const batch = live.get(c.id);
+            const taken = batch?.confirmedSeats ?? (seats ? (seats[c.code] ?? 0) : null);
             return (
               <div className="min-w-28">
                 <p className="text-[12px] tabular-nums">
                   {taken ?? "—"} / {c.capacity}
+                  {batch?.heldSeats ? (
+                    <span className="text-admin-muted">
+                      {" · "}
+                      {tList("held", { count: batch.heldSeats })}
+                    </span>
+                  ) : null}
                 </p>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-admin-line">
                   <div
@@ -289,13 +354,23 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
             </span>
           ),
         }),
-        columnHelper.accessor("status", {
+        columnHelper.accessor((c) => live.get(c.id)?.status ?? c.status, {
+          id: "status",
           header: tCourses("columns.status"),
           enableGlobalFilter: false,
-          cell: (info) => <StatusBadge status={info.getValue()} />,
+          cell: ({ row: { original: c } }) => {
+            const batch = live.get(c.id);
+            return (
+              <span className="flex flex-wrap gap-1">
+                {batch ? <BatchBadge status={batch.status} /> : null}
+                {!batch || c.status === "archived" ? <StatusBadge status={c.status} /> : null}
+              </span>
+            );
+          },
         }),
+        ...(features.trainerPortal ? [editColumn] : []),
       ]),
-    [seats, tCourses, trainers],
+    [editColumn, live, seats, tCourses, tList, trainers],
   );
 
   const csvColumns = useMemo<CsvColumn<CourseRow>[]>(
@@ -307,15 +382,101 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
       { header: tCourses("columns.mode"), value: (c) => tCourses(`modes.${c.mode}`) },
       { header: tCourses("columns.fee"), value: (c) => c.fee },
       { header: tCourses("columns.starts"), value: (c) => formatCourseDate(c.startsAt) },
-      { header: tCourses("columns.status"), value: (c) => tCourses(`status.${c.status}`) },
+      {
+        header: tCourses("columns.status"),
+        value: (c) => {
+          const batch = view === "batches" ? live.get(c.id) : undefined;
+          return batch ? tBatchStatus(batch.status) : tCourses(`status.${c.status}`);
+        },
+      },
     ],
-    [tCourses],
+    [live, tBatchStatus, tCourses, view],
   );
 
   const filters: { key: CourseFilter; label: string }[] = [
     { key: "all", label: tCourses("filters.all") },
     ...COURSE_STATUSES.map((key) => ({ key, label: tCourses(`status.${key}`) })),
   ];
+
+  const batchFilters = (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <ControlField id="batches-progress" label={tList("status")}>
+        {() => (
+          <select
+            id="batches-progress"
+            className={controlClass}
+            value={progress}
+            disabled={batchList.error !== undefined}
+            onChange={(e) => setQuery({ progress: e.target.value })}
+          >
+            <option value="">{tList("allStatuses")}</option>
+            {BATCH_STATUSES.map((key) => (
+              <option key={key} value={key}>
+                {tBatchStatus(key)}
+              </option>
+            ))}
+          </select>
+        )}
+      </ControlField>
+      <ControlField id="batches-category" label={tCourses("columns.category")}>
+        {() => (
+          <select
+            id="batches-category"
+            className={controlClass}
+            value={category}
+            onChange={(e) => setQuery({ category: e.target.value })}
+          >
+            <option value="">{tList("allCategories")}</option>
+            {Object.keys(CATEGORY_STYLE).map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        )}
+      </ControlField>
+      <ControlField id="batches-trainer" label={tList("trainer")}>
+        {() => (
+          <select
+            id="batches-trainer"
+            className={controlClass}
+            value={trainer}
+            onChange={(e) => setQuery({ trainer: e.target.value })}
+          >
+            <option value="">{tList("allTrainers")}</option>
+            {trainers.map((tr) => (
+              <option key={tr.id} value={tr.id}>
+                {tr.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </ControlField>
+      {(["from", "to"] as const).map((key) => (
+        <ControlField key={key} id={`batches-${key}`} label={tList(key)}>
+          {() => (
+            <input
+              id={`batches-${key}`}
+              type="date"
+              className={controlClass}
+              value={key === "from" ? from : to}
+              onChange={(e) => setQuery({ [key]: e.target.value })}
+            />
+          )}
+        </ControlField>
+      ))}
+      {narrowed ? (
+        <Button
+          type="button"
+          variant="outline"
+          className={cn("w-fit", ADMIN_BTN_OUTLINE)}
+          onClick={() => setQuery(Object.fromEntries(BATCH_FILTERS.map((key) => [key, ""])))}
+        >
+          {tList("clear")}
+        </Button>
+      ) : null}
+    </div>
+  );
 
   // Rendered by the table so its search box and export button sit in the page header.
   const header = (controls?: ReactNode) => (
@@ -358,6 +519,10 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
         }))}
         onChange={(key) => setQuery({ view: key === "courses" ? "" : key })}
       />
+
+      {view === "batches" && batchList.error !== undefined ? (
+        <LoadError message={tList("loadError")} onRetry={batchList.retry} />
+      ) : null}
     </>
   );
 
@@ -403,21 +568,24 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
                 <p className="text-[12px] text-admin-muted">{tCourses("catalog.note")}</p>
               </>
             ) : (
-              <div
-                role="group"
-                aria-label={tCourses("filters.legend")}
-                className="flex flex-wrap items-center gap-2"
-              >
-                {filters.map((item) => (
-                  <FilterPill
-                    key={item.key}
-                    count={counts[item.key]}
-                    active={filter === item.key}
-                    onClick={() => setQuery({ status: item.key === "all" ? "" : item.key })}
-                  >
-                    {item.label}
-                  </FilterPill>
-                ))}
+              <div className="flex w-full flex-col gap-4">
+                <div
+                  role="group"
+                  aria-label={tCourses("filters.legend")}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {filters.map((item) => (
+                    <FilterPill
+                      key={item.key}
+                      count={counts[item.key]}
+                      active={filter === item.key}
+                      onClick={() => setQuery({ status: item.key === "all" ? "" : item.key })}
+                    >
+                      {item.label}
+                    </FilterPill>
+                  ))}
+                </div>
+                {features.trainerPortal ? batchFilters : null}
               </div>
             )
           }
@@ -429,19 +597,23 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
               <NewBatchPanel
                 catalog={catalog}
                 trainers={trainers}
-                onCreated={(course) =>
+                onCreated={(course) => {
                   setState((s) =>
                     s.status === "ready" ? { ...s, courses: [course, ...s.courses] } : s,
-                  )
-                }
+                  );
+                  batchList.refresh();
+                }}
               />
             ) : null
           }
           csvColumns={csvColumns}
-          isLoading={state.status === "loading"}
+          isLoading={
+            state.status === "loading" ||
+            (view === "batches" && !batchList.data && batchList.error === undefined)
+          }
           caption={tCourses("caption")}
           searchPlaceholder={tCourses("searchPlaceholder")}
-          emptyMessage={tCourses("empty")}
+          emptyMessage={courses.length > 0 ? tList("noMatch") : tCourses("empty")}
           exportFilename="courses.csv"
           getRowId={(course) => course.id}
         />

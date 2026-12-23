@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "@/components/admin/button";
 import { buildCsv, downloadCsv } from "@/components/admin/csv";
@@ -39,6 +40,8 @@ import { PaymentActions, type ActionProps, type DoneKind } from "./PaymentAction
 import { useLoad } from "./useLoad";
 
 const PAGE_SIZE = 10;
+/** About as tall as a full page of payments, so the two cards line up. */
+const QUEUE_SIZE = 3;
 /** Course money (single and group) and membership money are listed apart. */
 const LISTS = ["courses", "memberships"] as const;
 type ListKey = (typeof LISTS)[number];
@@ -198,13 +201,13 @@ export function PaymentsScreen() {
         {tPay("rule")}
       </p>
       <DoneNotice done={done} noticeRef={noticeRef} />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,409fr)_minmax(0,696fr)]">
+      <div className="grid gap-5 has-[#queue-more[aria-expanded=true]]:items-start xl:grid-cols-[minmax(0,409fr)_minmax(0,696fr)]">
         <Queue
           queue={shownQueue}
           emptyText={tPay(q ? "queue.noMatch" : "queue.empty")}
           actionProps={actionProps}
         />
-        <section aria-label={tPay(`lists.${shown}`)} className={CARD}>
+        <section aria-label={tPay(`lists.${shown}`)} className={cn(CARD, "flex flex-col")}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <ViewSwitch
               label={tPay("lists.legend")}
@@ -336,7 +339,7 @@ function PaymentTable({
       {pageCount > 1 ? (
         <nav
           aria-label={`${t(`lists.${list}`)}, ${t("pages.label")}`}
-          className="mt-3 flex items-center justify-end gap-2 text-[12px] text-admin-muted"
+          className="mt-auto flex items-center justify-end gap-2 pt-3 text-[12px] text-admin-muted"
         >
           {([-1, 1] as const).map((step) => (
             <Button
@@ -370,6 +373,9 @@ function Queue({
   actionProps: Omit<ActionProps, "payment">;
 }) {
   const t = useTranslations("Admin.payments");
+  const [expanded, setExpanded] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  const items = queue.data?.items ?? [];
   const today = cambodiaDay(new Date().toISOString());
   const yesterday = cambodiaDay(new Date(Date.parse(`${today}T00:00:00+07:00`) - 1).toISOString());
   const when = (iso: string) => {
@@ -381,7 +387,7 @@ function Queue({
     "flex h-[110px] w-[84px] items-center justify-center rounded-[10px] bg-[#f1efea] text-center text-[11px] text-admin-muted";
 
   return (
-    <section aria-labelledby="payment-queue" className={CARD}>
+    <section aria-labelledby="payment-queue" className={cn(CARD, "flex flex-col")}>
       <h2 id="payment-queue" className="text-lg font-bold">
         {t("queue.title")}
       </h2>
@@ -393,11 +399,11 @@ function Queue({
         <p role="status" className="mt-3 animate-pulse text-sm text-admin-muted">
           {t("loading")}
         </p>
-      ) : queue.data.items.length === 0 ? (
+      ) : items.length === 0 ? (
         <p className="mt-3 text-sm text-admin-muted">{emptyText}</p>
       ) : (
-        <ul className="mt-3.5 grid gap-3.5 md:grid-cols-2 xl:grid-cols-1">
-          {queue.data.items.map((p) => (
+        <ul ref={listRef} className="mt-3.5 grid gap-3.5 md:grid-cols-2 xl:grid-cols-1">
+          {(expanded ? items : items.slice(0, QUEUE_SIZE)).map((p) => (
             <li
               key={p.id}
               className="flex min-w-0 flex-col rounded-2xl border border-admin-border p-4"
@@ -447,6 +453,26 @@ function Queue({
           ))}
         </ul>
       )}
+      {items.length > QUEUE_SIZE ? (
+        <div className="mt-auto pt-3.5">
+          <Button
+            type="button"
+            variant="outline"
+            id="queue-more"
+            aria-expanded={expanded}
+            className={cn("h-9 w-full text-[13px]", ADMIN_BTN_OUTLINE)}
+            onClick={() => {
+              flushSync(() => setExpanded(!expanded));
+              // The new payments sit above the button, so the keyboard goes to the first of them.
+              if (!expanded) listRef.current?.children[QUEUE_SIZE]?.querySelector("a")?.focus();
+            }}
+          >
+            {expanded
+              ? t("queue.showLess")
+              : t("queue.showMore", { count: items.length - QUEUE_SIZE })}
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }

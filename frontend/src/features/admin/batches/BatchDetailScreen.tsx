@@ -34,7 +34,7 @@ export function BatchDetailScreen({ id }: { id: string }) {
 
   const back = (
     <Button asChild variant="outline" className={ADMIN_BTN_OUTLINE}>
-      <NextLink href="/admin/batches">{tb("detail.back")}</NextLink>
+      <NextLink href="/admin/courses?view=batches">{tb("detail.back")}</NextLink>
     </Button>
   );
 
@@ -81,7 +81,20 @@ export function BatchDetailScreen({ id }: { id: string }) {
 
   return (
     <section className="flex flex-col gap-5">
-      <AdminPageHeader title={batch.code} subtitle={batch.courseTitle} actions={back} />
+      <AdminPageHeader
+        title={batch.code}
+        subtitle={batch.courseTitle}
+        actions={
+          <>
+            {back}
+            <Button asChild>
+              <NextLink href={`/admin/courses/${encodeURIComponent(batch.id)}`}>
+                {tb("detail.editCourse")}
+              </NextLink>
+            </Button>
+          </>
+        }
+      />
 
       <div
         ref={noticeRef}

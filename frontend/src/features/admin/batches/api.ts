@@ -1,6 +1,6 @@
 import type { Course } from "@/features/catalog/data";
 import { apiFetch, type AdminCourseStatus, type AdminRegistration } from "@/lib/api/client";
-import { queryString, type BatchStatus, type CompletionRules } from "@/lib/api/phase2";
+import { fetchAllPages, type BatchStatus, type CompletionRules } from "@/lib/api/phase2";
 
 import type { Session } from "../trainer-portal/api";
 import type { BatchInput, GenerateInput, SessionInput } from "./schema";
@@ -60,8 +60,7 @@ const session = (id: string, sessionId: string) =>
   `${path(id)}/sessions/${encodeURIComponent(sessionId)}`;
 const send = (method: string, body: unknown) => ({ method, body: JSON.stringify(body) });
 
-export const getBatches = (query: Record<string, string | number | undefined>) =>
-  apiFetch<BatchPage>(`/admin/batches${queryString(query)}`);
+export const getAllBatches = () => fetchAllPages<AdminBatch>("/admin/batches", "batches");
 export const getBatch = (id: string) => apiFetch<BatchDetail>(path(id));
 export const updateBatch = (id: string, input: BatchInput) =>
   apiFetch<{ batch: AdminBatch }>(path(id), send("PATCH", input));

@@ -13,18 +13,12 @@ import {
   AdminStatCard,
   FilterPill,
 } from "@/features/admin/components/AdminPage";
-import { COURSE_CATEGORIES, type CourseCategory } from "@/features/admin/courses/code";
+import { type CourseCategory } from "@/features/admin/courses/code";
 import { controlClass } from "@/features/admin/courses/CourseParts";
 import { reportPresets } from "@/features/admin/reports/compute";
 import { formatPeriodLabel } from "@/features/admin/reports/ReportCharts";
 import { CATEGORY_STYLE } from "@/features/catalog/components/CourseParts";
-import {
-  formatCents,
-  getFinanceReport,
-  PAYMENT_METHODS,
-  PAYMENT_TYPES,
-  type FinanceReport,
-} from "@/lib/api/phase2";
+import { formatCents, getFinanceReport, type FinanceReport } from "@/lib/api/phase2";
 import { cn } from "@/lib/utils";
 
 import { formatDay, LoadError } from "./parts";
@@ -42,7 +36,13 @@ export function FinanceReportScreen() {
   const t = useTranslations("Admin");
   const tRep = useTranslations("Admin.finance.report");
   const tFinance = useTranslations("Admin.finance");
-  const filters = parseFinanceFilters(useSearchParams());
+  // The tables already split by category, method and type, so the screen does not filter by them.
+  const filters: FinanceFilters = {
+    ...parseFinanceFilters(useSearchParams()),
+    category: "",
+    method: "",
+    type: "",
+  };
   const { state, retry } = useLoad(JSON.stringify(filters), (key) =>
     getFinanceReport(JSON.parse(key) as FinanceFilters),
   );
@@ -59,27 +59,6 @@ export function FinanceReportScreen() {
   }
   const hasFilters = Object.entries(filters).some(
     ([key, value]) => value && !(key === "groupBy" && value === "month"),
-  );
-
-  const select = (
-    key: "category" | "course" | "method" | "type",
-    options: { value: string; label: string }[],
-  ) => (
-    <label className={labelClass}>
-      {tRep(`filters.${key}`)}
-      <select
-        className={smallControl}
-        value={filters[key]}
-        onChange={(e) => setQuery({ [key]: e.target.value })}
-      >
-        <option value="">{tRep("filters.all")}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 
   return (
@@ -119,19 +98,21 @@ export function FinanceReportScreen() {
             onChange={(e) => setQuery({ to: e.target.value })}
           />
         </label>
-        {select(
-          "category",
-          COURSE_CATEGORIES.map((c) => ({ value: c, label: c })),
-        )}
-        {select("course", courseOptions)}
-        {select(
-          "method",
-          PAYMENT_METHODS.map((m) => ({ value: m, label: tRep(`method.${m}`) })),
-        )}
-        {select(
-          "type",
-          PAYMENT_TYPES.map((p) => ({ value: p, label: tRep(`type.${p}`) })),
-        )}
+        <label className={labelClass}>
+          {tRep("filters.course")}
+          <select
+            className={smallControl}
+            value={filters.course}
+            onChange={(e) => setQuery({ course: e.target.value })}
+          >
+            <option value="">{tRep("filters.all")}</option>
+            {courseOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className={labelClass}>
           {tRep("filters.groupBy")}
           <select
@@ -146,27 +127,18 @@ export function FinanceReportScreen() {
             ))}
           </select>
         </label>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!hasFilters}
-          onClick={() =>
-            setQuery({
-              from: "",
-              to: "",
-              category: "",
-              course: "",
-              method: "",
-              type: "",
-              groupBy: "",
-            })
-          }
-          className={cn("h-9", ADMIN_BTN_OUTLINE)}
-        >
-          <XIcon aria-hidden="true" />
-          {tRep("filters.clear")}
-        </Button>
+        {hasFilters ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setQuery({ from: "", to: "", course: "", groupBy: "" })}
+            className={cn("h-9", ADMIN_BTN_OUTLINE)}
+          >
+            <XIcon aria-hidden="true" />
+            {tRep("filters.clear")}
+          </Button>
+        ) : null}
       </fieldset>
 
       {state.status === "error" ? (
