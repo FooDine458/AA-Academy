@@ -21,12 +21,24 @@ import {
   AdminPageHeader,
   AdminStatCard,
   FilterPill,
+  ViewSwitch,
 } from "@/features/admin/components/AdminPage";
 import { getAdminReports, type AdminReport, type AdminReportCourseRow } from "@/lib/api/client";
+import { useSession } from "@/lib/auth/session";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
-import { parseReportFilters, reportPresets, REPORT_GROUP_BY, type ReportFilters } from "./compute";
-import { CategoryChart, FillRateBar, formatPeriodLabel, PeriodChart } from "./ReportCharts";
+import { AttendanceReport } from "./AttendanceReport";
+import { CertificatesReport } from "./CertificatesReport";
+import {
+  parseReportFilters,
+  reportPresets,
+  reportViews,
+  REPORT_GROUP_BY,
+  type ReportFilters,
+} from "./compute";
+import { MembershipsReport } from "./MembershipsReport";
+import { CategoryChart, FillRateBar, formatPeriodCell, PeriodChart } from "./ReportCharts";
 
 type LoadState =
   { key: string; status: "error" } | { key: string; status: "ready"; report: AdminReport };
@@ -41,6 +53,10 @@ export function ReportsScreen() {
   const tCourses = useTranslations("Admin.courses");
   const searchParams = useSearchParams();
   const filters = parseReportFilters(searchParams);
+  // AdminShell renders this only once the session has loaded, so the role is already known.
+  const views = reportViews(features, useSession().user?.role);
+  const view = views.find((v) => v === searchParams.get("view")) ?? "registrations";
+  const registrations = view === "registrations";
   const filterKey = JSON.stringify(filters);
   const [loaded, setLoaded] = useState<LoadState | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -48,6 +64,7 @@ export function ReportsScreen() {
   const state = loaded?.key === requestKey ? loaded : { status: "loading" as const };
 
   useEffect(() => {
+    if (!registrations) return;
     let active = true;
     const parsed = JSON.parse(requestKey.split("#")[0]) as ReportFilters;
     getAdminReports({
@@ -67,10 +84,16 @@ export function ReportsScreen() {
     return () => {
       active = false;
     };
-  }, [requestKey]);
+  }, [requestKey, registrations]);
 
+  const byCategory = view !== "memberships";
+  const grouped = view !== "attendance";
+  const dates = registrations ? "filters" : view;
   const hasFilters = Boolean(
-    filters.from || filters.to || filters.category || filters.groupBy !== "month",
+    filters.from ||
+    filters.to ||
+    (byCategory && filters.category) ||
+    (grouped && filters.groupBy !== "month"),
   );
 
   const courseColumns = useMemo(
@@ -175,7 +198,7 @@ export function ReportsScreen() {
       tRep("period.columns.newStudents"),
     ];
     const rows = report.byPeriod.map((r) => [
-      formatPeriodLabel(r.period, filters.groupBy),
+      formatPeriodCell(r.period, filters.groupBy),
       r.registrations,
       r.confirmed,
       r.pending,
@@ -212,6 +235,18 @@ export function ReportsScreen() {
     <section className="flex flex-col gap-5">
       <AdminPageHeader title={t("nav.reports")} subtitle={t("sections.reports")} />
 
+      {views.length > 1 ? (
+        // Four views are wider than a phone, so the switch scrolls on its own.
+        <div className="max-w-full overflow-x-auto">
+          <ViewSwitch
+            label={tRep("views.label")}
+            value={view}
+            options={views.map((key) => ({ key, label: tRep(`views.${key}`) }))}
+            onChange={(key) => setQuery({ view: key === "registrations" ? "" : key, q: "" })}
+          />
+        </div>
+      ) : null}
+
       <fieldset className="flex flex-wrap items-center gap-2">
         <legend className="sr-only">{tRep("filters.legend")}</legend>
         <div className="mb-1 flex w-full flex-wrap items-center gap-1.5">
@@ -226,7 +261,7 @@ export function ReportsScreen() {
           ))}
         </div>
         <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
-          {tRep("filters.from")}
+          {tRep(`${dates}.from`)}
           <input
             type="date"
             className={smallControl}
@@ -236,7 +271,7 @@ export function ReportsScreen() {
           />
         </label>
         <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
-          {tRep("filters.to")}
+          {tRep(`${dates}.to`)}
           <input
             type="date"
             className={smallControl}
@@ -245,35 +280,39 @@ export function ReportsScreen() {
             onChange={(e) => setQuery({ to: e.target.value })}
           />
         </label>
-        <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
-          {tRep("filters.category")}
-          <select
-            className={smallControl}
-            value={filters.category}
-            onChange={(e) => setQuery({ category: e.target.value })}
-          >
-            <option value="">{tRep("filters.allCategories")}</option>
-            {COURSE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
-          {tRep("filters.groupBy")}
-          <select
-            className={smallControl}
-            value={filters.groupBy}
-            onChange={(e) => setQuery({ groupBy: e.target.value })}
-          >
-            {REPORT_GROUP_BY.map((g) => (
-              <option key={g} value={g}>
-                {tRep(`filters.groupByOptions.${g}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {byCategory ? (
+          <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
+            {tRep("filters.category")}
+            <select
+              className={smallControl}
+              value={filters.category}
+              onChange={(e) => setQuery({ category: e.target.value })}
+            >
+              <option value="">{tRep("filters.allCategories")}</option>
+              {COURSE_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {grouped ? (
+          <label className="flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap text-admin-muted">
+            {tRep("filters.groupBy")}
+            <select
+              className={smallControl}
+              value={filters.groupBy}
+              onChange={(e) => setQuery({ groupBy: e.target.value })}
+            >
+              {REPORT_GROUP_BY.map((g) => (
+                <option key={g} value={g}>
+                  {tRep(`filters.groupByOptions.${g}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <Button
           type="button"
           variant="outline"
@@ -287,7 +326,13 @@ export function ReportsScreen() {
         </Button>
       </fieldset>
 
-      {state.status === "error" ? (
+      {view === "attendance" ? (
+        <AttendanceReport filters={filters} />
+      ) : view === "certificates" ? (
+        <CertificatesReport filters={filters} />
+      ) : view === "memberships" ? (
+        <MembershipsReport filters={filters} />
+      ) : state.status === "error" ? (
         <div className={cn(ADMIN_PANEL, "border-destructive/40 p-6 md:p-8")}>
           <div className="flex items-start gap-3">
             <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-5 text-destructive" />
@@ -407,7 +452,7 @@ export function ReportsScreen() {
                         {report.byPeriod.map((row) => (
                           <tr key={row.period} className="border-b border-admin-line last:border-0">
                             <td className="py-2 pr-3 font-medium whitespace-nowrap">
-                              {formatPeriodLabel(row.period, filters.groupBy)}
+                              {formatPeriodCell(row.period, filters.groupBy)}
                             </td>
                             <td className="py-2 pr-3 text-right font-semibold tabular-nums">
                               {row.registrations}

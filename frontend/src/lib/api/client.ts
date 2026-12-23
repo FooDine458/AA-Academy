@@ -205,7 +205,10 @@ export type AdminStudent = Pick<
 export type AdminStudentEnrollment = Pick<
   AdminRegistration,
   "reference" | "status" | "enrolledAt" | "courseCode" | "courseTitle" | "category" | "startsAt"
->;
+> & {
+  /** Phase 2 (P2.5-03): null until the first session of the batch has ended. */
+  attendanceRate?: number | null;
+};
 export const getAdminStudents = () => apiFetch<{ students: AdminStudent[] }>("/admin/students");
 export const getAdminStudent = (studentId: string) =>
   apiFetch<{ student: AdminStudent; enrollments: AdminStudentEnrollment[] }>(

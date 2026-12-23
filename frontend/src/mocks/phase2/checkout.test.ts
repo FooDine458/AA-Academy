@@ -264,12 +264,11 @@ describe("bank transfer", () => {
     expect(first.body.payment.status).toBe("expired");
   });
 
-  it("does not change a group or membership hold", async () => {
+  it("does not change a membership hold", async () => {
     const [demo] = await ordersStore.read();
     const order = await openOrder({
       ...demo!,
       payToken: undefined,
-      type: "group",
       payBy: "2026-12-23T10:00:00+07:00",
     });
     expect((await choose(order.payToken)).body.order.payBy).toBe(order.payBy);

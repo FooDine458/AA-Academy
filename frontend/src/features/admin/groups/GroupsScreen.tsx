@@ -170,14 +170,14 @@ export function GroupsScreen() {
         subtitle={t("subtitle")}
         actions={controls}
       />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {(["pending_approval", "quote_requested", "awaiting_payment", "paid"] as const).map((s) => (
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        {(["quote_requested", "awaiting_payment", "paid"] as const).map((s) => (
           <AdminStatCard
             key={s}
             label={t(`status.${s}`)}
             value={loading ? "—" : count(s)}
             hint={t(`hints.${s}`)}
-            tone={s === "pending_approval" ? "warn" : s === "paid" ? "success" : "default"}
+            tone={s === "quote_requested" ? "warn" : s === "paid" ? "success" : "default"}
           />
         ))}
       </div>
@@ -225,7 +225,9 @@ export function GroupsScreen() {
               <DetailRow label={t("columns.organizer")} strong>
                 {g.organizer.name}
               </DetailRow>
-              <DetailRow label={t("fields.organization")}>{g.organizer.organization}</DetailRow>
+              <DetailRow label={t("fields.organization")}>
+                {g.organizer.organization || "—"}
+              </DetailRow>
               <DetailRow label={t("fields.email")}>{g.organizer.email}</DetailRow>
               <DetailRow label={t("fields.phone")}>{g.organizer.phone}</DetailRow>
               <DetailRow label={t("columns.course")}>{g.courseTitle}</DetailRow>

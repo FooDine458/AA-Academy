@@ -39,6 +39,18 @@ export type Attendance = {
   session: Session;
   rows: (RosterRow & { status: AttendanceStatus | null })[];
 };
+/** One batch, every session and student (P2.5-03). The API works out the rates. */
+export type BatchAttendance = {
+  sessions: Session[];
+  rows: (RosterRow & {
+    studentId: string;
+    marks: Record<string, AttendanceStatus | null>;
+    attended: number;
+    unmarked: number;
+    attendanceRate: number | null;
+  })[];
+  attendanceRate: number | null;
+};
 export type Assessments = {
   completionRules: CompletionRules;
   rows: (RosterRow & { result: AssessmentResult | null })[];
@@ -57,6 +69,9 @@ export const getAttendance = (id: string, sessionId: string) =>
   apiFetch<Attendance>(attendancePath(id, sessionId));
 export const saveAttendance = (id: string, sessionId: string, input: MarksInput) =>
   apiFetch<Attendance>(attendancePath(id, sessionId), patch(input));
+
+export const getBatchAttendance = (id: string) =>
+  apiFetch<BatchAttendance>(`${admin(id)}/attendance`);
 
 export const getAssessments = (id: string) => apiFetch<Assessments>(`${admin(id)}/assessments`);
 export const saveAssessments = (id: string, input: ResultsInput) =>

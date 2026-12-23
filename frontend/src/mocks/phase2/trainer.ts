@@ -3,6 +3,7 @@ import { delay, http, HttpResponse } from "msw";
 import type {
   Assessments,
   Attendance,
+  BatchAttendance,
   RosterRow,
   Session,
   TrainerBatch,
@@ -13,8 +14,17 @@ import {
   type ResultsInput,
 } from "@/features/admin/trainer-portal/schema";
 import { khDay } from "@/features/admin/trainer-portal/shared";
+import { parseReportFilters } from "@/features/admin/reports/compute";
+import type { AttendanceReport } from "@/features/admin/reports/api";
 
-import { loadBatches, saveRecord, view, type BatchView } from "./batches-store";
+import {
+  attendanceRate,
+  attendanceTally,
+  loadBatches,
+  saveRecord,
+  view,
+  type BatchView,
+} from "./batches-store";
 import { fieldErrors, problem, recordAudit, requirePermission } from "./store";
 
 const toSession = (b: BatchView, s: BatchView["record"]["sessions"][number]): Session => ({
@@ -151,6 +161,76 @@ export const trainerHandlers = [
       });
     }
     return HttpResponse.json(attendanceOf(b, session));
+  }),
+
+  http.get("/api/admin/batches/:id/attendance", async ({ cookies, params }) => {
+    const me = await requirePermission(cookies, "batches.manage");
+    if (me instanceof Response) return me;
+    await delay(300);
+    const ctx = await loadBatches();
+    const course = ctx.courses.find((c) => c.id === params.id);
+    if (!course) return notFound();
+    const b = view(ctx, course);
+    const body: BatchAttendance = {
+      sessions: b.record.sessions.map((s) => toSession(b, s)),
+      rows: b.roster
+        .map(({ reference, studentId, name, organization }) => {
+          const tally = attendanceTally(b, [reference]);
+          return {
+            reference,
+            studentId,
+            name,
+            organization,
+            marks: Object.fromEntries(
+              b.record.sessions.map((s) => [s.id, b.record.marks[s.id]?.[reference] ?? null]),
+            ),
+            attended: tally.present + tally.late,
+            unmarked: tally.unmarked,
+            attendanceRate: attendanceRate(tally),
+          };
+        })
+        .sort((x, y) => x.name.localeCompare(y.name)),
+      attendanceRate: attendanceRate(attendanceTally(b)),
+    };
+    return HttpResponse.json(body);
+  }),
+
+  http.get("/api/admin/reports/attendance", async ({ cookies, request }) => {
+    const me = await requirePermission(cookies, "batches.manage");
+    if (me instanceof Response) return me;
+    await delay(300);
+    const { from, to, category } = parseReportFilters(new URL(request.url).searchParams);
+    const ctx = await loadBatches();
+    const summary = { sessions: 0, present: 0, late: 0, absent: 0, excused: 0, unmarked: 0 };
+    const byBatch: AttendanceReport["byBatch"] = [];
+    for (const course of ctx.courses) {
+      const b = view(ctx, course);
+      if (b.status === "cancelled" || (category && course.category !== category)) continue;
+      const tally = attendanceTally(b, undefined, (s) => {
+        const day = khDay(s.endsAt);
+        return (!from || day >= from) && (!to || day <= to);
+      });
+      if (!tally.sessions) continue;
+      for (const key of Object.keys(summary) as (keyof typeof summary)[])
+        summary[key] += tally[key];
+      byBatch.push({
+        batchId: course.id,
+        courseCode: course.code,
+        courseTitle: course.title,
+        category: course.category,
+        status: b.status,
+        sessions: tally.sessions,
+        participants: b.roster.length,
+        attendanceRate: attendanceRate(tally),
+        unmarked: tally.unmarked,
+      });
+    }
+    byBatch.sort((x, y) => x.courseCode.localeCompare(y.courseCode));
+    const body: AttendanceReport = {
+      summary: { ...summary, attendanceRate: attendanceRate(summary) },
+      byBatch,
+    };
+    return HttpResponse.json(body);
   }),
 
   http.get(ASSESSMENTS, async ({ cookies, params }) => {

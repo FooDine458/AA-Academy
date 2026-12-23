@@ -47,7 +47,7 @@ export type MembershipReport = {
 export const getAllMemberships = () =>
   fetchAllPages<AdminMembership>("/admin/memberships", "memberships");
 
-export const getMembershipReport = (filters: { from?: string; to?: string }) =>
+export const getMembershipReport = (filters: { from?: string; to?: string; groupBy?: string }) =>
   apiFetch<MembershipReport>(`/admin/reports/memberships${queryString(filters)}`);
 
 const post = (id: string, action: "cancel" | "resume" | "reminder", body?: object) =>

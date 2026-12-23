@@ -7,6 +7,7 @@ import type {
   EligibilityReason,
 } from "@/features/admin/certificates/api";
 import { issueSchema, revokeSchema } from "@/features/admin/certificates/schema";
+import type { AssessmentResult, CompletionRules } from "@/lib/api/phase2";
 
 import { forbidden, hasActiveSession, mockUser, sessionEmail, unauthorized } from "../session";
 import {
@@ -18,11 +19,52 @@ import {
   recordAudit,
   requirePermission,
 } from "./store";
+import { attendanceRate, attendanceTally, loadBatches, view } from "./batches-store";
 
-// Certificates (P2.5-06 to P2.5-14 draft). Fake people only. Verification tokens are not mocked:
-// no endpoint here may return one.
-// shortcut: completed enrollments and eligibility are fixed seeds, not worked out from the
-// attendance mocks; link them when the attendance screens need to change who is eligible.
+// Certificates (P2.5-06 to P2.5-14 draft). Fake people only. Each certificate is stored with its
+// verification token; only GET /api/me/certificates may hand it out, inside verificationUrl.
+// shortcut: besides the live batch data, fixed sample completions fill the screens with people who
+// have no registration; drop them when the batch seeds hold enough completed enrollments.
+type StoredCertificate = AdminCertificate & { token: string };
+
+const withoutToken = (stored: StoredCertificate): AdminCertificate => {
+  const certificate: AdminCertificate & { token?: string } = { ...stored };
+  delete certificate.token;
+  return certificate;
+};
+
+/** 128 random bits, unrelated to the number. */
+const newToken = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+
+export function isEligibleForCertificate(input: {
+  completed: boolean;
+  /** Ended sessions of the batch. */
+  sessions: number;
+  attended: number;
+  unmarked: number;
+  rules: CompletionRules;
+  result: AssessmentResult | null;
+}): CertificateCandidate["eligibility"] {
+  const { completed, sessions, attended, unmarked, rules, result } = input;
+  const reasons: EligibilityReason[] = [];
+  if (!completed) reasons.push("batch_not_completed");
+  if (!sessions) reasons.push("no_sessions");
+  if (unmarked) reasons.push("attendance_unmarked");
+  // Multiplied out, so the unrounded rate is compared.
+  if (attended * 100 < rules.minAttendance * sessions) reasons.push("attendance_below_minimum");
+  if (rules.assessment !== "none") {
+    const score = result?.score ?? null;
+    if (!result || (rules.assessment === "score" && score === null))
+      reasons.push("assessment_missing");
+    else if (rules.assessment === "score" ? score! < rules.passMark! : !result.passed)
+      reasons.push("assessment_failed");
+  }
+  return { eligible: reasons.length === 0, reasons };
+}
+
 type Completion = CertificateCandidate & { startsAt: string };
 
 const batches = {
@@ -31,13 +73,14 @@ const batches = {
     startsAt: "2026-12-20T08:30:00+07:00",
     endsAt: "2026-12-20T16:00:00+07:00",
   },
-  "AI2602-101": {
+  "AI2603-101": {
     courseTitle: "AI for Research and Reporting",
     startsAt: "2026-12-14T17:30:00+07:00",
     endsAt: "2026-12-18T19:30:00+07:00",
   },
 };
 
+// The numbers start at 900000 so that no new registration is given one of them.
 function completion(
   number: number,
   studentId: string,
@@ -58,27 +101,68 @@ function completion(
   };
 }
 
-const completions: Completion[] = [
-  completion(36, "STU-2026-00036", "Nhem Dalin", "AI2602-101", 100),
-  completion(30, "STU-2026-00030", "Ouk Rotha", "AI2602-101", 100),
-  completion(27, "STU-2026-00027", "Seng Pisey", "AI2602-101", 80),
-  completion(48, "STU-2026-00005", "TEP Vuthy", "AI2602-101", 0, ["attendance_below_minimum"]),
+const samples: Completion[] = [
+  completion(900036, "STU-2026-00036", "Nhem Dalin", "AI2603-101", 100),
+  completion(900030, "STU-2026-00030", "Ouk Rotha", "AI2603-101", 100),
+  completion(900027, "STU-2026-00027", "Seng Pisey", "AI2603-101", 80),
+  completion(900048, "STU-2026-00049", "Chea Ratana", "AI2603-101", 0, [
+    "attendance_below_minimum",
+  ]),
 ];
 
 // Who already has a certificate, newest number first. A revoked one leaves no completion behind,
 // so it does not show up as ready again.
 const holders = [
-  { number: 38, holder: completion(41, "STU-2026-00041", "Ly Kimheng", "AI2601-101", 100) },
-  { number: 37, holder: completion(42, "STU-2026-00040", "Chan Sreymom", "AI2601-101", 100) },
-  { number: 36, holder: completion(43, "STU-2026-00039", "Pich Rathana", "AI2601-101", 100) },
-  { number: 35, holder: completion(44, "STU-2026-00038", "Mao Vuthy", "AI2601-101", 100) },
-  { number: 31, holder: completion(45, "STU-2026-00037", "Tep Navy", "AI2601-101", 100) },
-  { number: 30, holder: completion(46, "STU-2026-00035", "Yim Chantha", "AI2601-101", 100) },
+  { number: 38, holder: completion(900041, "STU-2026-00041", "Ly Kimheng", "AI2601-101", 100) },
+  { number: 37, holder: completion(900042, "STU-2026-00040", "Chan Sreymom", "AI2601-101", 100) },
+  { number: 36, holder: completion(900043, "STU-2026-00039", "Pich Rathana", "AI2601-101", 100) },
+  { number: 35, holder: completion(900044, "STU-2026-00038", "Mao Vuthy", "AI2601-101", 100) },
+  { number: 31, holder: completion(900045, "STU-2026-00037", "Tep Navy", "AI2601-101", 100) },
+  { number: 30, holder: completion(900046, "STU-2026-00035", "Yim Chantha", "AI2601-101", 100) },
   // The signed-in mock student, so there is an own PDF to download.
-  { number: 29, holder: completion(47, "STU-2026-00003", "SOK Malis", "AI2601-101", 100) },
+  { number: 29, holder: completion(900047, "STU-2026-00003", "SOK Malis", "AI2601-101", 100) },
 ];
 const revokedSeed = 31;
-completions.push(...holders.filter((h) => h.number !== revokedSeed).map((h) => h.holder));
+samples.push(...holders.filter((h) => h.number !== revokedSeed).map((h) => h.holder));
+
+/** Confirmed enrollments of completed certificate courses, then the samples without batch data. */
+async function completions(): Promise<Completion[]> {
+  const ctx = await loadBatches();
+  const live = ctx.courses
+    .filter((course) => course.certificate)
+    .map((course) => view(ctx, course))
+    .filter((batch) => batch.status === "completed")
+    .flatMap((batch) =>
+      batch.roster.map(({ reference, studentId, name }): Completion => {
+        const tally = attendanceTally(batch, [reference]);
+        const rules = batch.record.completionRules;
+        const result =
+          rules.assessment === "none" ? null : (batch.record.results[reference] ?? null);
+        const { code: courseCode, title: courseTitle, startsAt, endsAt } = batch.course;
+        return {
+          reference,
+          studentId,
+          name,
+          courseCode,
+          courseTitle,
+          startsAt,
+          endsAt,
+          attendanceRate: attendanceRate(tally),
+          assessment: result,
+          eligibility: isEligibleForCertificate({
+            completed: true,
+            sessions: tally.sessions,
+            attended: tally.present + tally.late,
+            unmarked: tally.unmarked,
+            rules,
+            result,
+          }),
+        };
+      }),
+    );
+  const registered = new Set(ctx.registrations.map((r) => r.reference));
+  return [...live, ...samples.filter((sample) => !registered.has(sample.reference))];
+}
 
 const admin = { id: "usr-admin", name: "Administrator" };
 
@@ -105,12 +189,23 @@ function certificateFor(source: Completion, number: string, issuedAt: string): A
   };
 }
 
-const seedCertificates = holders.map(({ number, holder }): AdminCertificate => {
-  const certificate = certificateFor(
-    holder,
-    certificateNumber("2026", number),
-    "2026-12-21T03:00:00.000Z",
-  );
+// shortcut: the two "demo-" tokens are readable so people and E2E can open /verify/<token>; real
+// tokens never follow from the number.
+const seedTokens: Record<number, string> = {
+  38: "131158a7d696ffd0f6910bf666353d11",
+  37: "8e1828ee6dc3935b58370fab66ccff32",
+  36: "56a23295dc16771356b82cfac72d1214",
+  35: "760ca8887dcfe305b3b7bb2e4c7181ae",
+  31: "demo-CERT-2026-00031",
+  30: "1c65f0fd3b86c2c2df45bac75705e782",
+  29: "demo-CERT-2026-00029",
+};
+
+const seedCertificates = holders.map(({ number, holder }): StoredCertificate => {
+  const certificate = {
+    ...certificateFor(holder, certificateNumber("2026", number), "2026-12-21T03:00:00.000Z"),
+    token: seedTokens[number]!,
+  };
   return number === revokedSeed
     ? {
         ...certificate,
@@ -123,6 +218,9 @@ const seedCertificates = holders.map(({ number, holder }): AdminCertificate => {
 });
 
 const certificateStore = mockStore("certificates", seedCertificates);
+
+// Successful lookups made here, on top of the samples: the day and the kind, never who.
+const lookupStore = mockStore<{ day: string; by: string }[]>("certificate-lookups", []);
 
 // December QR scans and number searches, for the report.
 const lookups = Array.from({ length: 121 }, (_, i) => ({
@@ -144,7 +242,7 @@ function period(params: URLSearchParams) {
 const matches = (needle: string | null, ...values: string[]) =>
   !needle?.trim() || values.join(" ").toLowerCase().includes(needle.trim().toLowerCase());
 
-const hasValid = (certificates: AdminCertificate[], reference: string) =>
+const hasValid = (certificates: StoredCertificate[], reference: string) =>
   certificates.some((c) => c.reference === reference && c.status === "valid");
 
 /** A one-page PDF with a few lines of ASCII text. */
@@ -173,7 +271,77 @@ function pdf(lines: string[]) {
   return body;
 }
 
+const noStore = { "Cache-Control": "no-store" };
+const answer = (body: object, status = 200) =>
+  HttpResponse.json(body, { status, headers: noStore });
+// One answer for unknown and malformed, so neither can be told apart.
+const notFound = () => answer({ code: "certificate_not_found" }, 404);
+
+async function countLookup(by: "token" | "number") {
+  await lookupStore.write([
+    ...(await lookupStore.read()),
+    { day: day(new Date().toISOString()), by },
+  ]);
+}
+
 export const certificatesHandlers: RequestHandler[] = [
+  http.get("/api/me/certificates", async ({ cookies, request }) => {
+    await delay(300);
+    if (!(await hasActiveSession(cookies))) return unauthorized();
+    const me = await mockUser(sessionEmail(cookies));
+    if (me.role !== "student") return forbidden();
+    const url = new URL(request.url);
+    const own = (await certificateStore.read())
+      .filter((c) => c.studentId === me.id)
+      .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt) || b.number.localeCompare(a.number))
+      .map((c) => ({
+        number: c.number,
+        status: c.status,
+        courseCode: c.courseCode,
+        courseTitle: c.courseTitle,
+        startsAt: c.startsAt,
+        endsAt: c.endsAt,
+        issuedAt: c.issuedAt,
+        revokedAt: c.revokedAt,
+        verificationUrl: `${url.origin}/verify/${c.token}`,
+      }));
+    const { items, ...page } = pageOf(own, url.searchParams);
+    return answer({ certificates: items, ...page });
+  }),
+
+  http.get("/api/verify/number/:number", async ({ params }) => {
+    await delay(300);
+    const number = String(params.number).trim().toUpperCase();
+    const found = (await certificateStore.read()).find((c) => c.number === number);
+    if (!found) return notFound();
+    await countLookup("number");
+    const { status, courseTitle, issuedAt } = found;
+    return answer({ certificate: { status, courseTitle, issuedAt } });
+  }),
+
+  http.get("/api/verify/:token", async ({ params }) => {
+    await delay(300);
+    // shortcut: no limiter in the mocks; this word shows the screen's "too many tries" state.
+    if (params.token === "rate-limited") return answer({ code: "rate_limited" }, 429);
+    const found = (await certificateStore.read()).find((c) => c.token === params.token);
+    if (!found) return notFound();
+    await countLookup("token");
+    const { status, studentName, courseTitle, courseCode } = found;
+    const { startsAt, endsAt, issuedAt, revokedAt } = found;
+    return answer({
+      certificate: {
+        status,
+        studentName,
+        courseTitle,
+        courseCode,
+        startsAt,
+        endsAt,
+        issuedAt,
+        revokedAt,
+      },
+    });
+  }),
+
   http.get("/api/admin/certificates/candidates", async ({ cookies, request }) => {
     await delay(300);
     const me = await requirePermission(cookies, "certificates.view");
@@ -181,7 +349,7 @@ export const certificatesHandlers: RequestHandler[] = [
     const params = new URL(request.url).searchParams;
     const certificates = await certificateStore.read();
     const eligible = params.get("eligible");
-    const found = completions
+    const found = (await completions())
       .filter(
         (c) =>
           !hasValid(certificates, c.reference) &&
@@ -207,7 +375,8 @@ export const certificatesHandlers: RequestHandler[] = [
     const certificates = await certificateStore.read();
     const issued = references.filter((reference) => hasValid(certificates, reference));
     if (issued.length) return problem(409, "already_issued", { references: issued });
-    const sources = references.map((r) => completions.find((c) => c.reference === r));
+    const all = await completions();
+    const sources = references.map((r) => all.find((c) => c.reference === r));
     const notEligible = references.filter((_, i) => !sources[i]?.eligibility.eligible);
     if (notEligible.length) return problem(409, "not_eligible", { references: notEligible });
 
@@ -223,6 +392,7 @@ export const certificatesHandlers: RequestHandler[] = [
     const created = sources.map((source, i) => ({
       ...certificateFor(source!, certificateNumber(year, last + i + 1), now),
       issuedBy: person(me),
+      token: newToken(),
     }));
     await certificateStore.write([...certificates, ...created]);
     for (const certificate of created) {
@@ -233,7 +403,7 @@ export const certificatesHandlers: RequestHandler[] = [
         changes: [{ field: "status", from: null, to: "valid" }],
       });
     }
-    return HttpResponse.json({ certificates: created }, { status: 201 });
+    return HttpResponse.json({ certificates: created.map(withoutToken) }, { status: 201 });
   }),
 
   http.get("/api/admin/certificates", async ({ cookies, request }) => {
@@ -260,7 +430,7 @@ export const certificatesHandlers: RequestHandler[] = [
       found.filter((c) => !wanted || c.status === wanted),
       params,
     );
-    return HttpResponse.json({ certificates: items, ...page, statusCounts });
+    return HttpResponse.json({ certificates: items.map(withoutToken), ...page, statusCounts });
   }),
 
   http.post("/api/admin/certificates/:number/revoke", async ({ cookies, request, params }) => {
@@ -276,7 +446,7 @@ export const certificatesHandlers: RequestHandler[] = [
     const found = certificates.find((c) => c.number === params.number);
     if (!found) return problem(404, "certificate_not_found");
     if (found.status === "revoked") return problem(409, "invalid_status");
-    const certificate: AdminCertificate = {
+    const certificate: StoredCertificate = {
       ...found,
       status: "revoked",
       revokedAt: new Date().toISOString(),
@@ -291,7 +461,7 @@ export const certificatesHandlers: RequestHandler[] = [
       changes: [{ field: "status", from: "valid", to: "revoked" }],
       reason: parsed.data.reason,
     });
-    return HttpResponse.json({ certificate });
+    return HttpResponse.json({ certificate: withoutToken(certificate) });
   }),
 
   http.get("/api/certificates/:number/pdf", async ({ cookies, params }) => {
@@ -361,7 +531,7 @@ export const certificatesHandlers: RequestHandler[] = [
       if (certificate.revokedAt) count(certificate, "revoked", certificate.revokedAt);
     }
     report.byPeriod.sort((a, b) => a.period.localeCompare(b.period));
-    for (const lookup of lookups) {
+    for (const lookup of [...lookups, ...(await lookupStore.read())]) {
       if (!inPeriod(lookup.day)) continue;
       report.summary[lookup.by === "token" ? "lookupsByToken" : "lookupsByNumber"]++;
     }

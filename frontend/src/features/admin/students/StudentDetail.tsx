@@ -11,6 +11,7 @@ import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { Info, InfoCard } from "@/features/admin/registrations/RegistrationDetail";
 import { RegistrationStatusBadge } from "@/features/admin/registrations/RegistrationsScreen";
 import { errorStatus } from "@/features/auth/components/FormParts";
+import { features } from "@/lib/features";
 import { getAdminStudent, type AdminStudent, type AdminStudentEnrollment } from "@/lib/api/client";
 
 type LoadState =
@@ -152,6 +153,11 @@ export function StudentDetail({ studentId }: { studentId: string }) {
                   <th scope="col" className="py-2.5 pr-4 font-bold">
                     {tReg("detail.startsAt")}
                   </th>
+                  {features.trainerPortal ? (
+                    <th scope="col" className="py-2.5 pr-4 font-bold">
+                      {tDetail("attendance")}
+                    </th>
+                  ) : null}
                   <th scope="col" className="py-2 font-semibold">
                     {tReg("columns.status")}
                   </th>
@@ -176,6 +182,11 @@ export function StudentDetail({ studentId }: { studentId: string }) {
                       {formatCourseDate(e.enrolledAt)}
                     </td>
                     <td className="py-3 pr-4 whitespace-nowrap">{formatCourseDate(e.startsAt)}</td>
+                    {features.trainerPortal ? (
+                      <td className="py-3 pr-4 tabular-nums">
+                        {e.attendanceRate == null ? "—" : `${e.attendanceRate}%`}
+                      </td>
+                    ) : null}
                     <td className="py-3">
                       <RegistrationStatusBadge status={e.status} />
                     </td>

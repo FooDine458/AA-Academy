@@ -22,7 +22,8 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | Contact | `/contact` | Public | `POST /api/inquiries` (form validation client + server; rate limit) |
 | Site search | `/search?q=` | Public | Only public content: courses, events, trainers and static pages (`noindex`). Uses `GET /api/courses`, `/api/events`, `/api/trainers` when wired; local fixtures until T3.8 |
 | Enroll | `/enroll?course=<code>` | Public (guest) or student session | `GET /api/courses/:code` (offering details; fixtures until T3.8; prices from the API with the `MEMBERSHIP` flag), `POST /api/enrollments`, `POST /api/pricing/quote` (`PROMOTIONS` flag); signed-in students prefill from the session/profile |
-| Group registration | `/enroll/group?course=<code>` (`PROMOTIONS` and `PAYMENTS` flags, else 404) | Public (guest) or student session | `POST /api/pricing/quote`, `POST /api/group-registrations`; an Admin approves before the organizer pays |
+| Group registration | `/enroll/group?course=<code>` (`PROMOTIONS` and `PAYMENTS` flags, else 404) | Public (guest) or student session | `POST /api/pricing/quote`, `POST /api/group-registrations`; groups of 2 to 19 pay straight away, 20 or more ask for a quote |
+| Check a certificate | `/verify` (`?number=`), `/verify/[token]` (the QR code opens it; `CERTIFICATES` flag, else 404) | Public | `GET /api/verify/:token`, `GET /api/verify/number/:number` |
 | Localized not found | `/[locale]/...` unknown paths | Public | None (`noindex`) |
 | Sitemap / robots | `/sitemap.xml`, `/robots.txt` | Public | None; public pages only, private/admin/dev paths kept out of the index |
 
@@ -45,6 +46,7 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | My enrollments | `/account/enrollments` | Student | `GET /api/me/enrollments` (newest first, confirmed/pending/cancelled) |
 | My membership | `/account/membership` (`MEMBERSHIP` flag, else 404) | Student | `GET /api/me/membership`, `POST /api/me/membership/renew`, `POST /api/me/membership/cancel`, `GET /api/me/payments?type=membership` |
 | My payments | `/account/payments` (`PAYMENTS` flag, else 404; `?page=`) | Student | `GET /api/me/payments`, `GET /api/payments/:id/documents/:documentId` |
+| My certificates | `/account/certificates` (`CERTIFICATES` flag, else 404; `?page=`) | Student | `GET /api/me/certificates`, `GET /api/certificates/:number/pdf` |
 | Link guest enrollments | `/account/link-enrollment` | Student | `POST /api/me/link-enrollments/request` (emails 6-digit OTP, 10-minute expiry), `POST /api/me/link-enrollments/confirm` (D6) |
 
 ## Admin portal (`/admin/...`, staff session, English only)
@@ -58,7 +60,7 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | New course | `/admin/courses/new` | Admin, Coordinator | `POST /api/admin/courses` (always saves as draft), `GET /api/admin/courses/code-preview`, `GET /api/admin/trainers` (trainer select) |
 | Edit course | `/admin/courses/[id]` | Admin, Coordinator (drafts only for Coordinator); Admin publishes/archives/deletes (D4) | `GET/PATCH/DELETE /api/admin/courses/:id`, `POST .../publish`, `POST .../archive`, `GET /api/admin/courses/code-preview` |
 | Students list | `/admin/students` (`?q=`) | Admin, Coordinator | `GET /api/admin/students`; search and CSV export in the browser |
-| Student detail | `/admin/students/[studentId]` | Admin, Coordinator | `GET /api/admin/students/:studentId` (profile + enrollment history) |
+| Student detail | `/admin/students/[studentId]` | Admin, Coordinator | `GET /api/admin/students/:studentId` (profile + enrollment history; attendance rate with `TRAINER_PORTAL` on) |
 | Trainers list | `/admin/trainers` | Admin, Coordinator | `GET /api/admin/trainers`; CSV export in the browser |
 | New trainer | `/admin/trainers/new` | Admin, Coordinator | `POST /api/admin/trainers`, `POST /api/admin/uploads/trainer-photo` (presigned upload) |
 | Edit trainer | `/admin/trainers/[id]` | Admin, Coordinator | `GET/PATCH/DELETE /api/admin/trainers/:id`, `POST /api/admin/uploads/trainer-photo` |
@@ -66,7 +68,7 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | New event | `/admin/events/new` | Admin, Coordinator | `POST /api/admin/events` (slug generated on create) |
 | Edit event | `/admin/events/[id]` | Admin, Coordinator | `GET/PATCH/DELETE /api/admin/events/:id` |
 | Inquiries inbox | `/admin/inquiries` (`?id, status, q`); `/admin/inquiries/[id]` redirects here | Admin, Coordinator | `GET /api/admin/inquiries`, `PATCH /api/admin/inquiries/:id` (`open` / `closed`); search and CSV export in the browser |
-| Reports | `/admin/reports` (`?from, to, category, groupBy, q`) | Admin, Coordinator | `GET /api/admin/reports`; CSV exports in the browser |
+| Reports | `/admin/reports` (`?from, to, category, groupBy, q`) | Admin, Coordinator | `GET /api/admin/reports`; CSV exports in the browser. With `TRAINER_PORTAL` on, `?view=attendance` shows `GET /api/admin/reports/attendance`; with `CERTIFICATES` on, `?view=certificates` shows `GET /api/admin/reports/certificates`; with `MEMBERSHIP` on, `?view=memberships` (Admin only) shows `GET /api/admin/reports/memberships` |
 | Users | `/admin/users` | Admin only (others blocked by sidebar + path guard + API 403) | `GET/POST /api/admin/users`, `DELETE /api/admin/users/:id` |
 
 ### Phase 2 admin sections (P2.0-08)

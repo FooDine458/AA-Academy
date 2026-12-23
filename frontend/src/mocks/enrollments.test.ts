@@ -146,6 +146,56 @@ it("keeps counting a paid use after staff cancel the seat, and when the offer is
   expect(edited.body.promotion.usedCount).toBe(before + 1);
 });
 
+describe("a group and a single student", () => {
+  const group = (count: number, courseCode = "HR2701-101") =>
+    api("POST", "/group-registrations", {
+      courseCode,
+      organizer: { ...person, email: "organizer@example.com" },
+      attendees: Array.from({ length: count }, (_, i) => ({
+        ...person,
+        email: `member${i}@example.com`,
+      })),
+      attendeeCount: count,
+      locale: "en",
+    });
+
+  it("gives the last seats to one of them", async () => {
+    const course = "AI2701-201";
+    const free = async () =>
+      (await api<{ course: { seatsLeft: number } }>("GET", `/courses/${course}`)).body.course
+        .seatsLeft;
+    const all = await readRegistrations();
+    const filler = Array.from({ length: (await free()) - 2 }, (_, i) => ({
+      ...all[0]!,
+      reference: `ENR-2026-0050${String(i).padStart(2, "0")}`,
+      email: `filler${i}@example.com`,
+      courseCode: course,
+      status: "confirmed" as const,
+    }));
+    await writeRegistrations([...filler, ...all]);
+    const answers = await Promise.all([group(2, course), enroll({ courseCode: course })]);
+    expect(answers.map((a) => a.status).sort()).toEqual([201, 409]);
+    expect(answers.find((a) => a.status === 409)!.body.code).toBe("course_full");
+    expect(await free()).toBe(answers[0].status === 201 ? 0 : 1);
+  });
+
+  it("never shows an attendee the pay link", async () => {
+    const attendee = "member0@example.com";
+    const { payToken } = (await group(2)).body;
+    expect(payToken).toBeTruthy();
+    const mine = await api<{ enrollments: { courseCode: string; payToken: string | null }[] }>(
+      "GET",
+      "/me/enrollments",
+      undefined,
+      signedIn(attendee),
+    );
+    expect(mine.body.enrollments).toMatchObject([{ courseCode: "HR2701-101", payToken: null }]);
+    const alone = await enroll({ email: attendee }, signedIn(attendee));
+    const payments = await api("GET", "/me/payments", undefined, signedIn(attendee));
+    expect(JSON.stringify([mine.body, alone.body, payments.body])).not.toContain(payToken);
+  });
+});
+
 describe("changing a registration", () => {
   it("cancels the free seat with the paid one, and owes a refund once", async () => {
     const { reference, freeReference, payToken } = (await enroll(FREE)).body;

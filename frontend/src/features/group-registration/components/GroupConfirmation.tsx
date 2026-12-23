@@ -1,10 +1,11 @@
 "use client";
 
 import { CheckCircle2Icon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { checkoutHref } from "@/features/checkout/api";
 import { Link } from "@/i18n/navigation";
 import { formatCents } from "@/lib/api/phase2";
 
@@ -13,7 +14,7 @@ import type { GroupResult } from "../api";
 
 const ROW = "grid gap-1 border-t border-border px-5 py-3.5 sm:grid-cols-[170px_1fr] sm:gap-4";
 
-// Shown after POST /api/group-registrations: nothing is charged or held yet.
+// Shown after POST /api/group-registrations: seats held for payment, enrolled for free, or a quote.
 export function GroupConfirmation({
   result,
   email,
@@ -30,6 +31,15 @@ export function GroupConfirmation({
   const t = useTranslations("GroupEnroll.done");
   const tSummary = useTranslations("GroupEnroll.summary");
   const heading = useRef<HTMLHeadingElement>(null);
+  const format = useFormatter();
+  const payHref = result.payToken ? checkoutHref(result.payToken) : null;
+  const holdUntil = result.holdUntil
+    ? format.dateTime(new Date(result.holdUntil), {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Phnom_Penh",
+      })
+    : "";
   const byQuote = result.status === "quote_requested";
 
   useEffect(() => {
@@ -49,11 +59,18 @@ export function GroupConfirmation({
           tabIndex={-1}
           className="mt-4 text-title outline-none"
         >
-          {t(byQuote ? "quoteTitle" : "title")}
+          {t(byQuote ? "quoteTitle" : payHref ? "payTitle" : "title")}
         </h2>
         <p className="mt-3 text-lg leading-relaxed break-words text-muted-foreground">
-          {t(byQuote ? "quoteLead" : "lead", { email })}
+          {payHref
+            ? t("payLead", { count: people, time: holdUntil, email })
+            : t(byQuote ? "quoteLead" : "lead", { email })}
         </p>
+        {payHref ? (
+          <Button asChild size="lg" className="mt-6">
+            <Link href={payHref}>{t("pay")}</Link>
+          </Button>
+        ) : null}
 
         <dl className="mt-7 overflow-hidden rounded-2xl border border-border bg-cream text-sm">
           <div className="px-5 py-4">
@@ -84,7 +101,7 @@ export function GroupConfirmation({
         </dl>
 
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg">
+          <Button asChild size="lg" variant={payHref ? "secondary" : "default"}>
             <Link href="/courses">{t("browse")}</Link>
           </Button>
           <Button size="lg" variant="secondary" onClick={onAnother}>

@@ -860,7 +860,7 @@ Status: draft
 Auth: coordinator, admin
 Request: also `groupBy` (`month|day`, default `month`).
 Response: `200 { "summary": { issued, revoked, lookupsByToken, lookupsByNumber }, "byPeriod": [{ period, issued, revoked }], "byCourse": [{ courseCode, courseTitle, category, issued, revoked }] }`.
-Notes: `issued` counts by `issuedAt` and `revoked` by `revokedAt`, so a certificate can count in both. `period` as in `GET /api/admin/reports`.
+Notes: `issued` counts by `issuedAt` and `revoked` by `revokedAt`, so a certificate can count in both. Lookups follow the dates but not `category`. `period` as in `GET /api/admin/reports`.
 
 ---
 
@@ -882,8 +882,8 @@ Notes: `issued` counts by `issuedAt` and `revoked` by `revokedAt`, so a certific
 | Change | Payment | Enrollment `status` / `paymentStatus` | Seat |
 |---|---|---|---|
 | Enroll in a paid course | none yet | `pending` / `pending` | held until `holdUntil` |
-| Choose KHQR | `pending` | no change | no change: the hold set at enrollment (30 minutes) or at group approval (48 hours) goes on (proposed, D31) |
-| Choose bank transfer | `pending` | no change | a single enrollment hold becomes 48 hours from enrollment; a group hold does not change (proposed, D31) |
+| Choose KHQR | `pending` | no change | no change: the hold set at enrollment or group registration (30 minutes) goes on (proposed, D31) |
+| Choose bank transfer | `pending` | no change | the hold becomes 48 hours from the enrollment or group registration (proposed, D31) |
 | Submit a transfer reference | `pending_verification` | `pending` / `pending_verification` | held until Finance decides |
 | Bakong confirms the exact amount | `paid` | `confirmed` / `paid` | taken |
 | Amount or currency differs, or money arrives after the hold ended | `under_review` | `pending` / `under_review`; after the hold ended it stays `cancelled` | a live hold stays until Finance decides; a released seat is not taken back |
@@ -895,7 +895,7 @@ Notes: `issued` counts by `issuedAt` and `revoked` by `revokedAt`, so a certific
 | Staff cancel an enrollment or a batch | a `pending` payment becomes `expired`; `pending_verification` and `under_review` become or stay `under_review` so Finance can return the money; a `paid` one stays `paid` until Finance refunds it | `cancelled` / same as the payment | released |
 | Refund | `refunded` or `partially_refunded` | `cancelled` / same as the payment | released |
 
-Choosing or changing a method never shortens a hold. A QR code expires at `payBy` at the latest. The group hold uses `transferHoldHours`.
+Choosing or changing a method never shortens a hold. A QR code expires at `payBy` at the latest.
 
 Confirmed plus held seats (`heldSeats` in the batch section) never exceed capacity; the check runs in one database transaction. Before it releases a hold, the job asks Bakong one last time. A group payment does the same to every enrollment in the group. A Buy 1 Get 1 free enrollment always follows its paid enrollment (proposed, D18).
 
@@ -915,7 +915,7 @@ Confirmed plus held seats (`heldSeats` in the batch section) never exceed capaci
 
 ## Phase 2 checkout and payment endpoints (P2.3-02, P2.3-04 to P2.3-08, P2.4-08 draft)
 
-> Status: **draft**. A paid course enrollment, an approved group or a membership has one pay link: `/checkout/<payToken>`. Students and guests use the same link, so there is one checkout. `payToken` has at least 128 random bits, is not derived from any reference, and never appears in logs. Whoever holds the link can pay and see the order, nothing else. Bakong KHQR confirms by itself (D54). Bank transfer is a fallback that is still open (proposed, D22, D54); cards are not in this draft.
+> Status: **draft**. A paid course enrollment, a group of 2 to 19 or a membership has one pay link: `/checkout/<payToken>`. Students and guests use the same link, so there is one checkout. `payToken` has at least 128 random bits, is not derived from any reference, and never appears in logs. Whoever holds the link can pay and see the order, nothing else. Bakong KHQR confirms by itself (D54). Bank transfer is a fallback that is still open (proposed, D22, D54); cards are not in this draft.
 
 `CheckoutOrder`: `{ type: "enrollment"|"group"|"membership", reference, title, courseCode: string|null, startsAt: string|null, quote: Quote, paymentStatus: EnrollmentPaymentStatus, payBy: string|null, methods: ("khqr"|"bank_transfer")[], payment: CheckoutPayment|null }`. `reference` is the `ENR-` reference, or the group or membership `id`. `quote` is the stored price: later price or promotion changes never alter it. `payBy` is the end of the seat hold, or the last day to pay for a membership; null once paid or closed. `methods` is empty when nothing can be paid. No email or phone is returned.
 
@@ -1225,19 +1225,22 @@ Errors: `400 { "errors": { field: key } }` with keys `courseRequired`, `attendee
 
 ## Phase 2 group registration endpoints (P2.4-06 draft)
 
-> Status: **draft**. One organizer registers and pays for everyone; an Admin approves before payment; 20 or more attendees become a quote request without a price (proposed, D21). Only Admins see these lists (D29).
+> Status: **draft**. One organizer registers and pays for everyone. Groups of 2 to 19 pay straight away, without approval (D21, `docs/decisions/2026-12-23-D21-groups-pay-straight-away.md`); 20 or more attendees become a quote request without a price (proposed, D21). Only Admins see these lists (D29).
 
 `Attendee`: `{ name, email, phone, organization, position }`, same rules as `POST /api/enrollments`.
 
-`AdminGroupRegistration`: `{ id, status: "pending_approval"|"quote_requested"|"awaiting_payment"|"paid"|"rejected"|"expired", courseCode, courseTitle, startsAt, organizer: { name, email, phone, organization }, attendeeCount, totalCents: number|null, createdAt, decidedAt: string|null, decidedBy: { id, name }|null, reason: string|null }`.
+`AdminGroupRegistration`: `{ id, status: "quote_requested"|"awaiting_payment"|"paid"|"rejected"|"expired", courseCode, courseTitle, startsAt, organizer: { name, email, phone, organization }, attendeeCount, totalCents: number|null, createdAt, decidedAt: string|null, decidedBy: { id, name }|null, reason: string|null }`.
 
 ### POST /api/group-registrations
 
 Status: draft
 Auth: public, or optional student session
 Request: `{ courseCode, organizer: { name, email, phone, organization }, attendees: Attendee[], attendeeCount, locale }`. `attendees` must have `attendeeCount` items, except from 20, where it may be empty.
-Response: `201 { "id", "status": "pending_approval"|"quote_requested", "quote": Quote|null }`. The price shown is stored and is the price paid. No seat is held and no enrollment exists yet. The organizer is emailed.
-Errors: `400 { "errors": { field: key } }` with the enrollment keys (fields such as `attendees.3.email`) plus `attendeeCountInvalid`, `attendeeEmailDuplicate`; `403 { "code": "forbidden" }` for a staff session; `404 { "code": "course_not_found" }`; `409 { "code": "course_full" }` when fewer seats are free than attendees; `409 { "code": "registration_closed" }`; `429` rate limited.
+Response: `201 { "id", "status": "awaiting_payment"|"paid"|"quote_requested", "quote": Quote|null, "holdUntil": string|null, "payToken": string|null }`.
+- 2 to 19 people: in one transaction the API checks the batch, the attendees and the free seats, stores the price, creates one `pending` enrollment per attendee and holds all the seats until `holdUntil`, as for one student. The organizer is emailed the pay link; attendees never get it. Payment confirms every seat; an unpaid hold cancels them all and sets `expired`.
+- A total of 0: no payment, hold or pay link. The enrollments are created as `confirmed` with `paymentStatus: "not_required"`, and the group status is `paid`.
+- 20 or more: `quote_requested`, with `quote`, `holdUntil` and `payToken` null. No seat is held and no enrollment exists.
+Errors: `400 { "errors": { field: key } }` with the enrollment keys (fields such as `attendees.3.email`) plus `attendeeCountInvalid`, `attendeeEmailDuplicate`; `403 { "code": "forbidden" }` for a staff session; `404 { "code": "course_not_found" }`; `409 { "code": "course_full", "seatsLeft": n }` when fewer seats are free than attendees; `409 { "code": "already_enrolled", "emails": string[] }` with the submitted emails that already have a `pending` or `confirmed` enrollment in this batch; `409 { "code": "registration_closed" }`; `429` rate limited, by IP address and by organizer email, because one request can hold 19 seats.
 
 ### GET /api/admin/group-registrations
 
@@ -1253,21 +1256,13 @@ Auth: admin
 Response: `200 { "groupRegistration": AdminGroupRegistration, "attendees": [{ ...Attendee, "reference": "ENR-YYYY-NNNNNN"|null, "alreadyEnrolled": boolean }], "quote": Quote|null, "seatsLeft", "paymentId": string|null }`.
 Errors: `404 { "code": "group_not_found" }`.
 
-### POST /api/admin/group-registrations/:id/approve
-
-Status: draft
-Auth: admin
-Request: `{}`
-Response: `200 { "groupRegistration": AdminGroupRegistration }` with status `awaiting_payment`. In one transaction it creates one `pending` enrollment per attendee and holds all the seats for 48 hours (proposed, D31), then emails the pay link to the organizer. Payment confirms them all; an unpaid hold cancels them all and sets `expired`. When the stored total is 0 there is no payment, hold or pay link: the enrollments are created as `confirmed` with `paymentStatus: "not_required"`, and the group status becomes `paid`.
-Errors: `404 { "code": "group_not_found" }`; `409 { "code": "invalid_status" }` unless `pending_approval`; `409 { "code": "course_full", "seatsLeft": n }`; `409 { "code": "already_enrolled", "emails": string[] }`; `409 { "code": "registration_closed" }`.
-
 ### POST /api/admin/group-registrations/:id/reject
 
 Status: draft
 Auth: admin
 Request: `{ reason }`
-Response: `200 { "groupRegistration": AdminGroupRegistration }` with status `rejected`; the organizer is emailed. Also closes a `quote_requested` item.
-Errors: `400` for `reason`; `404 { "code": "group_not_found" }`; `409 { "code": "invalid_status" }` unless `pending_approval` or `quote_requested`.
+Response: `200 { "groupRegistration": AdminGroupRegistration }` with status `rejected`; the organizer is emailed. Only a quote request can be rejected.
+Errors: `400` for `reason`; `404 { "code": "group_not_found" }`; `409 { "code": "invalid_status" }` unless `quote_requested`.
 
 ---
 
@@ -1389,7 +1384,7 @@ Errors: `404 { "code": "promo_code_not_found" }`; `409 { "code": "quote_required
 - Response adds `status`, `paymentStatus`, `holdUntil: string|null`, `payToken: string|null`, `quote: Quote|null` and `freeReference: "ENR-YYYY-NNNNNN"|null`.
 - Paid course: `status: "pending"`, `paymentStatus: "pending"`. The price is worked out and stored now, and a seat is held until `holdUntil`, 30 minutes for KHQR (proposed, D31). The email has the pay link. The enrollment confirms by itself when the backend has verified the payment with Bakong (D54); no staff action is needed. `freeCourseCode` creates a second enrollment with a zero line that holds its own seat.
 - Free course, or a total of 0: as in Phase 1, with `paymentStatus: "not_required"` and null `holdUntil`, `payToken`.
-- New errors: `409 { "code": "payment_pending" }` when this person already has an unpaid enrollment with a live hold in this course. A signed-in student also gets its `payToken`, except for a group enrollment; for a guest the API only emails the link again to that address, at most once every 10 minutes per enrollment. New `429` rate limited, by IP address and by email. `409 { "code": "free_course_unavailable" }` when the free course is full, closed or not eligible. `course_full` now counts held seats.
+- New errors: `409 { "code": "payment_pending" }` when this person already has an unpaid enrollment with a live hold in this course. For a group enrollment the answer has no `payToken` and no link is emailed: only the organizer pays. Otherwise a signed-in student also gets its `payToken`, and for a guest the API only emails the link again to that address, at most once every 10 minutes per enrollment. New `429` rate limited, by IP address and by email. `409 { "code": "free_course_unavailable" }` when the free course is full, closed or not eligible. `course_full` now counts held seats.
 - After a hold expires the person can enroll again: a new reference and today's price.
 
 ### Enrollments and registrations

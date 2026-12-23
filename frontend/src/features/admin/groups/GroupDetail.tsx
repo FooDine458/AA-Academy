@@ -75,7 +75,7 @@ export function GroupDetail({ id }: { id: string }) {
     </>
   );
 
-  const success = ["approved", "enrolled", "rejected"].includes(outcome?.kind ?? "");
+  const success = outcome === "rejected";
   const Icon = success ? CheckCircle2Icon : AlertTriangleIcon;
   // Shown in every branch: the action's result must survive a failed reload.
   const notice = outcome ? (
@@ -91,12 +91,7 @@ export function GroupDetail({ id }: { id: string }) {
       )}
     >
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0">
-        {t(`outcome.${outcome.kind}`, {
-          seats: outcome.kind === "courseFull" ? outcome.seats : 0,
-          emails: outcome.kind === "alreadyEnrolled" ? outcome.emails : "",
-        })}
-      </span>
+      <span className="min-w-0">{t(`outcome.${outcome}`)}</span>
     </p>
   ) : null;
 
@@ -135,7 +130,7 @@ export function GroupDetail({ id }: { id: string }) {
   }
 
   const { groupRegistration: group, attendees, quote, seatsLeft, paymentId } = state.data;
-  const open = group.status === "pending_approval";
+  const open = group.status === "quote_requested";
   const enrolled = open ? attendees.filter((a) => a.alreadyEnrolled).length : 0;
 
   return (
@@ -227,7 +222,9 @@ export function GroupDetail({ id }: { id: string }) {
             <DetailRow label={t("columns.organizer")} strong>
               {group.organizer.name}
             </DetailRow>
-            <DetailRow label={t("fields.organization")}>{group.organizer.organization}</DetailRow>
+            <DetailRow label={t("fields.organization")}>
+              {group.organizer.organization || "—"}
+            </DetailRow>
             <DetailRow label={t("fields.email")}>{group.organizer.email}</DetailRow>
             <DetailRow label={t("fields.phone")}>{group.organizer.phone}</DetailRow>
             <DetailRow label={t("columns.course")}>{group.courseTitle}</DetailRow>

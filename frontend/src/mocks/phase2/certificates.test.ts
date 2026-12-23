@@ -6,14 +6,16 @@ import type {
   CertificateReport,
 } from "@/features/admin/certificates/api";
 
+import { seedTrainerBatches, trainerStore } from "./batches-store";
+import { isEligibleForCertificate } from "./certificates";
 import { auditStore } from "./store";
 import { callApi, stubStores } from "./test-api";
 
 beforeEach(stubStores);
 afterEach(() => vi.unstubAllGlobals());
 
-const eligible = "ENR-2026-000036";
-const notEligible = "ENR-2026-000048";
+const eligible = "ENR-2026-900036";
+const notEligible = "ENR-2026-900048";
 const issue = (references: string[], as: "admin" | "coordinator" = "admin") =>
   callApi<{ certificates: AdminCertificate[]; code?: string; references?: string[] }>(
     as,
@@ -65,13 +67,13 @@ describe("certificate mocks", () => {
     expect((await callApi("student", "GET", "/certificates/CERT-2026-00029/pdf")).status).toBe(409);
   });
 
-  it("seeds three ready people and the next number after 38", async () => {
+  it("seeds four ready people and the next number after 38", async () => {
     const ready = await callApi<{ total: number }>(
       "admin",
       "GET",
       "/admin/certificates/candidates?eligible=true",
     );
-    expect(ready.body.total).toBe(3);
+    expect(ready.body.total).toBe(4);
     expect((await issue([eligible])).body.certificates[0].number).toBe("CERT-2026-00039");
   });
 
@@ -125,5 +127,145 @@ describe("certificate mocks", () => {
       lookupsByToken: 112,
       lookupsByNumber: 9,
     });
+  });
+});
+
+const verify = <T = Record<string, unknown>>(path: string) =>
+  callApi<T>(null, "GET", `/verify/${path}`);
+type Mine = { certificates: { number: string; verificationUrl: string }[]; total: number };
+const mine = () => callApi<Mine>("student", "GET", "/me/certificates");
+
+describe("eligibility", () => {
+  const base = {
+    completed: true,
+    sessions: 5,
+    attended: 4,
+    unmarked: 0,
+    rules: { minAttendance: 80, assessment: "none", passMark: null },
+    result: null,
+  } as const;
+  const passFail = { ...base.rules, assessment: "pass_fail" } as const;
+  const score = { minAttendance: 80, assessment: "score", passMark: 60 } as const;
+
+  it.each([
+    ["exactly 80%", {}, []],
+    ["one session short", { attended: 3 }, ["attendance_below_minimum"]],
+    [
+      "just under, before rounding",
+      { sessions: 2001, attended: 1600 },
+      ["attendance_below_minimum"],
+    ],
+    ["not completed", { completed: false }, ["batch_not_completed"]],
+    ["no sessions", { sessions: 0, attended: 0 }, ["no_sessions"]],
+    ["unmarked", { unmarked: 1 }, ["attendance_unmarked"]],
+    ["no result", { rules: passFail }, ["assessment_missing"]],
+    ["failed", { rules: passFail, result: { score: null, passed: false } }, ["assessment_failed"]],
+    ["on the pass mark", { rules: score, result: { score: 60, passed: true } }, []],
+    [
+      "below the pass mark",
+      { rules: score, result: { score: 59, passed: true } },
+      ["assessment_failed"],
+    ],
+    ["no score", { rules: score, result: { score: null, passed: true } }, ["assessment_missing"]],
+  ] as const)("%s", (_, change, reasons) => {
+    expect(isEligibleForCertificate({ ...base, ...change })).toEqual({
+      eligible: reasons.length === 0,
+      reasons,
+    });
+  });
+
+  it("lists live completed batches beside the samples, each reference once", async () => {
+    const list = await candidates();
+    expect(list).toEqual(expect.arrayContaining(["ENR-2026-000013", "ENR-2026-000015", eligible]));
+    // A running batch.
+    expect(list).not.toContain("ENR-2026-000016");
+    expect(new Set(list).size).toBe(list.length);
+    expect((await issue(["ENR-2026-000015"])).body.code).toBe("not_eligible");
+    expect((await issue(["ENR-2026-000013"])).body.certificates[0]).toMatchObject({
+      studentId: "STU-2026-00006",
+      courseCode: "AI2601-101",
+    });
+    expect(await candidates()).not.toContain("ENR-2026-000013");
+  });
+});
+
+describe("verification and own certificates", () => {
+  it("shows a student only their own, with the verification link", async () => {
+    expect((await callApi(null, "GET", "/me/certificates")).status).toBe(401);
+    for (const role of ["trainer", "coordinator", "finance", "admin"] as const)
+      expect((await callApi(role, "GET", "/me/certificates")).status).toBe(403);
+    const { body } = await mine();
+    expect(body).toMatchObject({ total: 1, page: 1 });
+    expect(body.certificates[0].number).toBe("CERT-2026-00029");
+    expect(body.certificates[0].verificationUrl).toBe(
+      "http://localhost/verify/demo-CERT-2026-00029",
+    );
+    expect(body.certificates[0]).not.toHaveProperty("revokeReason");
+  });
+
+  it("gives a new certificate a random token that no admin answer repeats", async () => {
+    // Finish the running batch, with the signed-in student present throughout.
+    await trainerStore.write(
+      seedTrainerBatches.map((record) =>
+        record.id === "crs-2026-00002"
+          ? {
+              ...record,
+              decision: "completed" as const,
+              sessions: record.sessions.slice(0, 1),
+              results: { "ENR-2026-000011": { score: 90, passed: true } },
+            }
+          : record,
+      ),
+    );
+    const issued = await issue(["ENR-2026-000011"]);
+    expect(issued.status).toBe(201);
+    const { number } = issued.body.certificates[0];
+    const link = (await mine()).body.certificates.find((c) => c.number === number)!.verificationUrl;
+    const token = link.split("/verify/")[1];
+    expect(token).toMatch(/^[0-9a-f]{32}$/);
+    expect((await verify(token)).status).toBe(200);
+    const answers = [
+      issued.body,
+      (await callApi("admin", "GET", "/admin/certificates")).body,
+      (await callApi("admin", "GET", "/admin/certificates/candidates")).body,
+      (await callApi("admin", "GET", "/admin/reports/certificates")).body,
+      (await revoke(number)).body,
+    ];
+    for (const secret of ['"token"', token, "demo-CERT"])
+      expect(JSON.stringify(answers)).not.toContain(secret);
+  });
+
+  it("verifies by token and by number, and shows a revocation at once", async () => {
+    const byToken = () => verify<{ certificate: object }>("demo-CERT-2026-00029");
+    const byNumber = () => verify<{ certificate: object }>("number/%20cert-2026-00029%20");
+    expect(Object.keys((await byToken()).body.certificate).sort()).toEqual(
+      "courseCode courseTitle endsAt issuedAt revokedAt startsAt status studentName".split(" "),
+    );
+    expect(Object.keys((await byNumber()).body.certificate).sort()).toEqual(
+      "courseTitle issuedAt status".split(" "),
+    );
+    await revoke("CERT-2026-00029");
+    expect((await byToken()).body.certificate).toMatchObject({ status: "revoked" });
+    expect((await byNumber()).body.certificate).toMatchObject({ status: "revoked" });
+  });
+
+  it("answers unknown and malformed alike, and counts only successful lookups", async () => {
+    const counts = async () => {
+      const report = await callApi<CertificateReport>(
+        "admin",
+        "GET",
+        "/admin/reports/certificates",
+      );
+      const { lookupsByToken, lookupsByNumber } = report.body.summary;
+      return [lookupsByToken, lookupsByNumber];
+    };
+    const missing = { status: 404, body: { code: "certificate_not_found" } };
+    for (const path of ["nope", "a%20b", "number/CERT-2026-99999", "number/hello"])
+      expect(await verify(path)).toEqual(missing);
+    expect((await verify("rate-limited")).status).toBe(429);
+    expect(await counts()).toEqual([112, 9]);
+    await verify("demo-CERT-2026-00031");
+    await verify("number/CERT-2026-00031");
+    expect(await counts()).toEqual([113, 10]);
   });
 });

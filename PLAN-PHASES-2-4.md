@@ -126,7 +126,7 @@ R means read-only.
 | Mark attendance, enter assessment results (assigned batches only) | | | ✓ | ✓ | | ✓ |
 | Create and edit batches, sessions; assign trainers; manage rosters | | | | ✓ | | ✓ |
 | Create and edit promotions; set membership price | | | | | | ✓ |
-| Approve group registrations | | | | | | ✓ |
+| Group registrations and quote requests | | | | | | ✓ |
 | Verify bank transfers, issue refunds, reconcile, finance reports | | | | | ✓ | R |
 | Issue and revoke certificates | | | | R | | ✓ |
 | Create Coordinator, Finance and Trainer accounts | | | | | | ✓ |
@@ -146,7 +146,7 @@ All of these block specific tasks. Defaults are proposals.
 | D18 | Buy 1 Get 1: value limit, who picks the free course, what happens if the paid course is refunded | Free course value at most the paid course's value; student picks; refund of the paid course cancels the free one | P2.4-05 |
 | D19 | 50% off: price floor, whether member 10% applies on top | No stacking by default (D17); admin picks courses and dates | P2.4-04 |
 | D20 | Early bird: percentage and what the deadline is measured against | 20% (proposal from the design handoff); measured at enrollment time, payment due within the seat hold | P2.4-03 |
-| D21 | Group registration: tiers (suggested 2 to 4: 5%, 5 to 9: 10%, 10 to 19: 15%, 20+: quote), who pays, how attendees are collected, who approves | One organizer pays for all; attendee details collected by the organizer; Admin approves before payment; 20+ becomes a quote request | P2.4-06 |
+| D21 | Group registration: tiers (suggested 2 to 4: 5%, 5 to 9: 10%, 10 to 19: 15%, 20+: quote), who pays, how attendees are collected, who approves | One organizer pays for all; attendee details collected by the organizer; 2 to 19 pay straight away without approval (settled 2026-12-23, `docs/decisions/2026-12-23-D21-groups-pay-straight-away.md`); 20+ becomes a quote request | P2.4-06 |
 | D22 | Can a guest pay without an account? Bank transfer flow details | Yes, via a payment link in the confirmation email; transfer needs a reference and optional proof; Finance verifies | P2.3-05, P2.3-08 |
 | D23 | Invoice and receipt format and numbering | `INV-2026-000001` and `RCP-2026-000001`, gapless yearly sequences, Finance provides the layout | P2.3-09 |
 | D24 | Currency | USD only. KHR display is a later decision | P2.0-09 |
@@ -257,8 +257,8 @@ PDF WBS P2.4. Depends: D17 to D21.
 - [ ] **P2.4-03 Early bird** (BE). Date-limited percentage with a registration deadline (D20).
 - [ ] **P2.4-04 50% off** (BE). Admin selects eligible courses and period (D19).
 - [ ] **P2.4-05 Buy 1 Get 1** (BE). A qualifying paid course gives one eligible free course within the value limit (D18). The free enrollment is created with a zero-amount line.
-- [ ] **P2.4-06 Group registration** (BOTH; admin frontend built on mocks 2026-12-22 for the admin list and approval; organizer form at `/enroll/group` and paying for a group built on mocks 2026-12-23; backend open). Organizer enters N attendees for one batch; tier discount by N (D21); 20+ creates a quote request instead of a price; status pending_approval until an Admin approves; then payment. Done when: tiers at 2, 4, 5, 9, 10, 19 and 20 attendees give the agreed result.
-- [ ] **P2.4-07 Promotion admin UI** (FE; admin frontend built on mocks 2026-12-22; discount codes added from the admin design). Also add the group registrations list and approval screen here or in P2.4-06: it has a contract entry but no menu item yet. Create and edit promotions, eligible course picker, period, and a "what would a student pay" simulator for a sample cart.
+- [ ] **P2.4-06 Group registration** (BOTH; admin frontend built on mocks 2026-12-22 for the admin list; organizer form at `/enroll/group` and paying for a group built on mocks 2026-12-23; backend open). Organizer enters N attendees for one batch; tier discount by N (D21); 20+ creates a quote request instead of a price; 2 to 19 pay straight away (D21). Done when: tiers at 2, 4, 5, 9, 10, 19 and 20 attendees give the agreed result.
+- [ ] **P2.4-07 Promotion admin UI** (FE; admin frontend built on mocks 2026-12-22; discount codes added from the admin design). Also add the group registrations list, where an Admin can decline quote requests, here or in P2.4-06: it has a contract entry but no menu item yet. Create and edit promotions, eligible course picker, period, and a "what would a student pay" simulator for a sample cart.
 - [ ] **P2.4-08 Checkout wiring** (BOTH; frontend built on mocks 2026-12-23, including the Buy 1 Get 1 free course; backend open; discount codes need a contract field). Checkout uses the engine, shows which discount applied and why others did not, stores the snapshot (P2.3-02).
 - [ ] **P2.4-09 Discount test matrix** (BOTH + BIZ; runs against the mock pricing since 2026-12-23; the real engine and the Finance signature are open). Cases: member only, early bird only, 50% only, group only, member plus early bird (highest wins), stacking on, expired promotion, ineligible course, buy 1 get 1 with a member. Done when: every case passes automatically **and** Finance has signed the expected totals.
 - [x] **P2.4-10 Public promotion display** (FE; built on mocks 2026-12-23). Badges on cards ("Early bird until ..."), price breakdown on course detail.
@@ -269,24 +269,24 @@ PDF WBS P2.5 and PDF section 10. Depends: D25 to D28.
 
 - [ ] **P2.5-01 Attendance API** (BE). Attendance per session and enrollment (present, absent, late, excused); only an assigned trainer, Coordinator or Admin; later edits are audited.
 - [ ] **P2.5-02 Trainer attendance UI** (FE; admin frontend built on mocks 2026-12-22). Session roster, "mark all present", toggle, save. Must work well on a phone.
-- [ ] **P2.5-03 Attendance reports** (BOTH). Attendance rate (attended sessions / scheduled sessions, PDF section 16) per student and per batch.
+- [ ] **P2.5-03 Attendance reports** (BOTH; frontend built on mocks 2026-12-23). Attendance rate (attended sessions / scheduled sessions, PDF section 16) per student and per batch.
 - [ ] **P2.5-04 Assessment results** (BOTH; admin frontend built on mocks 2026-12-22). Trainer enters pass or fail or a score per enrollment for batches that need an assessment.
 - [ ] **P2.5-05 Completion rules** (BE). Per course: minimum attendance and assessment requirement (D26). Compute `eligible` per enrollment. Done when: boundary cases (exactly 80%, one session short) are tested.
 - [ ] **P2.5-06 Certificate model** (BE). `CERT-2026-00001` from a locked yearly sequence; a separate random verification token (at least 128 bits, not derived from the number); status valid or revoked; issued by, issued at, revoked at and reason. Certificates are never deleted.
 - [ ] **P2.5-07 Issue flow** (BOTH; admin frontend built on mocks 2026-12-22; issues one at a time, as in the admin design). Admin sees the eligible list and issues one or many after an explicit approval step (PDF risk: issuance approval); the student is emailed.
 - [ ] **P2.5-08 Certificate PDF** (BE). Student name, course title and code, dates, issue date, signature, QR code (PDF section 10). Embed a Khmer-capable font; test with a Khmer name and a long English name.
 - [ ] **P2.5-09 QR and verification API** (BE). The QR encodes `/verify/<token>`. Done when: three different phone QR readers open the right page from a printed certificate at normal size.
-- [ ] **P2.5-10 Public verification page** (FE). Enter a token or number; show the minimal fields from D28 and Valid or Revoked. Rate limit lookups and give the same answer for "not found" and "malformed".
+- [ ] **P2.5-10 Public verification page** (FE; frontend built on mocks 2026-12-23, rate limit is backend work). Enter a token or number; show the minimal fields from D28 and Valid or Revoked. Rate limit lookups and give the same answer for "not found" and "malformed".
 - [ ] **P2.5-11 Revocation** (BOTH; admin frontend built on mocks 2026-12-22 for the admin side). Admin revokes with a reason; the verify page shows Revoked; audited. A re-issue gets a new number.
-- [ ] **P2.5-12 My certificates** (FE). List, download PDF, copy verification link.
+- [ ] **P2.5-12 My certificates** (FE; frontend built on mocks 2026-12-23). List, download PDF, copy verification link.
 - [ ] **P2.5-13 Admin certificates page** (FE; admin frontend built on mocks 2026-12-22; no status filter, as in the admin design). List, search, filter by status, issue, revoke.
-- [ ] **P2.5-14 Phase 2 reports** (BOTH). Enrollments by batch and status, attendance, subscriptions (active, new, expiring), revenue, discounts given by promotion, certificates issued and revoked. Count verification lookups for the later "verified" KPI.
+- [ ] **P2.5-14 Phase 2 reports** (BOTH; frontend built on mocks 2026-12-23). Enrollments by batch and status, attendance, subscriptions (active, new, expiring), revenue, discounts given by promotion, certificates issued and revoked. Count verification lookups for the later "verified" KPI.
 - [ ] **P2.5-15 Audit log viewer** (BOTH; admin frontend built on mocks 2026-12-22; no filters, as in the admin design). Admin: who, what, when, filters by user, object and date. Read-only.
 - [ ] **P2.5-16 System settings** (BOTH; admin frontend built on mocks 2026-12-22). Admin: stacking on or off, hold times, grace days, default completion values.
 
 ## P2.6 Hardening, release and UAT (Weeks 7 to 8)
 
-- [ ] **P2.6-01 E2E tests** (BOTH). Playwright against the sandbox: pay, member discount, early bird, buy 1 get 1, group approval, refund, bank transfer verification, attendance to eligibility to issue to QR scan to revoke.
+- [ ] **P2.6-01 E2E tests** (BOTH). Playwright against the sandbox: pay, member discount, early bird, buy 1 get 1, group registration, refund, bank transfer verification, attendance to eligibility to issue to QR scan to revoke.
 - [ ] **P2.6-02 Concurrency and replay tests** (BE). 50 simultaneous requests for one seat; replayed and out-of-order callbacks; duplicate job runs.
 - [ ] **P2.6-03 Security and RBAC review** (BOTH). `claude-security` scan of payments and certificates; permission tests for every role; direct-URL tests for invoices and certificates of other users.
 - [ ] **P2.6-04 Money audit** (BOTH + BIZ). Finance reconciles a week of test transactions to the cent.

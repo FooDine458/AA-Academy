@@ -44,7 +44,13 @@ const ENROLL_ERRORS = [
   "organizationTooLong",
   "positionTooLong",
 ] as const;
-type Failure = "course_full" | "registration_closed" | "course_not_found" | "generic";
+type Failure =
+  | "already_enrolled"
+  | "course_full"
+  | "registration_closed"
+  | "course_not_found"
+  | "rate_limited"
+  | "generic";
 
 /** How many attendee fieldsets a head count shows. */
 const namedSeats = (count: number) =>
@@ -146,6 +152,7 @@ function Form({
   const open = enrollableCourses(live.filter(takesGroups));
   const preselected = open.some((c) => c.code === requested) ? requested : "";
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [details, setDetails] = useState({ emails: "", seats: 0 });
   // The link's course counts until the visitor chooses one: live seats may arrive after the page.
   const [fromLink, setFromLink] = useState(Boolean(requested));
   const [done, setDone] = useState<{ result: GroupResult; values: GroupInput } | null>(null);
@@ -216,11 +223,25 @@ function Form({
       setDone({ result: await registerGroup({ ...values, locale }), values });
     } catch (e) {
       if (applyFieldErrors(e, setError)) return;
-      const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : null;
+      const {
+        code,
+        emails = [],
+        seatsLeft = 0,
+      } = ((e instanceof ApiError ? e.body : null) ?? {}) as {
+        code?: string;
+        emails?: string[];
+        seatsLeft?: number;
+      };
+      setDetails({ emails: emails.join(", "), seats: seatsLeft });
       setFailure(
-        code === "course_full" || code === "registration_closed" || code === "course_not_found"
+        code === "already_enrolled" ||
+          code === "course_full" ||
+          code === "registration_closed" ||
+          code === "course_not_found"
           ? code
-          : "generic",
+          : e instanceof ApiError && e.status === 429
+            ? "rate_limited"
+            : "generic",
       );
       setFailures((n) => n + 1);
     }
@@ -289,7 +310,9 @@ function Form({
             role="alert"
             className="mb-5 rounded-xl border border-destructive bg-destructive/10 p-4 text-sm"
           >
-            <p className="font-semibold text-destructive">{tFailure(shownFailure)}</p>
+            <p className="font-semibold break-words text-destructive">
+              {tFailure(shownFailure, details)}
+            </p>
           </div>
         )}
 

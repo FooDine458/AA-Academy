@@ -1153,7 +1153,8 @@
       "enrollments": "My enrollments",
       "link": "Link past enrollments",
       "membership": "My membership",
-      "payments": "My payments"
+      "payments": "My payments",
+      "certificates": "My certificates"
     },
     "errors": {
       "nameRequired": "Enter your full name.",
@@ -1364,6 +1365,33 @@
         "expired": "Expired",
         "refunded": "Refunded",
         "partially_refunded": "Partly refunded"
+      }
+    },
+    "certificates": {
+      "title": "My certificates",
+      "lead": "Download your certificates, or share a link so others can check them.",
+      "loadErrorTitle": "We could not load your certificates",
+      "loadErrorText": "Check your connection and try again.",
+      "emptyTitle": "No certificates yet",
+      "emptyText": "When you complete a course and the Academy issues your certificate, it appears here.",
+      "browse": "Browse courses",
+      "number": "Certificate number",
+      "issued": "Issued",
+      "revokedOn": "Revoked",
+      "dates": "Course dates",
+      "status": {
+        "valid": "Valid",
+        "revoked": "Revoked"
+      },
+      "revokedText": "This certificate is no longer valid and cannot be downloaded. Contact us if you have questions.",
+      "download": "Download PDF",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "We could not copy the link. Open the check page and copy its address.",
+      "view": "View check page",
+      "failure": {
+        "revoked": "This certificate was revoked, so it cannot be downloaded.",
+        "generic": "We could not download this PDF. Please try again."
       }
     }
   },
@@ -2131,7 +2159,8 @@
         "none": "Not given",
         "historyTitle": "Enrollment history ({count})",
         "historyCaption": "Enrollments of {name}",
-        "historyEmpty": "This student has no enrollments."
+        "historyEmpty": "This student has no enrollments.",
+        "attendance": "Attendance"
       },
       "stats": {
         "total": "Student records",
@@ -2499,7 +2528,113 @@
           "periodCancelled": "Cancelled in period"
         }
       },
-      "showTable": "Show as table"
+      "showTable": "Show as table",
+      "views": {
+        "label": "Choose a report",
+        "registrations": "Registrations",
+        "attendance": "Attendance",
+        "certificates": "Certificates",
+        "memberships": "Memberships"
+      },
+      "attendance": {
+        "loading": "Loading attendance…",
+        "loadError": "The attendance report could not be loaded.",
+        "from": "Sessions from",
+        "to": "Sessions to",
+        "title": "Attendance by batch",
+        "lead": "Counts sessions that have ended. Present and late count as attended; absent, excused and not marked do not.",
+        "searchPlaceholder": "Search course code or title…",
+        "empty": "No sessions have ended in this range.",
+        "summary": {
+          "rate": "Attendance rate",
+          "rateHint": "{count, plural, one {# session held} other {# sessions held}}",
+          "attended": "Attended",
+          "attendedHint": "{present} present · {late} late",
+          "missed": "Missed",
+          "missedHint": "{absent} absent · {excused} excused",
+          "unmarked": "Not marked",
+          "unmarkedHint": "Counts as not attended until marked"
+        },
+        "columns": {
+          "batch": "Batch",
+          "category": "Category",
+          "status": "Status",
+          "sessions": "Sessions held",
+          "participants": "Students",
+          "unmarked": "Not marked",
+          "rate": "Attendance rate"
+        },
+        "csv": {
+          "code": "Course code",
+          "title": "Course title",
+          "rate": "Attendance rate (%)"
+        }
+      },
+      "certificates": {
+        "loading": "Loading certificates…",
+        "loadError": "The certificates report could not be loaded.",
+        "from": "From",
+        "to": "To",
+        "summary": {
+          "issued": "Issued",
+          "issuedHint": "In this period",
+          "revoked": "Revoked",
+          "revokedHint": "In this period",
+          "token": "QR and link checks",
+          "tokenHint": "QR code or link opened, all categories",
+          "number": "Number checks",
+          "numberHint": "Number typed in, all categories"
+        },
+        "period": {
+          "title": "By period",
+          "lead": "Counted by the day a certificate was issued or revoked."
+        },
+        "course": {
+          "title": "By course",
+          "lead": "A certificate that was issued and revoked in this period counts in both."
+        },
+        "searchPlaceholder": "Search course code or title…",
+        "empty": "No certificates were issued or revoked in this period.",
+        "columns": {
+          "period": "Period",
+          "course": "Course",
+          "category": "Category",
+          "issued": "Issued",
+          "revoked": "Revoked"
+        },
+        "csv": {
+          "code": "Course code",
+          "title": "Course title"
+        }
+      },
+      "memberships": {
+        "loading": "Loading memberships…",
+        "loadError": "The memberships report could not be loaded.",
+        "from": "From",
+        "to": "To",
+        "summary": {
+          "active": "Active members",
+          "activeHint": "Today",
+          "new": "New",
+          "newHint": "Joined in this period",
+          "renewed": "Renewed",
+          "renewedHint": "Renewals in this period",
+          "expiring": "Ending soon",
+          "expiringHint": "In the next 30 days"
+        },
+        "period": {
+          "title": "By period",
+          "lead": "New, renewed, cancelled and expired memberships."
+        },
+        "empty": "No membership changes in this period.",
+        "columns": {
+          "period": "Period",
+          "new": "New",
+          "renewed": "Renewed",
+          "cancelled": "Cancelled",
+          "expired": "Expired"
+        }
+      }
     },
     "sampleData": "Sample data",
     "loadError": {
@@ -2624,7 +2759,7 @@
       }
     },
     "groups": {
-      "subtitle": "Approve group registrations before the organizer pays.",
+      "subtitle": "Group registrations and requests for a quote.",
       "caption": "Group registrations",
       "searchPlaceholder": "Search organizer or course",
       "empty": "No group registrations yet.",
@@ -2637,7 +2772,6 @@
       "back": "Go back",
       "saving": "Saving…",
       "status": {
-        "pending_approval": "Pending approval",
         "quote_requested": "Quote requested",
         "awaiting_payment": "Awaiting payment",
         "paid": "Paid",
@@ -2645,7 +2779,6 @@
         "expired": "Expired"
       },
       "hints": {
-        "pending_approval": "Need your decision",
         "quote_requested": "20 or more attendees",
         "awaiting_payment": "Seats held for payment",
         "paid": "Attendees confirmed"
@@ -2695,13 +2828,6 @@
         "discount": "Discount",
         "noPriceSet": "No price was set."
       },
-      "approve": {
-        "button": "Approve",
-        "title": "Approve this group?",
-        "text": "Seats for {count} attendees are held for 48 hours and a pay link is emailed to {email}. No payment is taken here.",
-        "free": "The total is zero, so all {count} attendees are enrolled straight away. No payment is needed.",
-        "confirm": "Approve group"
-      },
       "reject": {
         "button": "Reject",
         "title": "Reject this request?",
@@ -2714,12 +2840,7 @@
         "reasonTooLong": "Use 500 characters or fewer."
       },
       "outcome": {
-        "approved": "Approved. Seats are held for 48 hours and the organizer has been emailed a pay link.",
-        "enrolled": "Approved. The total is zero, so the attendees are enrolled.",
         "rejected": "Rejected. The organizer has been emailed.",
-        "courseFull": "Not approved: {seats, plural, =0 {no seats are} =1 {only 1 seat is} other {only # seats are}} left in this batch.",
-        "alreadyEnrolled": "Not approved: already enrolled in this batch: {emails}.",
-        "registrationClosed": "Not approved: registration for this batch has closed.",
         "invalidStatus": "This request was already decided. The latest status is shown.",
         "forbidden": "Your role cannot do this.",
         "generic": "That did not work. Please try again."
@@ -3067,7 +3188,6 @@
         "membership_extended": "Extended membership",
         "membership_cancelled": "Cancelled membership",
         "membership_expired": "Membership expired",
-        "group_registration_approved": "Approved group registration",
         "group_registration_rejected": "Rejected group registration",
         "attendance_marked": "Marked attendance",
         "assessment_recorded": "Recorded assessment",
@@ -4081,6 +4201,21 @@
         "registration_not_found": "This registration no longer exists. Reload the page.",
         "forbidden": "Your role cannot do this.",
         "generic": "Something went wrong. Try again."
+      },
+      "attendance": {
+        "title": "Attendance by student",
+        "lead": "{rate}% for the whole batch. Present and late count as attended.",
+        "loading": "Loading attendance…",
+        "loadError": "Attendance could not be loaded.",
+        "empty": "Nobody has a confirmed seat in this batch.",
+        "notStarted": "Rates appear here after the first session has ended.",
+        "studentId": "Student ID",
+        "student": "Student",
+        "organization": "Organization",
+        "attended": "Attended",
+        "unmarked": "Not marked",
+        "rate": "Rate",
+        "ratePercent": "Rate (%)"
       }
     }
   },
@@ -4259,7 +4394,7 @@
     "crumb": "Group registration",
     "eyebrow": "Group registration",
     "title": "Register a group",
-    "lead": "One person registers and pays for everyone. We check each request before you pay, so nothing is charged now.",
+    "lead": "One person registers and pays for everyone. Groups of 2 to 19 pay straight away. For 20 or more we send you a quote.",
     "form": {
       "course": "Course and batch",
       "coursePlaceholder": "Choose a course or batch",
@@ -4267,7 +4402,7 @@
       "count": "Number of people",
       "countHint": "From 2 people. For 20 or more we send you a quote.",
       "organizer": "Organizer",
-      "organizerHint": "We email this person the decision and the payment link. The organizer only gets a seat if they are also listed as an attendee.",
+      "organizerHint": "We email this person the payment link or the quote. The organizer only gets a seat if they are also listed as an attendee.",
       "attendees": "Attendees",
       "attendeesHint": "Each person needs their own email address.",
       "attendee": "Attendee {number}",
@@ -4277,42 +4412,93 @@
       "phone": "Phone",
       "organization": "Organization (optional)",
       "position": "Position (optional)",
-      "submit": "Send for approval",
+      "submit": "Save our seats",
       "submitQuote": "Ask for a quote",
       "submitting": "Sending…",
-      "note": "You do not pay now. Seats are held only after we approve the request."
+      "note": "We hold the seats for a short time while you pay. They are confirmed when the payment is verified."
     },
     "summary": {
       "label": "Group price",
       "title": "Group price",
       "empty": "Choose a course and the number of people to see the price.",
       "loading": "Getting the price…",
-      "unavailable": "We could not get the price. You can still send the request.",
+      "unavailable": "We could not get the price. You can still register: the price is shown before you pay.",
       "quote": "For 20 or more people we prepare a price for you.",
       "seats": "{count, plural, one {# seat} other {# seats}} at {price}"
     },
     "done": {
-      "eyebrow": "Request received",
-      "title": "We are checking your group registration",
+      "eyebrow": "Registration received",
+      "title": "Your group is enrolled",
       "quoteTitle": "We are preparing your quote",
-      "lead": "When it is approved, we email the payment link to {email}. The seats are held from then, not before.",
+      "lead": "Nothing is due. We sent a confirmation to {email}.",
       "quoteLead": "We will email the quote to {email}. No seats are held yet.",
       "reference": "Group reference",
       "people": "People",
       "course": "Course",
       "total": "Total",
       "browse": "Browse courses",
-      "another": "Register another group"
+      "another": "Register another group",
+      "payTitle": "Pay to confirm your seats",
+      "payLead": "We are holding {count, plural, one {# seat} other {# seats}} until {time}. We also sent the payment link to {email}.",
+      "pay": "Pay now"
     },
     "errors": {
       "attendeeCountInvalid": "Enter a whole number from 2 to 999.",
       "attendeeEmailDuplicate": "This email is already used for another attendee."
     },
     "failure": {
-      "course_full": "This batch does not have enough free seats for your group. Try a smaller group or another batch.",
+      "course_full": "{seats, plural, =0 {This batch has no free seats.} one {This batch has only # free seat.} other {This batch has only # free seats.}} Try a smaller group or another batch.",
       "registration_closed": "Registration for this batch has closed. Choose another batch.",
       "course_not_found": "We could not find that course or batch. Choose another from the list.",
-      "generic": "We could not send your request. Check your connection and try again."
+      "generic": "We could not send your registration. Check your connection and try again.",
+      "already_enrolled": "Already registered for this batch: {emails}. If you just registered this group, use the payment link we emailed to the organizer. Otherwise remove them, or choose another batch.",
+      "rate_limited": "Too many registrations were sent. Wait a few minutes and try again."
     }
+  },
+  "Verify": {
+    "crumb": "Check a certificate",
+    "eyebrow": "Certificates",
+    "title": "Check a certificate",
+    "lead": "See whether a certificate from the Academy is real and still valid.",
+    "form": {
+      "label": "Certificate number or code",
+      "hint": "For example CERT-2026-00001. The code is in the link behind the QR code.",
+      "submit": "Check",
+      "required": "Enter a certificate number or code."
+    },
+    "loading": "Checking the certificate…",
+    "valid": {
+      "title": "Valid",
+      "text": "The Academy issued this certificate and it is still valid."
+    },
+    "revoked": {
+      "title": "Revoked",
+      "text": "The Academy issued this certificate but later cancelled it. It is no longer valid."
+    },
+    "fields": {
+      "name": "Name",
+      "course": "Course",
+      "code": "Course code",
+      "dates": "Course dates",
+      "issued": "Issued",
+      "revoked": "Revoked",
+      "number": "Certificate number"
+    },
+    "numberNote": "A number shows only limited details. Scan the QR code on the certificate to see the name and course dates.",
+    "notFound": {
+      "title": "Certificate not found",
+      "text": "Check the number or code and try again. If it still does not work, contact us."
+    },
+    "rateLimited": {
+      "title": "Too many checks",
+      "text": "Please wait a few minutes and try again."
+    },
+    "error": {
+      "title": "We could not check this certificate",
+      "text": "Check your connection and try again."
+    },
+    "retry": "Try again",
+    "another": "Check another certificate",
+    "contact": "Contact us"
   }
 }

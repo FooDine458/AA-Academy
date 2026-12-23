@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defaultSession } from "@/features/admin/trainer-portal/AttendanceSection";
-import type { Assessments, Attendance, TrainerBatch } from "@/features/admin/trainer-portal/api";
+import type { AttendanceReport } from "@/features/admin/reports/api";
+import type {
+  Assessments,
+  Attendance,
+  BatchAttendance,
+  TrainerBatch,
+} from "@/features/admin/trainer-portal/api";
 import { resultsFormSchema } from "@/features/admin/trainer-portal/schema";
 
 import { seedTrainerBatches, trainerStore } from "./batches-store";
@@ -123,6 +129,60 @@ describe("trainer mocks", () => {
     expect((await save(running, [{ reference, score: 70 }])).body).toEqual({
       code: "invalid_status",
     });
+  });
+});
+
+describe("attendance reports", () => {
+  const batch = (b: typeof done, as: "coordinator" | "trainer" = "coordinator") =>
+    callApi<BatchAttendance>(as, "GET", `/admin/batches/${b.id}/attendance`);
+  const report = (query = "") =>
+    callApi<AttendanceReport>("admin", "GET", `/admin/reports/attendance${query}`);
+
+  it("counts present and late, over ended sessions only", async () => {
+    const { body } = await batch(running);
+    expect(body.sessions).toHaveLength(4);
+    expect(body.rows.map((r) => r.attendanceRate).sort()).toEqual([0, 0, 100, 100]);
+    expect(body.attendanceRate).toBe(50);
+
+    vi.setSystemTime(new Date("2026-12-22T19:30:00+07:00")); // the second session, unmarked, ends
+    const later = (await batch(running)).body;
+    expect(later.attendanceRate).toBe(25);
+    expect(later.rows.map((r) => r.unmarked)).toEqual([1, 1, 1, 1]);
+
+    expect((await batch(upcoming)).body.attendanceRate).toBeNull();
+  });
+
+  it("matches the batches in the report, which filters by session day and category", async () => {
+    const { body } = await report();
+    const row = body.byBatch.find((b) => b.batchId === running.id)!;
+    expect(row).toMatchObject({ sessions: 1, participants: 4, attendanceRate: 50, unmarked: 0 });
+    expect(body.byBatch.map((b) => b.batchId)).not.toContain(upcoming.id);
+    expect(body.summary.sessions).toBe(body.byBatch.reduce((sum, b) => sum + b.sessions, 0));
+
+    const day = (await report("?from=2026-12-21&to=2026-12-21")).body;
+    expect(day.byBatch.map((b) => b.batchId)).toEqual([running.id]);
+    expect(day.summary).toEqual({
+      sessions: 1,
+      attendanceRate: 50,
+      present: 2,
+      late: 0,
+      absent: 1,
+      excused: 1,
+      unmarked: 0,
+    });
+    expect((await report("?category=LAW")).body).toMatchObject({
+      summary: { attendanceRate: null },
+      byBatch: [],
+    });
+  });
+
+  it("leaves out cancelled batches and refuses other roles", async () => {
+    await trainerStore.write([{ ...running, decision: "cancelled" }]);
+    expect((await report()).body.byBatch).toEqual([]);
+    for (const path of [`/admin/batches/${running.id}/attendance`, "/admin/reports/attendance"]) {
+      for (const as of ["trainer", "finance", "student", null] as const)
+        expect((await callApi(as, "GET", path)).status).toBe(as ? 403 : 401);
+    }
   });
 });
 

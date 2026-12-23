@@ -4,7 +4,6 @@ import { fetchAllPages, type Quote } from "@/lib/api/phase2";
 import type { RejectInput } from "./schema";
 
 export const GROUP_STATUSES = [
-  "pending_approval",
   "quote_requested",
   "awaiting_payment",
   "paid",
@@ -50,11 +49,6 @@ const path = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
 export const getGroups = (course: string) =>
   fetchAllPages<AdminGroupRegistration>(BASE, "groupRegistrations", { course });
 export const getGroup = (id: string) => apiFetch<GroupDetailData>(path(id));
-export const approveGroup = (id: string) =>
-  apiFetch<{ groupRegistration: AdminGroupRegistration }>(`${path(id)}/approve`, {
-    method: "POST",
-    body: "{}",
-  });
 export const rejectGroup = (id: string, input: RejectInput) =>
   apiFetch<{ groupRegistration: AdminGroupRegistration }>(`${path(id)}/reject`, {
     method: "POST",

@@ -828,7 +828,7 @@ function StatusPanel({
   ].filter((item) => item.allowed);
 
   return (
-    <aside className="flex flex-col gap-4 rounded-xl border border-admin-border bg-white p-5 xl:sticky xl:top-8">
+    <aside className="flex flex-col gap-4 rounded-xl border border-admin-border bg-white p-5 xl:sticky xl:top-20">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">{tActions("title")}</h2>
         <StatusBadge status={course.status} />

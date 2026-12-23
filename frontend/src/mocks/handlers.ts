@@ -67,6 +67,8 @@ import { seedAdminRegistrations } from "./admin-registrations";
 import { COURSE_STORE, readCourses, writeCourses } from "./courses-store";
 import { phase2Handlers } from "./phase2";
 import {
+  attendanceRate,
+  attendanceTally,
   confirmRefusal,
   courseInUse,
   loadBatches,
@@ -918,9 +920,21 @@ const adminStudentsHandlers = [
       (s) => s.studentId === params.studentId,
     );
     if (!student) return HttpResponse.json({ code: "student_not_found" }, { status: 404 });
+    const enrollments = studentEnrollments(registrations, student.studentId);
+    if (!features.trainerPortal) return HttpResponse.json({ student, enrollments });
+    const batches = await loadBatches();
     return HttpResponse.json({
       student,
-      enrollments: studentEnrollments(registrations, student.studentId),
+      enrollments: enrollments.map((e) => {
+        const course = batches.courses.find((c) => c.code === e.courseCode);
+        return {
+          ...e,
+          attendanceRate:
+            course && e.status === "confirmed"
+              ? attendanceRate(attendanceTally(view(batches, course), [e.reference]))
+              : null,
+        };
+      }),
     });
   }),
 ];

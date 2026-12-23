@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AwardIcon,
   ClipboardListIcon,
   Link2Icon,
   ReceiptTextIcon,
@@ -26,6 +27,9 @@ const TABS = [
     : []),
   ...(features.payments
     ? ([{ href: "/account/payments", key: "payments", Icon: ReceiptTextIcon }] as const)
+    : []),
+  ...(features.certificates
+    ? ([{ href: "/account/certificates", key: "certificates", Icon: AwardIcon }] as const)
     : []),
   { href: "/account/link-enrollment", key: "link", Icon: Link2Icon },
 ] as const;

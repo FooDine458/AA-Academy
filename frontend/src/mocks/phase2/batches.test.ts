@@ -272,14 +272,14 @@ describe("batch mocks", () => {
   });
 
   it("refuses to move someone who holds a valid certificate", async () => {
-    // ENR-41 has a seeded certificate; give it a registration to move.
+    // ENR-900041 has a seeded certificate; give it a registration to move.
     const all = await readRegistrations();
     const copy = all.find((r) => r.reference === ref(19))!;
     await writeRegistrations([
       ...all,
-      { ...copy, reference: ref(41), studentId: "STU-2026-00041" },
+      { ...copy, reference: ref(900041), studentId: "STU-2026-00041" },
     ]);
-    expect((await move(41, SECOND)).body).toEqual({ code: "certificate_issued" });
+    expect((await move(900041, SECOND)).body).toEqual({ code: "certificate_issued" });
   });
 
   it("guards confirming and deleting, only when the features are on", async () => {

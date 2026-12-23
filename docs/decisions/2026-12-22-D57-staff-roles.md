@@ -28,5 +28,5 @@ The Academy wants one person in charge and names that match its staff.
 - Role names in code and the API do not change, so the backend only drops `super_admin`.
 - Nobody can create a second Administrator or delete the only one. A server command creates the account and hands it over.
 - The Administrator still only reads payments. Verifying transfers and refunds stays with the Accountant. This separates the screens but is not a full control: the Administrator creates Accountant accounts and sets their first password. Decide before payments go live whether Accountants are invited by email instead.
-- If the Administrator is away, nobody else can publish courses, issue certificates or approve groups.
+- If the Administrator is away, nobody else can publish courses, issue certificates or decline group quote requests.
 - This changes the permissions proposed in D29. The rest of that table is still a proposal.

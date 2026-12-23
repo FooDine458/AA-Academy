@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { AdminRegistration } from "@/lib/api/client";
 
-import { buildAdminReport, parseReportFilters, periodKey, reportPresets } from "./compute";
+import {
+  buildAdminReport,
+  parseReportFilters,
+  periodKey,
+  reportPresets,
+  reportViews,
+} from "./compute";
 
 const reg = (overrides: Partial<AdminRegistration>): AdminRegistration => ({
   reference: "ENR-2026-000001",
@@ -241,5 +247,31 @@ describe("reportPresets", () => {
       { key: "last3Months", from: "2026-11-01" },
       { key: "thisYear", from: "2027-01-01" },
     ]);
+  });
+});
+
+describe("reportViews", () => {
+  const off = {
+    trainerPortal: false,
+    payments: false,
+    membership: false,
+    promotions: false,
+    certificates: false,
+    system: false,
+  };
+  const on = { ...off, trainerPortal: true, certificates: true, membership: true };
+
+  it("offers only registrations with the flags off", () => {
+    expect(reportViews(off, "admin")).toEqual(["registrations"]);
+  });
+
+  it("keeps memberships to the administrator", () => {
+    expect(reportViews(on, "admin")).toEqual([
+      "registrations",
+      "attendance",
+      "certificates",
+      "memberships",
+    ]);
+    expect(reportViews(on, "coordinator")).toEqual(["registrations", "attendance", "certificates"]);
   });
 });

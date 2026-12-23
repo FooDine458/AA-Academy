@@ -45,7 +45,7 @@ const phase2: [string, Permission, Permission | null, string][] = [
   ["Batches, sessions, trainers, rosters", "batches.manage", null, "- - - y - y"],
   ["Create and edit promotions", "promotions.manage", null, "- - - - - y"],
   ["Set membership price", "memberships.manage", null, "- - - - - y"],
-  ["Approve group registrations", "groups.approve", null, "- - - - - y"],
+  ["Group registrations", "groups.manage", null, "- - - - - y"],
   ["Transfers, refunds, reconcile, reports", "finance.manage", "finance.view", "- - - - y R"],
   ["Issue and revoke certificates", "certificates.manage", "certificates.view", "- - - R - y"],
   ["Create Coordinator and Trainer accounts", "accounts.manage", null, "- - - - - y"],

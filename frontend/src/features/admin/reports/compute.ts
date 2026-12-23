@@ -1,9 +1,22 @@
 import { COURSE_CATEGORIES, type CourseCategory } from "@/features/admin/courses/code";
 import { cambodiaDay } from "@/features/admin/registrations/rules";
 import type { AdminCourseStatus, AdminRegistration } from "@/lib/api/client";
+import { can, type Role } from "@/lib/auth/permissions";
+import type { Features } from "@/lib/features";
 
 export const REPORT_GROUP_BY = ["month", "day"] as const;
 export type ReportGroupBy = (typeof REPORT_GROUP_BY)[number];
+
+export type ReportView = "registrations" | "attendance" | "certificates" | "memberships";
+
+/** The views of the Reports page this person may open. A hidden one is never requested. */
+export function reportViews(flags: Features, role: Role | undefined): ReportView[] {
+  const views: ReportView[] = ["registrations"];
+  if (flags.trainerPortal) views.push("attendance");
+  if (flags.certificates && role && can(role, "certificates.view")) views.push("certificates");
+  if (flags.membership && role && can(role, "memberships.manage")) views.push("memberships");
+  return views;
+}
 
 export type ReportFilters = {
   from: string;

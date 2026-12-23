@@ -178,6 +178,28 @@ export function view(ctx: Batches, course: StoredAdminCourse) {
 }
 export type BatchView = ReturnType<typeof view>;
 
+/** Marks of these people over the sessions that have ended, optionally only some of them. */
+export function attendanceTally(
+  b: BatchView,
+  references = b.roster.map((r) => r.reference),
+  include: (session: BatchRecord["sessions"][number]) => boolean = () => true,
+) {
+  const sessions = b.record.sessions.filter(
+    (s) => Date.parse(s.endsAt) <= Date.now() && include(s),
+  );
+  const tally = { present: 0, late: 0, absent: 0, excused: 0, unmarked: 0 };
+  for (const s of sessions)
+    for (const ref of references) tally[b.record.marks[s.id]?.[ref] ?? "unmarked"] += 1;
+  return { sessions: sessions.length, ...tally };
+}
+
+/** Present and late count as attended; everything else does not. 1 decimal, null when there is nothing to count. */
+export function attendanceRate(t: Omit<ReturnType<typeof attendanceTally>, "sessions">) {
+  const attended = t.present + t.late;
+  const all = attended + t.absent + t.excused + t.unmarked;
+  return all ? Math.round((attended / all) * 1000) / 10 : null;
+}
+
 export async function saveRecord(ctx: Batches, record: BatchRecord) {
   record.sessions.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   if (!ctx.records.includes(record)) ctx.records.push(record);

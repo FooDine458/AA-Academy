@@ -2,6 +2,46 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-23 22:20 | P2.5-10, P2.5-12, P2.5-14 and groups paying straight away (P2.4-06), frontend | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done: groups of 2 to 19 pay straight away, without approval (D21, decided by the user; `docs/decisions/2026-12-23-D21-groups-pay-straight-away.md`). The server checks seats and people already enrolled, holds the seats for 30 minutes (48 hours after choosing bank transfer) and returns the pay link. 20 or more still ask for a quote, which an Admin can only decline.
+- Done, with the certificates flag on: `/verify` checks a certificate by number or code, and `/verify/<token>` is what the QR code opens. `/account/certificates` lists a student's certificates with PDF, link and check page. Demo links: `/en/verify/demo-CERT-2026-00029` (valid) and `/en/verify/demo-CERT-2026-00031` (revoked).
+- Done: `/admin/reports` has Certificates and Memberships views (Memberships for the Admin only).
+- Done: people ready for a certificate now follow the real attendance marks and results of completed batches, next to the fixed samples.
+- Done after two reviews: 14 findings fixed.
+- Not done: discount codes at checkout (no contract field). The single enrollment mock does not refuse someone who already has a seat. If the answer to a group registration is lost, the pay link is only in the organizer's email.
+- Next step: the open parts of P2.5-07 (issue many), P2.5-13 (status filter) and P2.5-15 (audit log filters), then P2.6.
+- Files touched: frontend/src/features/{group-registration,certificates,account,admin/{groups,reports,certificates,memberships}}/**, frontend/src/app/{robots.ts,[locale]/**}, frontend/src/mocks/phase2/**, frontend/src/lib/auth/permissions.ts, frontend/src/messages/{en,km}.json, frontend/e2e/**, docs/**, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (528), E2E with flags on ✓ (21), production build with flags on ✓ and off ✓. Browser: the new pages at 375 and 1280 px, the revoked page in Khmer. No screen reader test.
+- Blockers / questions: the new Khmer text needs a native reader. The rate limits for group registration need a business answer.
+- Requests for backend (please settle these in the contract):
+  - `POST /api/group-registrations`: an `Idempotency-Key`, as for refunds, so a retry returns the first answer. Limit by seats, not only by requests, and consider one unpaid group per organizer email and batch.
+  - `already_enrolled` returns only emails that were sent, never whether a seat is pending or confirmed, and counts each email against the enrollment limit.
+  - Late money for a group whose hold ended: the group stays `expired`. Say whether approving needs free seats for everyone (`course_full`) or only makes a refund due, as the mock does.
+  - Any unmarked session that has ended blocks a certificate (`attendance_unmarked`), even above the minimum. The mock does this.
+
+## 2026-12-23 11:45 | Admin menu opens and closes (T5.1), at the user's request | done
+
+- Branch: main (not committed yet).
+- Done: on desktop the admin side menu has a close button. When closed, pages use the full width and the top bar from the phone layout shows a button to open it again. The choice is kept in a small `admin_menu` cookie (a display preference, nothing else).
+- Next step: P2.5-10, the public certificate verification page.
+- Files touched: frontend/src/features/admin/{components/AdminShell,courses/CourseEditor}.tsx.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (500), E2E with flags on ✓ (18), production build with flags on ✓ and off ✓. Browser: open, close, reload and keyboard focus at 1280 px; phone menu at 375 px. No screen reader test.
+- Blockers / questions: none.
+- Requests for backend: none.
+
+## 2026-12-23 11:30 | P2.5-03 Attendance reports, frontend | done on mocks
+
+- Branch: main (not committed yet).
+- Done, with the trainer portal flag on: `/admin/reports?view=attendance` shows the attendance rate overall and per batch, with date and category filters and a CSV. `/admin/batches/[id]` has "Attendance by student" with a CSV that also holds every session's mark. `/admin/students/[studentId]` has an Attendance column. The API works out every rate; the screens only show it.
+- Not done: the backend side of P2.5-03. The Certificates page still uses its own fixed sample rates, so they do not follow the attendance marks.
+- Next step: P2.5-10, the public certificate verification page.
+- Files touched: frontend/src/features/admin/{reports,batches,students,trainer-portal}/**, frontend/src/mocks/{handlers.ts,phase2/{trainer,trainer.test,batches-store}.ts}, frontend/src/lib/api/client.ts, frontend/src/messages/en.json, docs/{sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (500), E2E with flags on ✓ (18), production build with flags on ✓ and off ✓. Browser: Reports and the batch page at 1280 and 375 px, student record at 1280 px, view switch by keyboard, CSV content. No screen reader test.
+- Blockers / questions: none.
+- Requests for backend: none new; the endpoints are already in the contract as drafts.
+
 ## 2026-12-23 11:20 | Admin layout fixes at the user's request (P2.1-05, P2.3) | done on mocks
 
 - Branch: main.

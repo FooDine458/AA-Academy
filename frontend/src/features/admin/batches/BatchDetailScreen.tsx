@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
 
 import { ADMIN_BTN_OUTLINE, AdminPageHeader, DetailRow } from "../components/AdminPage";
 import { useLoad } from "../payments/useLoad";
+import { getBatchAttendance } from "../trainer-portal/api";
 import { BatchBadge, formatSession, LoadError } from "../trainer-portal/shared";
+import { AttendanceSummary } from "./AttendanceSummary";
 import { getBatch } from "./api";
 import { DetailsForm } from "./DetailsForm";
 import { CapacityBar, PANEL, Warnings, type Notice } from "./parts";
@@ -29,6 +31,7 @@ export function BatchDetailScreen({ id }: { id: string }) {
     // Waits for the code; an empty filter would list every registration.
     code ? getAdminRegistrations({ course: code }) : new Promise<never>(() => {}),
   );
+  const attendance = useLoad(id, () => getBatchAttendance(id));
   const [notice, setNotice] = useState<Notice | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
 
@@ -66,6 +69,7 @@ export function BatchDetailScreen({ id }: { id: string }) {
     setNotice(next);
     detail.refresh();
     roster.refresh();
+    attendance.refresh();
   };
   /** For changes made outside a dialog: the used button may be gone, so focus moves to the result. */
   const onSaved = (next: Notice) => {
@@ -173,6 +177,7 @@ export function BatchDetailScreen({ id }: { id: string }) {
       </div>
 
       <SessionsSection {...shared} sessions={sessions} locked={locked} />
+      {sessions.length ? <AttendanceSummary code={batch.code} attendance={attendance} /> : null}
       <RosterSection {...shared} roster={roster} otherBatches={otherBatches} locked={locked} />
     </section>
   );

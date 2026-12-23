@@ -61,8 +61,9 @@ export const getCandidates = () =>
     eligible: "true",
   });
 
-export const getCertificateReport = (filters: { from?: string; to?: string } = {}) =>
-  apiFetch<CertificateReport>(`/admin/reports/certificates${queryString(filters)}`);
+export const getCertificateReport = (
+  filters: { from?: string; to?: string; category?: string; groupBy?: string } = {},
+) => apiFetch<CertificateReport>(`/admin/reports/certificates${queryString(filters)}`);
 
 export const issueCertificates = (references: string[]) =>
   apiFetch<{ certificates: AdminCertificate[] }>("/admin/certificates", {

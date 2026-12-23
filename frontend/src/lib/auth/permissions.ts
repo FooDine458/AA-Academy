@@ -20,7 +20,7 @@ const permissions = {
   "batches.manage": ["coordinator", "admin"],
   "promotions.manage": ["admin"],
   "memberships.manage": ["admin"],
-  "groups.approve": ["admin"],
+  "groups.manage": ["admin"],
   "finance.view": ["finance", "admin"],
   "finance.manage": ["finance"],
   "certificates.view": ["coordinator", "admin"],

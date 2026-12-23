@@ -7,7 +7,6 @@ import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import type { GroupStatus } from "./api";
 
 const TONE: Record<GroupStatus, StatusTone> = {
-  pending_approval: "warning",
   quote_requested: "info",
   awaiting_payment: "info",
   paid: "success",

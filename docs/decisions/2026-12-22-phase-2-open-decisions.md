@@ -22,7 +22,7 @@ The frontend mocks use the proposed defaults in "Phase 2 decisions" in `PLAN-PHA
 | D18 | Buy 1 Get 1: value limit, who picks the free course, what happens if the paid course is refunded | Finance | not set |
 | D19 | 50% off: price floor, whether member 10% applies on top | Finance | not set |
 | D20 | Early bird: percentage and what the deadline is measured against | Finance | not set |
-| D21 | Group registration: tiers (suggested 2 to 4: 5%, 5 to 9: 10%, 10 to 19: 15%, 20+: quote), who pays, how attendees are collected, who approves | Finance, Coordinator | not set |
+| D21 | Group registration: tiers (suggested 2 to 4: 5%, 5 to 9: 10%, 10 to 19: 15%, 20+: quote), who pays, how attendees are collected. Approval is settled: `2026-12-23-D21-groups-pay-straight-away.md` | Finance, Coordinator | not set |
 | D22 | Can a guest pay without an account? Bank transfer flow details | Finance | not set |
 | D23 | Invoice and receipt format and numbering | Finance | not set |
 | D24 | Currency | Finance | not set |

@@ -5,8 +5,11 @@ import type { GroupInput } from "./schema";
 
 export type GroupResult = {
   id: string;
-  status: "pending_approval" | "quote_requested";
+  status: "awaiting_payment" | "paid" | "quote_requested";
   quote: Quote | null;
+  holdUntil: string | null;
+  /** For the organizer only. Null when nothing is due or a quote was asked for. */
+  payToken: string | null;
 };
 
 export const registerGroup = (input: GroupInput & { locale: string }) =>

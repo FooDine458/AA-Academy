@@ -27,6 +27,12 @@ export function formatPeriodLabel(period: string, groupBy: ReportGroupBy) {
   return (groupBy === "day" ? dayFormatter : monthFormatter).format(date);
 }
 
+/** For tables and files, where a day needs its year. */
+export const formatPeriodCell = (period: string, groupBy: ReportGroupBy) => {
+  const label = formatPeriodLabel(period, groupBy);
+  return groupBy === "day" ? `${label} ${period.slice(0, 4)}` : label;
+};
+
 /** Column chart of registrations per period; the latest period is highlighted. */
 export function PeriodChart({
   rows,

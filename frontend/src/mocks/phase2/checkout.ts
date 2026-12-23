@@ -335,12 +335,11 @@ const findOrder = async (payToken: unknown) =>
 const answer = async (order: StoredOrder, status = 200) =>
   HttpResponse.json({ order: await view(order.payToken) }, { status });
 
-/** A single enrollment keeps its seat longer for a transfer; no hold is ever shortened. */
+/** Seats are kept longer for a transfer; a membership has none. No hold is ever shortened. */
 async function transferPayBy(order: StoredOrder) {
-  const enrolledAt =
-    order.type === "enrollment"
-      ? (await readRegistrations()).find((r) => r.reference === order.reference)?.enrolledAt
-      : undefined;
+  // A group's seats were all made at its registration.
+  const reference = order.enrollments[0]?.reference;
+  const enrolledAt = (await readRegistrations()).find((r) => r.reference === reference)?.enrolledAt;
   if (!enrolledAt) return order.payBy;
   const { transferHoldHours } = await readSettings();
   const until = Date.parse(enrolledAt) + transferHoldHours * 3_600_000;

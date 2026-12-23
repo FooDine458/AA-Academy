@@ -1,11 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { ExternalLinkIcon, MenuIcon, ShieldAlertIcon, XIcon } from "lucide-react";
+import {
+  ExternalLinkIcon,
+  MenuIcon,
+  PanelLeftCloseIcon,
+  ShieldAlertIcon,
+  XIcon,
+} from "lucide-react";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +30,14 @@ import { activeNavItem, canAccessAdminPath, visibleNavItems } from "../nav";
 import { ADMIN_BTN_PRIMARY } from "./AdminPage";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { useNavCounts } from "./useNavCounts";
+
+// A display preference only, kept for a year so the menu stays closed after a reload.
+const MENU_CLOSED = "admin_menu=closed";
+const readMenuClosed = () =>
+  typeof document !== "undefined" && document.cookie.split("; ").includes(MENU_CLOSED);
+const saveMenuClosed = (closed: boolean) => {
+  document.cookie = `${MENU_CLOSED}; path=/admin; max-age=${closed ? 31_536_000 : 0}; samesite=lax`;
+};
 
 function CenteredCard({ children }: { children: ReactNode }) {
   return (
@@ -90,7 +105,7 @@ function SidebarContent({
             height={1302}
             priority
             sizes="(max-width: 640px) 145px, 166px"
-            className="h-7 sm:h-8 w-auto max-w-full object-contain"
+            className="h-7 w-auto max-w-full object-contain"
           />
         </span>
       </NextLink>
@@ -187,8 +202,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { status, user } = useSession();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Safe to read here: the first render shows the loading text, never the menu.
+  const [menuClosed, setMenuClosed] = useState(readMenuClosed);
+  const openMenuRef = useRef<HTMLButtonElement>(null);
+  const closeMenuRef = useRef<HTMLButtonElement>(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const passwordTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  /** Desktop menu. The used button disappears, so focus moves to the one that undoes it. */
+  function toggleMenu(closed: boolean) {
+    flushSync(() => setMenuClosed(closed));
+    saveMenuClosed(closed);
+    (closed ? openMenuRef : closeMenuRef).current?.focus();
+  }
 
   if (status === "loading") {
     return (
@@ -257,7 +283,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {t("skipToContent")}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-admin-sidebar lg:flex">
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-admin-sidebar",
+          !menuClosed && "lg:flex",
+        )}
+      >
+        <button
+          ref={closeMenuRef}
+          type="button"
+          onClick={() => toggleMenu(true)}
+          aria-label={t("closeMenu")}
+          title={t("closeMenu")}
+          className="absolute top-7 right-2.5 z-10 flex size-7 cursor-pointer items-center justify-center rounded-lg text-white/70 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
+        >
+          <PanelLeftCloseIcon aria-hidden="true" className="size-4" />
+        </button>
         <SidebarContent
           role={role}
           pathname={pathname}
@@ -268,11 +309,27 @@ export function AdminShell({ children }: { children: ReactNode }) {
         />
       </aside>
 
-      <div className="flex min-h-svh flex-col lg:pl-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-admin-border bg-admin-bg/95 px-4 backdrop-blur lg:hidden">
+      <div className={cn("flex min-h-svh flex-col", !menuClosed && "lg:pl-60")}>
+        <header
+          className={cn(
+            "sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-admin-border bg-admin-bg/95 px-4 backdrop-blur",
+            !menuClosed && "lg:hidden",
+          )}
+        >
+          <Button
+            ref={openMenuRef}
+            variant="ghost"
+            size="icon"
+            aria-label={t("openMenu")}
+            title={t("openMenu")}
+            className="hidden lg:inline-flex"
+            onClick={() => toggleMenu(false)}
+          >
+            <MenuIcon className="size-5" />
+          </Button>
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={t("openMenu")}>
+              <Button variant="ghost" size="icon" aria-label={t("openMenu")} className="lg:hidden">
                 <MenuIcon className="size-5" />
               </Button>
             </SheetTrigger>
@@ -294,7 +351,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               />
             </SheetContent>
           </Sheet>
-          <span className="flex items-center rounded-lg bg-admin-sidebar px-3 py-2">
+          <span className="flex items-center">
             <Image
               src="/academylogo.png"
               alt={t("brand")}
