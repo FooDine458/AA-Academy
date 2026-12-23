@@ -286,13 +286,13 @@ PDF WBS P2.5 and PDF section 10. Depends: D25 to D28.
 
 ## P2.6 Hardening, release and UAT (Weeks 7 to 8)
 
-- [ ] **P2.6-01 E2E tests** (BOTH). Playwright against the sandbox: pay, member discount, early bird, buy 1 get 1, group registration, refund, bank transfer verification, attendance to eligibility to issue to QR scan to revoke.
+- [ ] **P2.6-01 E2E tests** (BOTH; all listed flows run on sample data 2026-12-23; the sandbox run needs the backend). Playwright against the sandbox: pay, member discount, early bird, buy 1 get 1, group registration, refund, bank transfer verification, attendance to eligibility to issue to QR scan to revoke.
 - [ ] **P2.6-02 Concurrency and replay tests** (BE). 50 simultaneous requests for one seat; replayed and out-of-order callbacks; duplicate job runs.
-- [ ] **P2.6-03 Security and RBAC review** (BOTH). `claude-security` scan of payments and certificates; permission tests for every role; direct-URL tests for invoices and certificates of other users.
+- [ ] **P2.6-03 Security and RBAC review** (BOTH; frontend role tests for every endpoint and a manual review done 2026-12-23; the `claude-security` scan is not run yet). `claude-security` scan of payments and certificates; permission tests for every role; direct-URL tests for invoices and certificates of other users.
 - [ ] **P2.6-04 Money audit** (BOTH + BIZ). Finance reconciles a week of test transactions to the cent.
 - [ ] **P2.6-05 UAT** (BOTH + BIZ). Product Owner, Finance, Coordinator and a trainer run the gate checklist on staging. Log, fix, retest.
 - [ ] **P2.6-06 Go-live checklist** (BOTH + BIZ). Live provider credentials, a small real payment and a refund, Finance sign-off, rollback plan, feature flags on.
-- [ ] **P2.6-07 Manuals and training** (BOTH). Short guides for Finance, Coordinators and Trainers; update `docs/runbook.md` (payments down, failed callbacks, restore).
+- [ ] **P2.6-07 Manuals and training** (BOTH; first drafts in `docs/guides/` and `docs/runbook.md` 2026-12-23; check on staging). Short guides for Finance, Coordinators and Trainers; update `docs/runbook.md` (payments down, failed callbacks, restore).
 - [ ] **P2.6-08 Phase 2 sign-off** (BOTH + BIZ). Gate ticked, known issues listed. Milestone M2.
 
 ## Phase 2 cut list

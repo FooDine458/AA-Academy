@@ -2,6 +2,20 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-23 23:00 | P2.6-01, P2.6-03, P2.6-07: tests, access review and guides, frontend part | in progress
+
+- Branch: main (direct push, as agreed with the user).
+- Done (P2.6-01): `e2e/phase2-flow.spec.ts` covers early bird, member price, Buy 1 Get 1, KHQR payment then refund, bank transfer then verification, and attendance to result to certificate to revoked. Group registration has its own test. All on sample data.
+- Done (P2.6-03): `mocks/phase2/access.test.ts` checks every Phase 2 endpoint for every role and signed out, against the plan's permission table. A new endpoint fails the test until it is listed. Manual review: pages with a one-time token in the address no longer send it in Referer headers, and every page now refuses to be shown in a frame.
+- Done (P2.6-07): draft guides for the Accountant, Trainer Management and trainers in `docs/guides/`, and a payments section in `docs/runbook.md`.
+- Not done: the `claude-security` scan (needs the user's go-ahead). The sandbox E2E run. P2.6-02 is backend work. P2.6-04, 05, 06 and 08 need Finance, testers, live payment details and staging.
+- Gap found: the plan lets Trainer Management and the Administrator mark attendance and enter results, and the API allows it, but only trainers have a screen for it.
+- Next step: run the `claude-security` scan of payments and certificates.
+- Files touched: frontend/e2e/phase2-flow.spec.ts, frontend/src/mocks/phase2/access.test.ts, frontend/next.config.ts, frontend/src/app/[locale]/(auth)/**, docs/{guides/**,runbook.md,progress.md}, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (593), E2E with flags on ✓ (29), production build with flags on ✓ and off ✓. No screen changed. The guides were checked against the screen labels and the contract, not by staff.
+- Blockers / questions: should Trainer Management get a screen to mark attendance?
+- Requests for backend: the API should send `X-Content-Type-Options: nosniff` on files, and apply the same role table as `access.test.ts`.
+
 ## 2026-12-23 22:40 | P2.5-07, P2.5-13, P2.5-15: issue many, status filter, audit log filters, frontend | done on mocks
 
 - Branch: main (direct push, as agreed with the user).

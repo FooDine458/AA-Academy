@@ -182,6 +182,46 @@ Restore into a scratch database first; only restore over production as a last re
 - **Config rollback:** keep the previous `.env` in the deploy user's password manager; restart the
   affected service after restoring it.
 
+## Payments (Phase 2)
+
+**Draft (P2.6-07).** Nothing here is tested. The payment backend does not exist yet, so confirm each
+step on staging (P2.6-06) and fill in the `<placeholders>`.
+
+Never mark a payment as paid in the database by hand. An order is confirmed by the backend after it
+checks with Bakong, or by the Accountant on the Payments page.
+
+### Bakong is down, or KHQR payments do not confirm
+
+1. Check the API logs for Bakong errors: `docker compose -f docker-compose.prod.yml logs --tail=500 api`.
+   Check the Bakong status with `<provider contact>`.
+2. Tell the Accountant. Ask payers who already paid not to pay again.
+3. Bank transfer keeps working and does not need Bakong.
+4. If it lasts, hide the payment pages: set `NEXT_PUBLIC_FEATURE_PAYMENTS=disabled`, rebuild `web` and
+   restart it. The flag is read at build time, so a restart alone changes nothing. Open pay links stop
+   working while it is off.
+5. When Bakong is back, run `<status check for all open payments>`. Then the Accountant uploads the
+   settlement report under Reconciliation for those days and works through every mismatch.
+
+### Callbacks fail or arrive late
+
+1. Look for rejected or failed callbacks in the API logs. A wrong signature can mean a changed key or a
+   forged call. Do not switch the check off.
+2. A missing callback does not lose the payment: the API also asks Bakong while the payer's page is open,
+   and once more before the hold is released. Check that the job that releases holds is running:
+   `<queue command>`.
+3. Money that arrives after a hold ended shows as "Under review", and the released seat is not taken
+   back. The Accountant approves or returns it.
+
+### After restoring a backup
+
+Payments made after the backup are missing, although the money was received.
+
+1. Keep `web` and `api` stopped until the restore is done.
+2. Turn the scheduled jobs on last, so they do not release seats or send emails from old data.
+3. Upload the settlement report for the time since the backup. "Not in our records" lists the lost
+   payments. Contact those payers before their seats go to someone else.
+4. Check the newest `ENR-`, `PAY-` and `CERT-` numbers against sent emails, so none is given out twice.
+
 ## Backend handoff notes (when T0.4/T5.2–T5.10 land)
 
 - Publish `backend/openapi.json` from Swagger and run `cd frontend && pnpm api:types`.

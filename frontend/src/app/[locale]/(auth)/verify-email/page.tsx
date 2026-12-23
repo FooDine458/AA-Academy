@@ -8,7 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Auth.verify");
-  return pageMetadata(t("metaTitle"));
+  // The address holds a one-time token: keep it out of Referer headers.
+  return { ...(await pageMetadata(t("metaTitle"))), referrer: "no-referrer" };
 }
 
 export default function Page() {

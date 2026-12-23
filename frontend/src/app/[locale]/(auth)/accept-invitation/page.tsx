@@ -10,7 +10,12 @@ import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Auth.acceptInvitation");
-  return { ...(await pageMetadata(t("metaTitle"))), robots: { index: false } };
+  // The address holds a one-time token: keep it out of Referer headers.
+  return {
+    ...(await pageMetadata(t("metaTitle"))),
+    robots: { index: false },
+    referrer: "no-referrer",
+  };
 }
 
 // P2.1-08: the link in a trainer invitation email.
