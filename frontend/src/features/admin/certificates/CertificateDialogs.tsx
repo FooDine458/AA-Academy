@@ -34,24 +34,28 @@ function FormError({ children }: { children: string }) {
   );
 }
 
-/** The confirmation the contract asks for: it names the person before anything is sent. */
+/** The confirmation the contract asks for: it names everyone before anything is sent. */
 export function IssueDialogBody({
-  person,
+  people,
+  revoked,
   onBusy,
   onCancel,
   onIssued,
   onStale,
 }: {
-  person: CertificateCandidate;
+  people: CertificateCandidate[];
+  /** References whose earlier certificate was revoked, so approving again is a clear choice. */
+  revoked: ReadonlySet<string>;
   onBusy: (busy: boolean) => void;
   onCancel: () => void;
-  onIssued: (certificate: AdminCertificate) => void;
+  onIssued: (certificates: AdminCertificate[]) => void;
   /** The list is out of date, so the screen loads it again. */
   onStale: () => void;
 }) {
   const t = useTranslations("Admin.certificates.issueDialog");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const count = people.length;
 
   async function confirm() {
     if (saving) return;
@@ -59,40 +63,59 @@ export function IssueDialogBody({
     setSaving(true);
     onBusy(true);
     try {
-      const { certificates } = await issueCertificates([person.reference]);
+      const { certificates } = await issueCertificates(people.map((p) => p.reference));
       onBusy(false);
-      onIssued(certificates[0]!);
+      onIssued(certificates);
     } catch (e) {
       onBusy(false);
       setSaving(false);
       if (errorStatus(e) === 401) return;
       const body = bodyOf(e);
       if (body?.code === "not_eligible" || body?.code === "already_issued") {
-        setError(t(`errors.${body.code}`, { name: person.name }));
-        onStale();
+        const refused = people.filter((p) => body.references?.includes(p.reference));
+        const names = (refused.length ? refused : people)
+          .map((p) => `${p.name} (${p.courseCode})`)
+          .join(", ");
+        setError(t(`errors.${body.code}`, { name: names }));
       } else {
         setError(t(errorStatus(e) === 403 ? "errors.forbidden" : "errors.generic"));
       }
+      // Also after a lost answer: the certificates may have been issued.
+      onStale();
     }
   }
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{t("title", { name: person.name })}</DialogTitle>
-        <DialogDescription>{t("description")}</DialogDescription>
+        <DialogTitle>{t("title", { count, name: people[0]!.name })}</DialogTitle>
+        <DialogDescription>{t("description", { count })}</DialogDescription>
       </DialogHeader>
-      <p className="rounded-md border border-admin-border px-3 py-2 text-[11px] text-admin-muted">
-        <span className="font-mono">{person.studentId}</span> ·{" "}
-        <span className="font-mono">{person.courseCode}</span> · {person.courseTitle}
-      </p>
+      <ul
+        tabIndex={count > 1 ? 0 : undefined}
+        aria-label={t("people")}
+        className="max-h-60 overflow-y-auto rounded-md border border-admin-border px-3 py-2 text-[11px] text-admin-muted outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"
+      >
+        {people.map((p) => (
+          <li key={p.reference} className="py-1">
+            {count > 1 ? (
+              <span className="block text-[13px] font-semibold text-admin-ink">{p.name}</span>
+            ) : null}
+            <span className="font-mono">{p.studentId}</span> ·{" "}
+            <span className="font-mono">{p.courseCode}</span> · {p.courseTitle}
+            {revoked.has(p.reference) ? (
+              <span className="block font-semibold text-destructive">{t("revokedBefore")}</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
       {error ? <FormError>{error}</FormError> : null}
       <DialogFooter className="mt-2">
         <Button type="button" variant="cancel" disabled={saving} onClick={onCancel} autoFocus>
           {t("cancel")}
         </Button>
         <Button type="button" disabled={saving} onClick={() => void confirm()}>
-          {saving ? t("saving") : t("confirm")}
+          {saving ? t("saving") : t("confirm", { count })}
         </Button>
       </DialogFooter>
     </>

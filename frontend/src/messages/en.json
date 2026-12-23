@@ -3198,7 +3198,18 @@
         "mismatch_resolved": "Resolved mismatch"
       },
       "exporting": "Exporting…",
-      "exportError": "The export could not be made. Try again."
+      "exportError": "The export could not be made. Try again.",
+      "emptyFiltered": "No entries match these filters.",
+      "filters": {
+        "legend": "Filter the audit log",
+        "user": "User",
+        "allUsers": "All users",
+        "type": "Type",
+        "allTypes": "All types",
+        "from": "From",
+        "to": "To",
+        "clear": "Clear filters"
+      }
     },
     "certificates": {
       "subtitle": "Issue, revoke and track QR-verifiable certificates",
@@ -3220,14 +3231,16 @@
         "empty": "No one is waiting for a certificate.",
         "issue": "Issue",
         "issueOne": "Issue certificate to {name}",
-        "attendance": "Attendance {rate}%"
+        "attendance": "Attendance {rate}%",
+        "issueAll": "Issue all {count}",
+        "issueFirst": "Issue first {count}"
       },
       "tableTitle": "Issued certificates",
       "searchLabel": "Search certificates",
       "searchPlaceholder": "Search CERT-, name or code",
       "loading": "Loading certificates",
       "empty": "No certificates issued yet.",
-      "emptyFiltered": "No certificates match your search.",
+      "emptyFiltered": "No certificates match these filters.",
       "qrNote": "Each certificate carries a QR code with a private link. Scanning it shows only the name, course, dates and Valid or Revoked.",
       "columns": {
         "number": "Certificate",
@@ -3248,7 +3261,7 @@
       "pdfRevoked": "{number} is revoked, so its PDF is not available.",
       "revoke": "Revoke",
       "revokeLabel": "Revoke {number}",
-      "issuedNotice": "Issued certificate {number}.",
+      "issuedNotice": "{count, plural, one {Issued certificate {number}.} other {Issued # certificates: {number}.}}",
       "revokedNotice": "{number} is revoked.",
       "close": "Close",
       "loadErrorTitle": "Certificates could not be loaded",
@@ -3256,17 +3269,19 @@
       "retry": "Try again",
       "refreshError": "The page could not be refreshed. It may be out of date.",
       "issueDialog": {
-        "title": "Issue a certificate to {name}?",
-        "description": "Confirming is your approval. This person gets a certificate and an email with the verification link and PDF.",
+        "title": "{count, plural, one {Issue a certificate to {name}?} other {Issue # certificates?}}",
+        "description": "{count, plural, one {Confirming is your approval. This person gets} other {Confirming is your approval for everyone below. Each person gets}} a certificate and an email with the verification link and PDF.",
         "cancel": "Cancel",
-        "confirm": "Issue certificate",
+        "confirm": "{count, plural, one {Issue certificate} other {Issue # certificates}}",
         "saving": "Issuing",
         "errors": {
-          "not_eligible": "Nothing was issued. {name} is no longer eligible.",
-          "already_issued": "Nothing was issued. {name} already has a certificate.",
+          "not_eligible": "No new certificates were issued. No longer eligible: {name}.",
+          "already_issued": "No new certificates were issued. Already issued: {name}.",
           "forbidden": "Your role cannot issue certificates.",
-          "generic": "The certificate could not be issued. Try again."
-        }
+          "generic": "We could not confirm that this was issued. Check the issued list before you try again."
+        },
+        "people": "People who get a certificate",
+        "revokedBefore": "An earlier certificate for this course was revoked."
       },
       "revokeDialog": {
         "title": "Revoke {number}?",
@@ -3284,7 +3299,9 @@
           "forbidden": "Your role cannot revoke certificates.",
           "generic": "The certificate could not be revoked. Try again."
         }
-      }
+      },
+      "filter": "Filter certificates",
+      "all": "All"
     },
     "finance": {
       "loadErrorTitle": "Could not load this page",

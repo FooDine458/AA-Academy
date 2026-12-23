@@ -22,6 +22,7 @@ import {
   ADMIN_PANEL,
   AdminPageHeader,
   AdminStatCard,
+  FilterPill,
 } from "../components/AdminPage";
 import { SearchBox } from "../components/SearchBox";
 import {
@@ -42,11 +43,12 @@ type Loaded = {
   allTime: CertificateReport;
   month: CertificateReport;
 };
-type Target = { issue: CertificateCandidate } | { revoke: AdminCertificate };
-type Notice = { kind: "issued" | "revoked"; number: string };
+type Target = { issue: CertificateCandidate[] } | { revoke: AdminCertificate };
+type Notice = { kind: "issued" | "revoked"; numbers: string[] };
 type PdfError = { number: string; key: "pdfError" | "pdfNotFound" | "pdfRevoked" };
 
 const CARD = cn(ADMIN_PANEL, "min-w-0 rounded-[20px] px-6 py-[22px]");
+const STATUSES = ["valid", "revoked"] as const;
 const COLUMNS = ["number", "student", "course", "issued", "status", "actions"] as const;
 const rowButton =
   "cursor-pointer rounded-sm font-bold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-admin-ink/20 aria-disabled:cursor-wait aria-disabled:opacity-60";
@@ -74,7 +76,9 @@ export function CertificatesScreen() {
   const tCert = useTranslations("Admin.certificates");
   const { user } = useSession();
   const canManage = Boolean(user && can(user.role, "certificates.manage"));
-  const search = useSearchParams().get("q") ?? "";
+  const params = useSearchParams();
+  const search = params.get("q") ?? "";
+  const status = STATUSES.find((s) => s === params.get("status"));
   // Undefined until the first load works; a later failed reload keeps the old rows.
   const [data, setData] = useState<Loaded>();
   const [failed, setFailed] = useState(false);
@@ -127,12 +131,13 @@ export function CertificatesScreen() {
   };
   const needle = search.trim().toLowerCase();
   // shortcut: every match is on one page; add paging when certificates reach a few hundred.
-  const rows = (data?.certificates ?? []).filter((c) =>
+  const found = (data?.certificates ?? []).filter((c) =>
     [c.number, c.studentName, c.studentId, c.reference, c.courseCode]
       .join(" ")
       .toLowerCase()
       .includes(needle),
   );
+  const rows = found.filter((c) => !status || c.status === status);
   const codes = [...new Set(data?.candidates.map((c) => c.courseCode))].join(", ");
 
   function openDialog(next: Target, from: HTMLElement) {
@@ -224,7 +229,10 @@ export function CertificatesScreen() {
           className="flex scroll-mt-20 items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold break-words text-status-open outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/25"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {tCert(`${notice.kind}Notice`, { number: notice.number })}
+          {tCert(`${notice.kind}Notice`, {
+            count: notice.numbers.length,
+            number: notice.numbers.join(", "),
+          })}
         </p>
       ) : null}
       {pdfFailed ? (
@@ -279,12 +287,24 @@ export function CertificatesScreen() {
             candidates={data?.candidates}
             canIssue={canManage}
             headingRef={readyRef}
-            onIssue={(person, from) => openDialog({ issue: person }, from)}
+            onIssue={(people, from) => openDialog({ issue: people }, from)}
           />
           <section aria-labelledby="issued-title" className={CARD}>
             <h2 id="issued-title" className="text-lg leading-snug font-bold">
               {tCert("tableTitle")}
             </h2>
+            <div role="group" aria-label={tCert("filter")} className="mt-3 flex flex-wrap gap-1.5">
+              {([undefined, ...STATUSES] as const).map((key) => (
+                <FilterPill
+                  key={key ?? "all"}
+                  active={status === key}
+                  count={data ? found.filter((c) => !key || c.status === key).length : undefined}
+                  onClick={() => setQuery({ status: key ?? "" })}
+                >
+                  {tCert(key ? `status.${key}` : "all")}
+                </FilterPill>
+              ))}
+            </div>
             <div className="relative mt-3 overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
                 <caption className="sr-only">{tCert("tableTitle")}</caption>
@@ -307,7 +327,7 @@ export function CertificatesScreen() {
                   {!data
                     ? message(tCert("loading"))
                     : rows.length === 0
-                      ? message(tCert(needle ? "emptyFiltered" : "empty"))
+                      ? message(tCert(needle || status ? "emptyFiltered" : "empty"))
                       : rows.map((c) => (
                           <tr
                             key={c.number}
@@ -389,10 +409,17 @@ export function CertificatesScreen() {
         >
           {target && "issue" in target ? (
             <IssueDialogBody
-              person={target.issue}
+              people={target.issue}
+              revoked={
+                new Set(
+                  (data?.certificates ?? [])
+                    .filter((c) => c.status === "revoked")
+                    .map((c) => c.reference),
+                )
+              }
               onBusy={(value) => (busy.current = value)}
               onCancel={() => setDialogOpen(false)}
-              onIssued={(c) => finish({ kind: "issued", number: c.number })}
+              onIssued={(all) => finish({ kind: "issued", numbers: all.map((c) => c.number) })}
               onStale={reload}
             />
           ) : target ? (
@@ -400,7 +427,7 @@ export function CertificatesScreen() {
               certificate={target.revoke}
               onBusy={(value) => (busy.current = value)}
               onCancel={() => setDialogOpen(false)}
-              onRevoked={(c) => finish({ kind: "revoked", number: c.number })}
+              onRevoked={(c) => finish({ kind: "revoked", numbers: [c.number] })}
               onStale={reload}
             />
           ) : null}

@@ -15,3 +15,29 @@ export async function login(
   await page.waitForURL((url) => !url.pathname.endsWith("/login"), { timeout: 15_000 });
   await expect(page).not.toHaveURL(/\/login/);
 }
+
+/**
+ * Remembers the Phase 2 mock data the page touches, so a test that changes it can put it back
+ * and be run again. Call it before the first page load; the first value seen is the one restored.
+ */
+export function keepMockData(page: Page) {
+  const before = new Map<string, Promise<unknown>>();
+  page.on("response", (response) => {
+    const url = response.url();
+    if (!url.includes("/dev/mock-phase2?") || response.request().method() !== "GET") return;
+    if (!before.has(url))
+      before.set(
+        url,
+        response.json().then(
+          (body: { value: unknown }) => body.value,
+          () => undefined,
+        ),
+      );
+  });
+  return async () => {
+    for (const [url, saved] of before) {
+      const value = await saved;
+      if (value !== undefined) await page.request.put(url, { data: { value } });
+    }
+  };
+}

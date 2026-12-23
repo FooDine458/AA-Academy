@@ -273,15 +273,15 @@ PDF WBS P2.5 and PDF section 10. Depends: D25 to D28.
 - [ ] **P2.5-04 Assessment results** (BOTH; admin frontend built on mocks 2026-12-22). Trainer enters pass or fail or a score per enrollment for batches that need an assessment.
 - [ ] **P2.5-05 Completion rules** (BE). Per course: minimum attendance and assessment requirement (D26). Compute `eligible` per enrollment. Done when: boundary cases (exactly 80%, one session short) are tested.
 - [ ] **P2.5-06 Certificate model** (BE). `CERT-2026-00001` from a locked yearly sequence; a separate random verification token (at least 128 bits, not derived from the number); status valid or revoked; issued by, issued at, revoked at and reason. Certificates are never deleted.
-- [ ] **P2.5-07 Issue flow** (BOTH; admin frontend built on mocks 2026-12-22; issues one at a time, as in the admin design). Admin sees the eligible list and issues one or many after an explicit approval step (PDF risk: issuance approval); the student is emailed.
+- [ ] **P2.5-07 Issue flow** (BOTH; admin frontend built on mocks 2026-12-22; "Issue all" for up to 100 people added 2026-12-23). Admin sees the eligible list and issues one or many after an explicit approval step (PDF risk: issuance approval); the student is emailed.
 - [ ] **P2.5-08 Certificate PDF** (BE). Student name, course title and code, dates, issue date, signature, QR code (PDF section 10). Embed a Khmer-capable font; test with a Khmer name and a long English name.
 - [ ] **P2.5-09 QR and verification API** (BE). The QR encodes `/verify/<token>`. Done when: three different phone QR readers open the right page from a printed certificate at normal size.
 - [ ] **P2.5-10 Public verification page** (FE; frontend built on mocks 2026-12-23, rate limit is backend work). Enter a token or number; show the minimal fields from D28 and Valid or Revoked. Rate limit lookups and give the same answer for "not found" and "malformed".
 - [ ] **P2.5-11 Revocation** (BOTH; admin frontend built on mocks 2026-12-22 for the admin side). Admin revokes with a reason; the verify page shows Revoked; audited. A re-issue gets a new number.
 - [ ] **P2.5-12 My certificates** (FE; frontend built on mocks 2026-12-23). List, download PDF, copy verification link.
-- [ ] **P2.5-13 Admin certificates page** (FE; admin frontend built on mocks 2026-12-22; no status filter, as in the admin design). List, search, filter by status, issue, revoke.
+- [ ] **P2.5-13 Admin certificates page** (FE; admin frontend built on mocks 2026-12-22; status filter added 2026-12-23). List, search, filter by status, issue, revoke.
 - [ ] **P2.5-14 Phase 2 reports** (BOTH; frontend built on mocks 2026-12-23). Enrollments by batch and status, attendance, subscriptions (active, new, expiring), revenue, discounts given by promotion, certificates issued and revoked. Count verification lookups for the later "verified" KPI.
-- [ ] **P2.5-15 Audit log viewer** (BOTH; admin frontend built on mocks 2026-12-22; no filters, as in the admin design). Admin: who, what, when, filters by user, object and date. Read-only.
+- [ ] **P2.5-15 Audit log viewer** (BOTH; admin frontend built on mocks 2026-12-22; filters added 2026-12-23). Admin: who, what, when, filters by user, object and date. Read-only.
 - [ ] **P2.5-16 System settings** (BOTH; admin frontend built on mocks 2026-12-22). Admin: stacking on or off, hold times, grace days, default completion values.
 
 ## P2.6 Hardening, release and UAT (Weeks 7 to 8)

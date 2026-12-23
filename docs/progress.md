@@ -2,6 +2,19 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-23 22:40 | P2.5-07, P2.5-13, P2.5-15: issue many, status filter, audit log filters, frontend | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done: on `/admin/certificates`, "Issue all" lists everyone who is ready and issues after one approval (all or none, 100 at most). It marks anyone whose earlier certificate was revoked. The list has All, Valid and Revoked filters.
+- Done: the audit log filters by user, object type and date. The filters are in the address, and the export follows them.
+- Done after the advisor review: 7 findings fixed. If the answer to an issue request is lost, the page now says it could not confirm, and loads the lists again.
+- Not done: picking some people out of the list. Issue those one by one.
+- Next step: P2.6-01 (more E2E tests on sample data), then the frontend part of P2.6-03 and drafts for P2.6-07.
+- Files touched: frontend/src/features/admin/{certificates,audit-log}/**, frontend/src/messages/en.json, frontend/e2e/{admin-certificates.spec,helpers}.ts, PLAN-PHASES-2-4.md, docs/progress.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (528), E2E with flags on ✓ (23), production build with flags on ✓ and off ✓. Browser: both screens at 375 and 1280 px, and "Issue all" by keyboard. No screen reader test.
+- Blockers / questions: none.
+- Requests for backend: allow only one valid certificate per enrollment in the database, so two issue requests at once cannot both succeed.
+
 ## 2026-12-23 22:20 | P2.5-10, P2.5-12, P2.5-14 and groups paying straight away (P2.4-06), frontend | done on mocks
 
 - Branch: main (direct push, as agreed with the user).
