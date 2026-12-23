@@ -198,3 +198,75 @@ test("attendance and a result make a student ready; the certificate checks as Va
     await restore();
   }
 });
+
+// P2.5-01, P2.5-02: Trainer Management marks for a trainer who could not, on the batch page.
+test("Trainer Management corrects attendance and enters a result on the batch page", async ({
+  page,
+}) => {
+  const restore = keepMockData(page);
+  const student = "TEP Vuthy";
+  await login(page, "coordinator@example.com", { next: "/admin/batches/crs-2026-00001" });
+  const marks = page.getByRole("heading", { name: "Attendance", exact: true });
+  await expect(marks.or(page.getByText("You cannot open this page"))).toBeVisible({
+    timeout: 15_000,
+  });
+  test.skip((await marks.count()) === 0, "the trainer portal flag is off");
+
+  try {
+    const summary = page
+      .getByRole("table", { name: "Attendance by student" })
+      .getByRole("row")
+      .filter({ hasText: student });
+    await expect(summary).toContainText("100%");
+    await page.getByRole("list", { name: "Sessions" }).getByRole("button").first().click();
+    await page
+      .getByRole("group", { name: student })
+      .getByRole("button", { name: "Absent" })
+      .click();
+    await page.getByRole("button", { name: "Save attendance" }).click();
+    await expect(page.getByText("Attendance saved.")).toBeFocused({ timeout: 15_000 });
+    // The rates below follow without a reload.
+    await expect(summary.filter({ hasText: "50%" })).toBeVisible({ timeout: 15_000 });
+
+    await page.getByRole("combobox", { name: student }).selectOption("pass");
+    await page.getByRole("button", { name: "Save results" }).click();
+    await expect(page.getByText("Results saved.")).toBeFocused({ timeout: 15_000 });
+    await expect(page.getByText("Attendance and results can still be corrected.")).toBeVisible();
+  } finally {
+    await restore();
+  }
+});
+
+test("Cancelling a student on the batch page keeps the unsaved marks of the others", async ({
+  page,
+}) => {
+  const restore = keepMockData(page);
+  const store = "/dev/mock-registrations";
+  await login(page, "coordinator@example.com", { next: "/admin/batches/crs-2026-00002" });
+  const marks = page.getByRole("heading", { name: "Attendance", exact: true });
+  await expect(marks.or(page.getByText("You cannot open this page"))).toBeVisible({
+    timeout: 15_000,
+  });
+  test.skip((await marks.count()) === 0, "the trainer portal flag is off");
+  const registrations = await (await page.request.get(store)).json();
+
+  try {
+    await page.getByRole("list", { name: "Sessions" }).getByRole("button").first().click();
+    const late = page
+      .getByRole("group", { name: "TEP Vuthy" })
+      .getByRole("button", { name: "Late" });
+    await late.click();
+    await page.getByRole("button", { name: "Cancel the registration of MAO Sreypov" }).click();
+    await page.getByRole("button", { name: "Cancel registration", exact: true }).click();
+    await expect(page.getByText("The registration of MAO Sreypov is cancelled.")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("group", { name: "MAO Sreypov" })).toHaveCount(0);
+    await expect(late).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Save attendance" }).click();
+    await expect(page.getByText("Attendance saved.")).toBeFocused({ timeout: 15_000 });
+  } finally {
+    await page.request.put(store, { data: registrations });
+    await restore();
+  }
+});

@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-23 23:30 | P2.5-02 Attendance and results for staff, frontend | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done: Trainer Management and the Administrator can mark attendance and enter results on `/admin/batches/[id]`, with the same sections as the trainer's page. They stay open after the batch is completed, as the contract allows. The rates below follow each save.
+- Next step: the `claude-security` scan of payments and certificates (P2.6-03), agreed with the user.
+- Files touched: frontend/src/features/admin/{batches/BatchDetailScreen.tsx,trainer-portal/**}, frontend/src/messages/en.json, frontend/e2e/phase2-flow.spec.ts, docs/{guides/trainer-management,progress,sitemap}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (593), Playwright ✓ (31), builds with flags on and off ✓. Checked at 375 and 1280 px. Advisor review: 3 findings, all fixed. Not checked with a screen reader.
+- Blockers / questions: none.
+- Requests for backend: none; the endpoints already allow both roles in the contract.
+
 ## 2026-12-23 23:00 | P2.6-01, P2.6-03, P2.6-07: tests, access review and guides, frontend part | in progress
 
 - Branch: main (direct push, as agreed with the user).

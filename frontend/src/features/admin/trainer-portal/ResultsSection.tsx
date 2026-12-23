@@ -13,11 +13,11 @@ import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 import { ADMIN_PANEL } from "../components/AdminPage";
-import { getAssessments, saveAssessments, type Assessments, type TrainerBatch } from "./api";
+import { getAssessments, saveAssessments, type Assessments, type MarkableBatch } from "./api";
 import { resultsFormSchema, type ResultsFormValues } from "./schema";
 import { LoadError, resultDrafts, useLoad } from "./shared";
 
-export function ResultsSection({ batch }: { batch: TrainerBatch }) {
+export function ResultsSection({ batch }: { batch: MarkableBatch }) {
   const tp = useTranslations("Admin.trainerPortal");
   const { data, error, retry, setData } = useLoad(batch.id, () => getAssessments(batch.id));
   return (
@@ -59,7 +59,7 @@ function ResultsForm({
   data,
   onSaved,
 }: {
-  batch: TrainerBatch;
+  batch: MarkableBatch;
   data: Assessments;
   onSaved: (data: Assessments) => void;
 }) {

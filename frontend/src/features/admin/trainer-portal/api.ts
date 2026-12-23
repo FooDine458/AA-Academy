@@ -20,6 +20,8 @@ export type TrainerBatch = {
   nextSession: { id: string; startsAt: string } | null;
   assessment: CompletionRules["assessment"];
 };
+/** What marking needs to know, so the staff batch page can use the same sections. */
+export type MarkableBatch = Pick<TrainerBatch, "id" | "status" | "venue" | "meetingUrl">;
 export type Session = {
   id: string;
   startsAt: string;

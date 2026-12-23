@@ -2,7 +2,7 @@
 
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/admin/button";
@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { ADMIN_BTN_OUTLINE, AdminPageHeader, DetailRow } from "../components/AdminPage";
 import { useLoad } from "../payments/useLoad";
 import { getBatchAttendance } from "../trainer-portal/api";
+import { AttendanceSection } from "../trainer-portal/AttendanceSection";
+import { ResultsSection } from "../trainer-portal/ResultsSection";
 import { BatchBadge, formatSession, LoadError } from "../trainer-portal/shared";
 import { AttendanceSummary } from "./AttendanceSummary";
 import { getBatch } from "./api";
@@ -33,6 +35,7 @@ export function BatchDetailScreen({ id }: { id: string }) {
   );
   const attendance = useLoad(id, () => getBatchAttendance(id));
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [changes, setChanges] = useState(0);
   const noticeRef = useRef<HTMLDivElement>(null);
 
   const back = (
@@ -64,9 +67,12 @@ export function BatchDetailScreen({ id }: { id: string }) {
   const over = batch.status === "completed" || batch.status === "cancelled";
   const archived = batch.courseStatus === "archived";
   const locked = over || archived;
+  // Staff mark for a trainer who could not. A completed batch can still be corrected.
+  const markable = batch.status !== "draft" && batch.status !== "cancelled";
 
   const onDone = (next: Notice) => {
     setNotice(next);
+    setChanges((n) => n + 1);
     detail.refresh();
     roster.refresh();
     attendance.refresh();
@@ -177,6 +183,26 @@ export function BatchDetailScreen({ id }: { id: string }) {
       </div>
 
       <SessionsSection {...shared} sessions={sessions} locked={locked} />
+      {/* The key loads the names again after a change such as a move. Unsaved marks are kept. */}
+      {markable && sessions.length ? (
+        <Suspense key={`marks-${changes}`}>
+          <AttendanceSection
+            batch={batch}
+            sessions={sessions}
+            // No batch reload: if it failed, the page and its unsaved forms would be lost.
+            onSaved={(session) => {
+              detail.set((d) => ({
+                ...d,
+                sessions: d.sessions.map((s) => (s.id === session.id ? session : s)),
+              }));
+              attendance.refresh();
+            }}
+          />
+        </Suspense>
+      ) : null}
+      {markable && batch.completionRules.assessment !== "none" ? (
+        <ResultsSection key={`results-${changes}`} batch={batch} />
+      ) : null}
       {sessions.length ? <AttendanceSummary code={batch.code} attendance={attendance} /> : null}
       <RosterSection {...shared} roster={roster} otherBatches={otherBatches} locked={locked} />
     </section>

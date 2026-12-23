@@ -22,11 +22,11 @@ A trainer needs a login to mark attendance. The Administrator sends it from the 
 
 ## During and after the course
 
-1. After each session, look at **Attendance by student** in the batch. "Not marked" means the trainer still has to mark that person.
-2. When the last session is over and everything is marked, choose **Mark completed**. The batch becomes read-only, and this cannot be undone.
+1. After each session, look at **Attendance by student** in the batch. "Not marked" means someone still has to mark that person. Normally the trainer does it. If they cannot, mark it yourself under **Attendance** on the same page and choose **Save attendance**.
+2. When the last session is over and everything is marked, choose **Mark completed**. The batch becomes read-only, and this cannot be undone. You can still correct attendance and results.
 3. Open **Certificates**. People who met the completion rule are under **Ready to issue**. The Administrator approves and issues them.
 
-If someone is missing from that list, check three things: every session is marked, their attendance reaches the minimum (usually 80%), and their result is entered if the course has an assessment.
+If someone is missing from that list, check three things: every session is marked, their attendance reaches the minimum (usually 80%), and their result is entered under **Assessment results** if the course has an assessment.
 
 ## Reports
 

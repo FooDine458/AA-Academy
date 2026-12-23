@@ -20,7 +20,7 @@ import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 import { ADMIN_BTN_OUTLINE, ADMIN_PANEL, DetailRow } from "../components/AdminPage";
-import { getAttendance, saveAttendance, type Session, type TrainerBatch } from "./api";
+import { getAttendance, saveAttendance, type Session, type MarkableBatch } from "./api";
 import { ATTENDANCE_STATUSES, marksSchema, type AttendanceStatus } from "./schema";
 import { attendanceDrafts, formatSession, khDay, LoadError, useLoad } from "./shared";
 
@@ -50,7 +50,7 @@ export function AttendanceSection({
   sessions,
   onSaved,
 }: {
-  batch: TrainerBatch;
+  batch: MarkableBatch;
   sessions: Session[];
   onSaved: (session: Session) => void;
 }) {
@@ -81,7 +81,7 @@ function Marking({
   session,
   onSaved,
 }: {
-  batch: TrainerBatch;
+  batch: MarkableBatch;
   sessions: Session[];
   session: Session;
   onSaved: (session: Session) => void;
@@ -94,7 +94,13 @@ function Marking({
   const [draft, setDraft] = useState(
     () => attendanceDrafts.get(batch.id) ?? { sessionId: session.id, marks: {} },
   );
-  const marks = draft.sessionId === session.id ? draft.marks : {};
+  const mine = draft.sessionId === session.id ? draft.marks : {};
+  // Staff can cancel or move someone while marks are unsaved; the API refuses marks for them.
+  const marks = data
+    ? Object.fromEntries(
+        Object.entries(mine).filter(([ref]) => data.rows.some((r) => r.reference === ref)),
+      )
+    : mine;
   const count = Object.keys(marks).length;
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);

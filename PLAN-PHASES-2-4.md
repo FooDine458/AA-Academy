@@ -268,7 +268,7 @@ PDF WBS P2.4. Depends: D17 to D21.
 PDF WBS P2.5 and PDF section 10. Depends: D25 to D28.
 
 - [ ] **P2.5-01 Attendance API** (BE). Attendance per session and enrollment (present, absent, late, excused); only an assigned trainer, Coordinator or Admin; later edits are audited.
-- [ ] **P2.5-02 Trainer attendance UI** (FE; admin frontend built on mocks 2026-12-22). Session roster, "mark all present", toggle, save. Must work well on a phone.
+- [ ] **P2.5-02 Trainer attendance UI** (FE; admin frontend built on mocks 2026-12-22; also on the staff batch page 2026-12-23). Session roster, "mark all present", toggle, save. Must work well on a phone.
 - [ ] **P2.5-03 Attendance reports** (BOTH; frontend built on mocks 2026-12-23). Attendance rate (attended sessions / scheduled sessions, PDF section 16) per student and per batch.
 - [ ] **P2.5-04 Assessment results** (BOTH; admin frontend built on mocks 2026-12-22). Trainer enters pass or fail or a score per enrollment for batches that need an assessment.
 - [ ] **P2.5-05 Completion rules** (BE). Per course: minimum attendance and assessment requirement (D26). Compute `eligible` per enrollment. Done when: boundary cases (exactly 80%, one session short) are tested.
