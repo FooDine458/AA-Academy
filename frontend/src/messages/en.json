@@ -43,6 +43,9 @@
     "searchButton": "Search",
     "searchClose": "Close search",
     "myAccount": "My account",
+    "member": "Member",
+    "myMembership": "My membership",
+    "becomeMember": "Become a member",
     "myEnrollments": "My enrollments",
     "adminPortal": "Admin portal",
     "logout": "Log out"
@@ -1138,6 +1141,13 @@
     "groupLink": "Registering 2 or more people? Use the group form"
   },
   "Account": {
+    "memberCard": {
+      "label": "Your membership card",
+      "academy": "Ann & Associates Academy",
+      "member": "Member",
+      "since": "Member since",
+      "until": "Valid until"
+    },
     "crumb": "My account",
     "eyebrow": "Student account",
     "title": "Your account",

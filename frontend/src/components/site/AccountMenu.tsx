@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOutIcon, UserIcon } from "lucide-react";
+import { LogOutIcon, StarIcon, UserIcon } from "lucide-react";
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -13,8 +13,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
+import { useActiveMembership } from "@/features/membership/useMembership";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "@/lib/auth/session";
+import { features } from "@/lib/features";
+import { cn } from "@/lib/utils";
 
 const initials = (name: string) =>
   name
@@ -23,16 +26,28 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join("");
 
-function Avatar({ name, small }: { name: string; small?: boolean }) {
+function Avatar({ name, small, member }: { name: string; small?: boolean; member?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-brand-deep font-bold text-white ${small ? "size-7 text-[0.65rem]" : "size-9 text-xs"}`}
+      className={cn(
+        "relative flex shrink-0 items-center justify-center rounded-full font-bold",
+        small ? "size-7 text-[0.65rem]" : "size-9 text-xs",
+        member ? "bg-linear-to-br from-gold-light to-gold text-ink" : "bg-brand-deep text-white",
+      )}
     >
       {initials(name)}
+      {member ? (
+        <span className="absolute -right-1.5 -bottom-1 grid size-4 place-items-center rounded-full bg-white ring-1 ring-gold">
+          <StarIcon className="size-2.5 fill-gold text-gold" />
+        </span>
+      ) : null}
     </span>
   );
 }
+
+const MEMBER_LOOK =
+  "border-gold bg-linear-to-br from-white to-gold-light/35 shadow-[0_10px_24px_-14px_rgb(125_90_18/0.6)] hover:to-gold-light/60";
 
 function LoginButton({ className }: { className?: string }) {
   const t = useTranslations("Nav");
@@ -50,6 +65,7 @@ function LoginButton({ className }: { className?: string }) {
 export function AccountMenu() {
   const t = useTranslations("Nav");
   const { status, user, logout } = useSession();
+  const member = Boolean(useActiveMembership());
 
   // Same width as the Login button while /auth/me answers, so the header does not jump.
   if (status === "loading") return <div aria-hidden className="hidden h-12 w-[7.5rem] md:block" />;
@@ -57,12 +73,22 @@ export function AccountMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="hidden items-center gap-3 rounded-full border border-border p-1.5 pr-4 outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring md:flex">
-        <Avatar name={user.name} />
+      <DropdownMenuTrigger
+        className={cn(
+          "hover-motion hidden items-center gap-3 rounded-full border p-1.5 pr-4 outline-none focus-visible:ring-3 focus-visible:ring-ring md:flex",
+          member ? MEMBER_LOOK : "border-border hover:bg-foreground/5",
+        )}
+      >
+        <Avatar name={user.name} member={member} />
         <span className="flex flex-col text-left leading-tight">
           <span className="max-w-40 truncate text-sm font-bold">{user.name}</span>
-          <span className="text-xs text-muted-foreground">
-            {t(user.role === "student" ? "myAccount" : "adminPortal")}
+          <span
+            className={cn(
+              "text-xs",
+              member ? "font-semibold text-gold-deep" : "text-muted-foreground",
+            )}
+          >
+            {t(member ? "member" : user.role === "student" ? "myAccount" : "adminPortal")}
           </span>
         </span>
       </DropdownMenuTrigger>
@@ -75,6 +101,13 @@ export function AccountMenu() {
             <DropdownMenuItem asChild>
               <Link href="/account/enrollments">{t("myEnrollments")}</Link>
             </DropdownMenuItem>
+            {features.membership ? (
+              <DropdownMenuItem asChild>
+                <Link href={member ? "/account/membership" : "/membership"}>
+                  {t(member ? "myMembership" : "becomeMember")}
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
           </>
         ) : (
           <DropdownMenuItem asChild>
@@ -95,6 +128,7 @@ export function AccountMenu() {
 export function MobileAccount() {
   const t = useTranslations("Nav");
   const { status, user, logout } = useSession();
+  const member = Boolean(useActiveMembership());
 
   if (status !== "signed-in") {
     return (
@@ -106,11 +140,11 @@ export function MobileAccount() {
   return (
     <>
       <SheetClose asChild>
-        <Button asChild size="lg" variant="secondary">
+        <Button asChild size="lg" variant="secondary" className={member ? MEMBER_LOOK : undefined}>
           {user.role === "student" ? (
             <Link href="/account">
-              <Avatar name={user.name} small />
-              {t("myAccount")} · {user.name}
+              <Avatar name={user.name} small member={member} />
+              {t(member ? "member" : "myAccount")} · {user.name}
             </Link>
           ) : (
             <NextLink href="/admin">

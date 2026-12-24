@@ -12,12 +12,14 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
+import { useActiveMembership } from "@/features/membership/useMembership";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useSession } from "@/lib/auth/session";
 import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import { AccountError, StaffAccountCard } from "./AccountParts";
+import { MemberCard } from "./MemberCard";
 
 const TABS = [
   { href: "/account", key: "profile", Icon: UserRoundIcon },
@@ -39,6 +41,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
   const t = useTranslations("Account");
   const pathname = usePathname();
   const { status, user } = useSession();
+  const membership = useActiveMembership();
   const staff = Boolean(user && user.role !== "student");
 
   return (
@@ -46,10 +49,13 @@ export function AccountShell({ children }: { children: ReactNode }) {
       <section className="-mt-19 bg-cream pt-19">
         <div className="container-site pt-8 pb-10">
           <Breadcrumbs items={[{ label: t("crumb") }]} />
-          <div className="mt-6 max-w-[680px]">
-            <p className="eyebrow text-brand-deep">{t("eyebrow")}</p>
-            <h1 className="mt-3 text-title">{t("title")}</h1>
-            <p className="mt-4 text-[17px] leading-[1.7] text-muted-foreground">{t("lead")}</p>
+          <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-[680px]">
+              <p className="eyebrow text-brand-deep">{t("eyebrow")}</p>
+              <h1 className="mt-3 text-title">{t("title")}</h1>
+              <p className="mt-4 text-[17px] leading-[1.7] text-muted-foreground">{t("lead")}</p>
+            </div>
+            {user && membership ? <MemberCard name={user.name} membership={membership} /> : null}
           </div>
           {staff ? null : (
             <nav

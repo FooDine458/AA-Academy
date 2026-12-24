@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ScrollReveal } from "@/components/site/ScrollReveal";
+import { ScrollToTopOnRefresh } from "@/components/site/ScrollToTop";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { routing } from "@/i18n/routing";
 import { SessionProvider } from "@/lib/auth/session";
@@ -39,6 +40,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
               {children}
             </main>
             <SiteFooter />
+            <ScrollToTopOnRefresh />
             {/* usePathname needs Suspense under cacheComponents. */}
             <Suspense>
               <ScrollReveal />

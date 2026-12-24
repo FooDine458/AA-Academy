@@ -43,6 +43,9 @@
     "searchButton": "ស្វែងរក",
     "searchClose": "បិទការស្វែងរក",
     "myAccount": "គណនីរបស់ខ្ញុំ",
+    "member": "សមាជិក",
+    "myMembership": "សមាជិកភាពរបស់ខ្ញុំ",
+    "becomeMember": "ចូលជាសមាជិក",
     "myEnrollments": "ការចុះឈ្មោះរបស់ខ្ញុំ",
     "adminPortal": "ផ្ទាំងគ្រប់គ្រង",
     "logout": "ចាកចេញ"
@@ -1088,6 +1091,13 @@
     "groupLink": "ចុះឈ្មោះមនុស្ស ២ នាក់ឡើងទៅ? ប្រើទម្រង់ជាក្រុម"
   },
   "Account": {
+    "memberCard": {
+      "label": "ប័ណ្ណសមាជិករបស់អ្នក",
+      "academy": "Ann & Associates Academy",
+      "member": "សមាជិក",
+      "since": "ជាសមាជិកតាំងពី",
+      "until": "មានសុពលភាពដល់"
+    },
     "crumb": "គណនីរបស់ខ្ញុំ",
     "eyebrow": "គណនីសិស្ស",
     "title": "គណនីរបស់អ្នក",

@@ -1,8 +1,12 @@
+"use client";
+
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+
+import { scrollToTop } from "./ScrollToTop";
 
 // Official wordmark from /public (T1.4). Natural size is 7087x1302 (about 5.44:1).
 const LOGO_WIDTH = 7087;
@@ -15,6 +19,11 @@ export function Logo({ className, size = "md" }: { className?: string; size?: "m
     <Link
       href="/"
       aria-label={t("home")}
+      // Next.js does not scroll when the link opens the page you are already on.
+      onClick={(e) => {
+        const newTab = e.metaKey || e.ctrlKey || e.shiftKey;
+        if (!newTab && e.currentTarget.pathname === window.location.pathname) scrollToTop();
+      }}
       className={cn(
         "inline-flex shrink-0 items-center rounded-md focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
         className,

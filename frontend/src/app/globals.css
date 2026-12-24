@@ -40,6 +40,9 @@
   --color-charcoal-from: var(--charcoal-from);
   --color-footer: var(--footer);
   --color-nav-pill: var(--nav-pill);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-gold-deep: var(--gold-deep);
 
   /* Admin portal: warm off-white canvas, deep green-black sidebar, flat white cards */
   --color-admin-bg: var(--admin-bg);
@@ -153,6 +156,10 @@
   --charcoal-from: #3b3f3b;
   --footer: #18211b;
   --nav-pill: #f1f5f1;
+  /* Members only (asked for by the owner, 2026-12-24). Text on white uses --gold-deep (AA). */
+  --gold: #d4a94a;
+  --gold-light: #f4dfa3;
+  --gold-deep: #7d5a12;
 
   /* Admin portal palette sampled from the A&A-AMS design screens */
   --admin-bg: #f4f3f0;

@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-24 | P2.2-07 Member look, scroll to top and Home spacing, frontend | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done: members have a light gold account button with a star, "My membership" in its menu, and a membership card on the account pages; normal accounts keep the plain button and get "Become a member". Gold tokens are new and for members only, asked for by the user. The logo (on Home) and a refresh glide to the top. "Our programs" on Home has top spacing. The `claude-security` scan of payments and certificates ran on `6c24dea`: 8 findings (1 medium, 7 low), not fixed yet.
+- Next step: fix F1 and F2 of the scan, asked for by the user.
+- Files touched: frontend/src/components/site/{AccountMenu,Logo,ScrollToTop}.tsx, frontend/src/features/{account/components/{AccountShell,MemberCard}.tsx,membership/useMembership.ts,home/components/ExpertiseSection.tsx}, frontend/src/app/{globals.css,[locale]/layout.tsx}, frontend/src/messages/{en,km}.json, frontend/e2e/{logo,member-look}.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (593), Playwright ✓ (39), builds with flags on and off ✓. Checked at 375 and 1280 px. Not checked with a screen reader.
+- Blockers / questions: the new Khmer words need a native reader. The real API's `GET /api/me/membership` is now called on every page for signed-in students.
+- Requests for backend: none.
+
 ## 2026-12-23 23:30 | P2.5-02 Attendance and results for staff, frontend | done on mocks
 
 - Branch: main (direct push, as agreed with the user).
