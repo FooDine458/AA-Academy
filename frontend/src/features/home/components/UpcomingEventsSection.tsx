@@ -12,8 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { getPublicEvents, type PublicEvent } from "@/lib/api/client";
 
 type LoadState =
-  | { key: string; status: "error" }
-  | { key: string; status: "ready"; events: PublicEvent[] };
+  { key: string; status: "error" } | { key: string; status: "ready"; events: PublicEvent[] };
 
 const MAX_EVENTS = 3;
 
@@ -58,17 +57,13 @@ export function UpcomingEventsSection() {
             href="/events"
             className="inline-flex items-center gap-2 rounded-full text-sm font-bold underline underline-offset-4 outline-none hover:text-brand-deep focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            {t("all")}
+            <span>{t("all")}</span>
             <ArrowRightIcon className="size-4" aria-hidden="true" />
           </Link>
         </div>
 
         {!state ? (
-          <div
-            role="status"
-            aria-label={t("loading")}
-            className="mt-12 grid gap-5 md:grid-cols-3"
-          >
+          <div role="status" aria-label={t("loading")} className="mt-12 grid gap-5 md:grid-cols-3">
             {Array.from({ length: MAX_EVENTS }).map((_, i) => (
               <div key={i} className="h-64 animate-pulse rounded-2xl bg-card" />
             ))}

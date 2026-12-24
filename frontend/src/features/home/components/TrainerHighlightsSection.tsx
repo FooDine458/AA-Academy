@@ -12,8 +12,7 @@ import { getPublicTrainers, type PublicTrainer } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 type LoadState =
-  | { key: string; status: "error" }
-  | { key: string; status: "ready"; trainers: PublicTrainer[] };
+  { key: string; status: "error" } | { key: string; status: "ready"; trainers: PublicTrainer[] };
 
 const MAX_TRAINERS = 4;
 
@@ -58,7 +57,7 @@ export function TrainerHighlightsSection() {
             href="/trainers"
             className="inline-flex items-center gap-2 rounded-full text-sm font-bold underline underline-offset-4 outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-charcoal"
           >
-            {t("all")}
+            <span>{t("all")}</span>
             <ArrowRightIcon className="size-4" aria-hidden="true" />
           </Link>
         </div>
@@ -76,10 +75,7 @@ export function TrainerHighlightsSection() {
         ) : state.status === "error" ? (
           <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/20 bg-white/5 p-6">
             <div className="flex items-start gap-3">
-              <AlertTriangleIcon
-                className="mt-0.5 size-5 shrink-0 text-white"
-                aria-hidden="true"
-              />
+              <AlertTriangleIcon className="mt-0.5 size-5 shrink-0 text-white" aria-hidden="true" />
               <div>
                 <p className="font-bold">{t("errorTitle")}</p>
                 <p className="mt-1 text-sm text-white/70">{t("errorText")}</p>
@@ -136,11 +132,7 @@ function TrainerPreview({ trainer }: { trainer: PublicTrainer }) {
             {initials}
           </span>
           <span
-            className={cn(
-              "rounded-full px-2.5 py-1 text-[11px] font-bold",
-              style.soft,
-              style.text,
-            )}
+            className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", style.soft, style.text)}
           >
             {trainer.category}
           </span>
@@ -151,10 +143,15 @@ function TrainerPreview({ trainer }: { trainer: PublicTrainer }) {
         <Link
           href={`/trainers/${trainer.id}`}
           aria-label={t("viewProfileOf", { name: trainer.name })}
-          className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-bold underline underline-offset-4 outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-white/50"
+          className="group mt-auto inline-flex items-center gap-2 self-start pt-5 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-white/50"
         >
-          {t("viewProfile")}
-          <ArrowRightIcon className="size-4" aria-hidden="true" />
+          <span className="underline decoration-white/40 underline-offset-4 transition-colors duration-300 group-hover:decoration-white">
+            {t("viewProfile")}
+          </span>
+          <ArrowRightIcon
+            className="size-4 transition-transform duration-300 ease-out group-hover:translate-x-1.5 motion-reduce:transform-none"
+            aria-hidden="true"
+          />
         </Link>
       </article>
     </li>

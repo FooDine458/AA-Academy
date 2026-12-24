@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-24 | Hover effect on Home links, frontend | done
+
+- Branch: main (direct push, as agreed with the user).
+- Done: "View profile" on the Home trainer cards moves its arrow and brightens its underline on hover. The "View all" arrows above trainers and events move forward instead of tilting.
+- Next step: none.
+- Files touched: frontend/src/features/home/components/{TrainerHighlightsSection,UpcomingEventsSection}.tsx.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (595), production build ✓. Hover checked in a browser at 1280 px. Playwright not run locally; CI runs it.
+- Blockers / questions: none.
+- Requests for backend: none.
+
 ## 2026-12-24 | Page animation when opening a page, frontend | done
 
 - Branch: main (direct push, as agreed with the user).
