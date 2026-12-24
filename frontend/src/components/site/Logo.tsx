@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 
 import { scrollToTop } from "./ScrollToTop";
 
-// Official wordmark from /public (T1.4). Natural size is 7087x1302 (about 5.44:1).
-const LOGO_WIDTH = 7087;
-const LOGO_HEIGHT = 1302;
+// Official wordmark (T1.4), made smaller from public/academylogo.png (7087x1302).
+const LOGO_WIDTH = 800;
+const LOGO_HEIGHT = 147;
 
 export function Logo({ className, size = "md" }: { className?: string; size?: "md" | "lg" }) {
   const t = useTranslations("Nav");
@@ -30,7 +30,7 @@ export function Logo({ className, size = "md" }: { className?: string; size?: "m
       )}
     >
       <Image
-        src="/academylogo.png"
+        src="/academylogo-small.png"
         alt=""
         width={LOGO_WIDTH}
         height={LOGO_HEIGHT}

@@ -146,6 +146,7 @@ function Flow() {
       key={`${bfcacheId}-${requested}-${signedIn?.email ?? "guest"}`}
       defaults={defaults}
       signedInEmail={signedIn?.email ?? null}
+      sessionUnknown={session.status === "error"}
       locale={locale}
       initialFailure={requested && !initial ? "course_not_found" : null}
     />
@@ -155,11 +156,14 @@ function Flow() {
 function EnrollForm({
   defaults,
   signedInEmail,
+  sessionUnknown,
   locale,
   initialFailure,
 }: {
   defaults: EnrollmentInput;
   signedInEmail: string | null;
+  /** The API failed, so we cannot tell whether to offer a login. */
+  sessionUnknown: boolean;
   locale: string;
   /** Set when the link names a course that does not exist or is no longer published. */
   initialFailure: Failure | null;
@@ -343,7 +347,7 @@ function EnrollForm({
             />
             <span>{tForm("signedIn", { email: signedInEmail })}</span>
           </p>
-        ) : (
+        ) : sessionUnknown ? null : (
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             {tForm("guestNote")}{" "}
             <Link

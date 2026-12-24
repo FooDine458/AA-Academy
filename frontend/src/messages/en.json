@@ -46,6 +46,9 @@
     "member": "Member",
     "myMembership": "My membership",
     "becomeMember": "Become a member",
+    "logoutFailedTitle": "You are still signed in",
+    "logoutFailedText": "Logging out did not work. Check your connection and log out again before you leave this device.",
+    "dismiss": "Dismiss",
     "myEnrollments": "My enrollments",
     "adminPortal": "Admin portal",
     "logout": "Log out"

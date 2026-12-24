@@ -27,7 +27,8 @@ export function RegisterActions({
 }) {
   const t = useTranslations("CourseDetail");
   const tc = useTranslations("Catalog");
-  const signedIn = useSession().status === "signed-in";
+  const session = useSession().status;
+  const signedIn = session === "signed-in";
   const course: Pick<LiveCourse, "code" | "status" | "batchStatus" | "full"> = useLiveCourse({
     code,
     status: builtStatus,
@@ -57,7 +58,7 @@ export function RegisterActions({
             ? t("registerSignedIn")
             : t("register")}
       </Link>
-      {signedIn ? null : (
+      {signedIn || session === "error" ? null : (
         <Link
           href={loginHref}
           className={cn(

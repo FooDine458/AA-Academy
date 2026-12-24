@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-24 | P2.6-03 Security scan findings F1 and F2, frontend | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done (F1): made-up course, event and trainer addresses no longer write files on the server (`isrFlushToDisk: false`). The same setting stops saving resized images, so images are served as they are and the logo has a small copy, `public/academylogo-small.png`.
+- Done (F2): when logout fails, the page stays as it is and says "You are still signed in". When the API is down, the header shows "My account" instead of "Login", and the course and enrollment pages hide their login links.
+- Not done: F3 to F8 (all low). A double click on Log out can show the message by mistake; it goes with F8.
+- Next step: F3 to F8, asked for by the user.
+- Files touched: frontend/next.config.ts, frontend/public/academylogo-small.png, frontend/src/lib/auth/session.tsx, frontend/src/components/site/{AccountMenu,Logo}.tsx, frontend/src/features/{admin/components/{AdminShell.tsx,useLeaveGuard.ts},catalog/components/RegisterActions.tsx,enrollment/components/EnrollmentForm.tsx}, frontend/src/messages/{en,km}.json, frontend/e2e/logout.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (593), Playwright ✓ (46), builds with flags on and off ✓. On a production build, 60 made-up addresses wrote 0 files. Phone menu checked at 375 px. Advisor review: the 2 medium findings and 1 low fixed. Not checked with a screen reader.
+- Blockers / questions: the new Khmer words need a native reader. Each made-up address still costs one page render, so Caddy should limit requests per visitor on staging. When the backend starts refreshing pages by tag, a restart can briefly show the version from the last build.
+- Requests for backend: please confirm that `POST /api/auth/logout` answers 401 only when no session is left, and that it works with the refresh cookie alone.
+
 ## 2026-12-24 | P2.2-07 Member look, scroll to top and Home spacing, frontend | done on mocks
 
 - Branch: main (direct push, as agreed with the user).

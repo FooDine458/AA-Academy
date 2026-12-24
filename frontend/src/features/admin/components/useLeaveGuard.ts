@@ -40,11 +40,15 @@ export function useLeaveGuard(dirty: boolean | (() => boolean), message: string)
     };
     window.addEventListener("beforeunload", unload);
     window.addEventListener("click", click, true);
+    // Still signed in and on this page, so guard it again.
+    const logoutFailed = () => (accepted = false);
     window.addEventListener("admin:logout", logout);
+    window.addEventListener("admin:logout-failed", logoutFailed);
     return () => {
       window.removeEventListener("beforeunload", unload);
       window.removeEventListener("click", click, true);
       window.removeEventListener("admin:logout", logout);
+      window.removeEventListener("admin:logout-failed", logoutFailed);
     };
   }, [dirty, message]);
 }

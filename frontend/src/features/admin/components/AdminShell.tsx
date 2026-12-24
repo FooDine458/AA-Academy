@@ -99,10 +99,10 @@ function SidebarContent({
       >
         <span className="flex items-center justify-center">
           <Image
-            src="/academylogo.png"
+            src="/academylogo-small.png"
             alt={t("brand")}
-            width={7087}
-            height={1302}
+            width={800}
+            height={147}
             priority
             sizes="(max-width: 640px) 145px, 166px"
             className="h-7 w-auto max-w-full object-contain"
@@ -185,7 +185,10 @@ function SidebarContent({
         </button>
         <button
           type="button"
-          onClick={() => void logout()}
+          onClick={() => {
+            onNavigate?.();
+            void logout();
+          }}
           className="flex w-full cursor-pointer items-center rounded-lg px-3.5 py-2 text-left text-[13px] font-semibold text-white/85 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40"
         >
           {t("logout")}
@@ -353,10 +356,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </Sheet>
           <span className="flex items-center">
             <Image
-              src="/academylogo.png"
+              src="/academylogo-small.png"
               alt={t("brand")}
-              width={7087}
-              height={1302}
+              width={800}
+              height={147}
               priority
               sizes="120px"
               className="h-6 w-auto"

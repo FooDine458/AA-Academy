@@ -61,6 +61,19 @@ function LoginButton({ className }: { className?: string }) {
   );
 }
 
+/** The API did not answer, so we do not know who this is. "Login" would look signed out. */
+function UnknownAccountButton({ className }: { className?: string }) {
+  const t = useTranslations("Nav");
+  return (
+    <Button asChild size="lg" variant="outline" className={className}>
+      <Link href="/account">
+        <UserIcon data-icon="inline-start" />
+        {t("myAccount")}
+      </Link>
+    </Button>
+  );
+}
+
 // T4.4: Login for visitors; a menu with the account pages and Log out once signed in.
 export function AccountMenu() {
   const t = useTranslations("Nav");
@@ -69,6 +82,7 @@ export function AccountMenu() {
 
   // Same width as the Login button while /auth/me answers, so the header does not jump.
   if (status === "loading") return <div aria-hidden className="hidden h-12 w-[7.5rem] md:block" />;
+  if (status === "error") return <UnknownAccountButton className="hidden md:inline-flex" />;
   if (status !== "signed-in") return <LoginButton className="hidden md:inline-flex" />;
 
   return (
@@ -133,7 +147,7 @@ export function MobileAccount() {
   if (status !== "signed-in") {
     return (
       <SheetClose asChild>
-        <LoginButton />
+        {status === "error" ? <UnknownAccountButton /> : <LoginButton />}
       </SheetClose>
     );
   }
@@ -154,10 +168,13 @@ export function MobileAccount() {
           )}
         </Button>
       </SheetClose>
-      <Button size="lg" variant="outline" onClick={() => void logout()}>
-        <LogOutIcon data-icon="inline-start" />
-        {t("logout")}
-      </Button>
+      {/* Closes the menu, so a failed logout shows its message. */}
+      <SheetClose asChild>
+        <Button size="lg" variant="outline" onClick={() => void logout()}>
+          <LogOutIcon data-icon="inline-start" />
+          {t("logout")}
+        </Button>
+      </SheetClose>
     </>
   );
 }

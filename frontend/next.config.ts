@@ -8,6 +8,12 @@ const apiProxyTarget = (process.env.API_PROXY_TARGET ?? "http://localhost:3001")
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // P2.6-03: a page made while the site runs stays in memory, which has a limit. On disk nothing would
+  // remove it, so made-up course addresses could fill the server.
+  experimental: { isrFlushToDisk: false },
+  // The setting above also stops saving resized images, so each request would resize again. The logo
+  // is the only image; it is stored small instead.
+  images: { unoptimized: true },
   // T0.7: keep auth cookies same-origin in development by proxying /api/* to the backend.
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiProxyTarget}/api/:path*` }];
