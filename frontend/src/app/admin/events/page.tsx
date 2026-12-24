@@ -11,13 +11,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.events") };
 }
 
-export default async function Page({ searchParams }: PageProps<"/admin/events">) {
-  const { deleted, name } = await searchParams;
-  return (
-    <EventsScreen
-      deleted={
-        typeof deleted === "string" && typeof name === "string" ? { id: deleted, name } : undefined
-      }
-    />
-  );
+export default function Page() {
+  return <EventsScreen />;
 }

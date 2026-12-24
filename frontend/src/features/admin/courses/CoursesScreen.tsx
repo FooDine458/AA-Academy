@@ -34,6 +34,7 @@ import {
   ViewSwitch,
 } from "../components/AdminPage";
 import { getAllBatches } from "../batches/api";
+import { useDeleted } from "../components/deletedNotice";
 import { useLoad } from "../payments/useLoad";
 import { BatchBadge, khDay, LoadError } from "../trainer-portal/shared";
 import { toBatchRow, toCatalog, type CourseRow, type CourseState } from "./catalog";
@@ -70,14 +71,15 @@ const STATE_TONE = {
 const columnHelper = adminTable.createAppColumnHelper<CourseRow>();
 
 // T5.4: course and webinar list for Admins and Coordinators (GET /api/admin/courses).
-// Each row opens the editor; `deletedCode` comes from the editor after a delete.
-export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
+// Each row opens the editor.
+export function CoursesScreen() {
   const t = useTranslations("Admin");
   const tCourses = useTranslations("Admin.courses");
   const tList = useTranslations("Admin.batches.list");
   const tBatchStatus = useTranslations("Admin.trainerPortal.status");
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const deleted = useDeleted("courses");
   const [trainers, setTrainers] = useState<AdminTrainer[]>([]);
   // null until the report answers; drafts are not in the report and have no seats taken.
   const [seats, setSeats] = useState<Record<string, number> | null>(null);
@@ -494,13 +496,13 @@ export function CoursesScreen({ deletedCode }: { deletedCode?: string }) {
         }
       />
 
-      {deletedCode && (
+      {deleted && (
         <p
           role="status"
           className="flex items-start gap-2 rounded-md bg-status-open-soft px-4 py-3 text-sm font-semibold text-status-open"
         >
           <CheckCircle2Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {tCourses("deleted", { code: deletedCode })}
+          {tCourses("deleted", { code: deleted.name })}
         </p>
       )}
 

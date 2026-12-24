@@ -5,6 +5,8 @@ export function verifyHref(input: string): string | null {
   if (/^cert-\d{4}-\d{5,}$/i.test(value)) return `/verify?number=${value.toUpperCase()}`;
   const number = value.match(/\/verify\/?\?(?:.*&)?number=(cert-\d{4}-\d{5,})/i)?.[1];
   if (number) return `/verify?number=${number.toUpperCase()}`;
-  const linked = value.match(/\/verify\/([^/?#\s]+)/)?.[1];
-  return `/verify/${linked ?? encodeURIComponent(value)}`;
+  // Only plain letters, digits, - and _ : a backslash or dots could lead away from /verify.
+  const linked = value.match(/\/verify\/([\w-]+)\/?(?:[?#\s]|$)/)?.[1];
+  if (linked) return `/verify/${linked}`;
+  return /^\.+$/.test(value) ? null : `/verify/${encodeURIComponent(value)}`;
 }

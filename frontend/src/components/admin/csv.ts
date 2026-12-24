@@ -2,15 +2,18 @@
 
 export type CsvValue = string | number | boolean | null | undefined;
 
-/** Excel treats cells starting with these characters as formulas; prefix them with a quote. */
-const FORMULA_START = /^[=+\-@\t\r]/;
+/**
+ * Spreadsheets run a cell that starts with one of these as a formula, so it gets a ' in front.
+ * Some split on semicolons or tabs, and ignore our quotes then, so a cell can start inside the text.
+ */
+const FORMULA_START = /(?<=(?:^|[;\t\r\n])[\s"]*)[=+\-@]/g;
 
-/** Escape one cell: quote when it contains a comma, quote or line break, and guard formulas. */
+/** Escape one cell: quote when it contains a separator, quote or line break, and guard formulas. */
 export function escapeCsvValue(value: CsvValue): string {
   if (value === null || value === undefined) return "";
   let text = String(value);
-  if (typeof value === "string" && FORMULA_START.test(text)) text = `'${text}`;
-  if (/[",\r\n]/.test(text)) text = `"${text.replace(/"/g, '""')}"`;
+  if (typeof value === "string") text = text.replace(FORMULA_START, "'$&");
+  if (/[",;\t\r\n]/.test(text)) text = `"${text.replace(/"/g, '""')}"`;
   return text;
 }
 

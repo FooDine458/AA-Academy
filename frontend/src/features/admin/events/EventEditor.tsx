@@ -34,6 +34,7 @@ import {
   type AdminEvent,
 } from "@/lib/api/client";
 
+import { noteDeleted } from "../components/deletedNotice";
 import { COURSE_CATEGORIES } from "../courses/code";
 import {
   eventFieldErrorKeys,
@@ -202,11 +203,10 @@ export function EventEditor({ id, saved }: { id?: string; saved?: string }) {
             setNotice("updated");
             requestAnimationFrame(() => noticeRef.current?.focus());
           }}
-          onDeleted={(deleted) =>
-            router.push(
-              `/admin/events?deleted=${encodeURIComponent(deleted.id)}&name=${encodeURIComponent(deleted.title)}`,
-            )
-          }
+          onDeleted={({ id, title }) => {
+            noteDeleted("events", { id, name: title });
+            router.push("/admin/events");
+          }}
         />
       )}
     </section>

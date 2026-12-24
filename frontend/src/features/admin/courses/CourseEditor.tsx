@@ -67,6 +67,7 @@ import {
   type CourseFormInput,
 } from "./schema";
 import { useLeaveGuard } from "@/features/admin/components/useLeaveGuard";
+import { noteDeleted } from "../components/deletedNotice";
 
 type Role = SessionUser["role"];
 type Notice = "created" | "updated" | "published" | "archived";
@@ -293,9 +294,10 @@ export function CourseEditor({ id, saved }: { id?: string; saved?: string }) {
               role={role}
               formDirty={formDirty}
               onChanged={handleChanged}
-              onDeleted={() =>
-                router.push(`/admin/courses?deleted=${encodeURIComponent(course.code)}`)
-              }
+              onDeleted={() => {
+                noteDeleted("courses", { id: course.id, name: course.code });
+                router.push("/admin/courses");
+              }}
             />
           )}
         </div>

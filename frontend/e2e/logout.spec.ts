@@ -120,3 +120,58 @@ test("the header does not offer Login when the API is down", async ({ page }) =>
     await expect(page.getByRole("main").getByRole("link", { name: /log ?in/i })).toHaveCount(0);
   }
 });
+
+test("a second click on Log out does not report a failure", async ({ page }) => {
+  await login(page, "admin@example.com", { next: "/admin" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // The first request is slow; a second one would fail.
+  const calls = await page.evaluateHandle(() => {
+    const real = window.fetch;
+    const calls: string[] = [];
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.includes("/api/auth/logout")) return real(input, init);
+      calls.push(url);
+      if (calls.length > 1) return new Response("{}", { status: 429 });
+      await new Promise((done) => setTimeout(done, 1000));
+      return new Response("{}", { status: 503 });
+    };
+    return calls;
+  });
+  const logout = page.getByRole("button", { name: "Log out" });
+  const message = page.getByRole("alert").filter({ hasText: FAILED });
+  await logout.dblclick();
+  await expect(message).toBeVisible();
+  expect(await calls.evaluate((list) => list.length)).toBe(1);
+  // After a failure the button works again.
+  await logout.click();
+  await expect.poll(() => calls.evaluate((list) => list.length)).toBe(2);
+});
+
+test("a page the browser brings back with its data loads again", async ({ page }) => {
+  await login(page, "admin@example.com", { next: "/admin" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.context().clearCookies();
+  // Playwright turns the browser's own page cache off, so send the event it would send.
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+  );
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("Log out still works after the visitor stops the page load", async ({ page }) => {
+  await login(page, "admin@example.com", { next: "/admin" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Stop the first page load, as the browser's stop button would.
+  await page.evaluate(() =>
+    window.addEventListener("beforeunload", () => setTimeout(() => window.stop()), { once: true }),
+  );
+  const answered = page.waitForResponse("**/api/auth/logout");
+  const logout = page.getByRole("button", { name: "Log out" });
+  await logout.click();
+  await answered;
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveURL(/\/admin$/);
+  await logout.click();
+  await expect(page).toHaveURL(/\/en$/);
+});

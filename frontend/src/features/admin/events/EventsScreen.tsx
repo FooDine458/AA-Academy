@@ -29,6 +29,7 @@ import {
   FilterPill,
 } from "../components/AdminPage";
 import { SearchBox } from "../components/SearchBox";
+import { useDeleted } from "../components/deletedNotice";
 import type { CourseCategory } from "../courses/code";
 import {
   buildItems,
@@ -84,8 +85,7 @@ const monthTitle = new Intl.DateTimeFormat("en-GB", {
 });
 
 // T5.8a: event schedule. Events come from GET /api/admin/events; live webinars are courses.
-// `deleted` comes from the editor after a delete.
-export function EventsScreen({ deleted }: { deleted?: { id: string; name: string } }) {
+export function EventsScreen() {
   const t = useTranslations("Admin");
   const tEvents = useTranslations("Admin.events");
   const params = useSearchParams();
@@ -95,6 +95,7 @@ export function EventsScreen({ deleted }: { deleted?: { id: string; name: string
   const monthParam = params.get("month") ?? "";
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const deleted = useDeleted("events");
   const [picked, setPicked] = useState<string | null>(null);
 
   useEffect(() => {

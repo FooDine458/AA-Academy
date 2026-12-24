@@ -2,6 +2,19 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-24 | P2.6-03 Security scan findings F3 to F8, frontend | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done (F3 to F5): the "was deleted" message on the events, trainers and courses pages comes from the delete itself, not from the address, so a link cannot put text there.
+- Done (F6): CSV exports also guard formulas after a semicolon, tab or line break. A line that starts with `-` in a message gets a `'` in front.
+- Done (F7): the certificate check takes only letters, digits, `-` and `_` from a pasted link, and at most 500 characters.
+- Done (F8): staff and account pages are sent with `Cache-Control: private, no-store`, and a signed-in page that the browser brings back loads again. A second click on Log out no longer shows a failure by mistake.
+- Next step: scan the backend's payment and certificate code when it is in this repository (P2.6-03).
+- Files touched: frontend/next.config.ts, frontend/src/lib/auth/session.tsx, frontend/src/components/admin/csv{,.test}.ts, frontend/src/features/certificates/{parse,parse.test}.ts, frontend/src/features/certificates/components/VerifyScreen.tsx, frontend/src/features/admin/{components/deletedNotice.ts,courses,events,trainers}, frontend/src/app/admin/{courses,events,trainers}/page.tsx, frontend/e2e/{deleted-notice,logout}.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (595), Playwright ✓ (54), builds with flags on and off ✓. On a production build: Back after logout goes to login on staff and account pages with the browser's page cache on, and the crafted certificate link stays on the site. Independent review: 1 low finding, fixed.
+- Blockers / questions: none.
+- Requests for backend: any CSV the API makes needs the same formula guard.
+
 ## 2026-12-24 | P2.6-03 Security scan findings F1 and F2, frontend | done on mocks
 
 - Branch: main (direct push, as agreed with the user).

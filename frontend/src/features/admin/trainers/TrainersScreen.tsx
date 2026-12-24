@@ -33,6 +33,7 @@ import {
 } from "../components/AdminPage";
 import { TrainerAccess, useTrainerAccounts } from "./TrainerAccess";
 import { TrainerAvatar } from "./TrainerAvatar";
+import { useDeleted } from "../components/deletedNotice";
 
 type LoadState =
   { status: "loading" } | { status: "error" } | { status: "ready"; trainers: AdminTrainer[] };
@@ -40,13 +41,13 @@ type LoadState =
 const columnHelper = adminTable.createAppColumnHelper<AdminTrainer>();
 
 // T5.5: trainer list for Admins and Coordinators (GET /api/admin/trainers).
-// `deleted` comes from the editor after a delete.
-export function TrainersScreen({ deleted }: { deleted?: { id: string; name: string } }) {
+export function TrainersScreen() {
   const t = useTranslations("Admin");
   const tTrainers = useTranslations("Admin.trainers");
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [courses, setCourses] = useState<AdminCourse[]>([]);
   const [attempt, setAttempt] = useState(0);
+  const deleted = useDeleted("trainers");
   const logins = useTrainerAccounts();
 
   useEffect(() => {

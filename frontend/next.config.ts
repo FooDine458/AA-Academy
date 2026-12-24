@@ -29,6 +29,11 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      // No copy of a staff or account page may stay in the browser after logout.
+      ...["/admin/:path*", "/:locale(en|km)/account/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      })),
     ];
   },
   turbopack: {

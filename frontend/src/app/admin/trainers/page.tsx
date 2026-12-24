@@ -11,13 +11,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.trainers") };
 }
 
-export default async function Page({ searchParams }: PageProps<"/admin/trainers">) {
-  const { deleted, name } = await searchParams;
-  return (
-    <TrainersScreen
-      deleted={
-        typeof deleted === "string" && typeof name === "string" ? { id: deleted, name } : undefined
-      }
-    />
-  );
+export default function Page() {
+  return <TrainersScreen />;
 }

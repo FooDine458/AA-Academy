@@ -11,7 +11,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.courses") };
 }
 
-export default async function Page({ searchParams }: PageProps<"/admin/courses">) {
-  const { deleted } = await searchParams;
-  return <CoursesScreen deletedCode={typeof deleted === "string" ? deleted : undefined} />;
+export default function Page() {
+  return <CoursesScreen />;
 }

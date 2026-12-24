@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Toast } from "@/components/ui/toast";
 import { ApiError, getMe, logout as logoutRequest, type SessionUser } from "@/lib/api/client";
@@ -20,6 +20,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const t = useTranslations("Nav");
   const [logoutFailed, setLogoutFailed] = useState(false);
+  const loggingOut = useRef<"sending" | "done">(undefined);
   const [session, setSession] = useState<Session>({ status: "loading", user: null });
 
   useEffect(() => {
@@ -33,9 +34,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  // Back can bring a page back as it was, with its data, after the session ended.
+  const signedIn = session.status === "signed-in";
+  useEffect(() => {
+    if (!signedIn) return;
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, [signedIn]);
+
+  function leave() {
+    // Full load on purpose: every component and server page starts again signed out.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/${locale}`);
+  }
+
   async function logout() {
+    // A second click must not report a failure while the first one is leaving the page.
+    if (loggingOut.current === "sending") return;
+    // Logged out, but the visitor stopped the page load that follows.
+    if (loggingOut.current === "done") return leave();
     // A page with unsaved work may ask first and stop the logout (trainer portal).
     if (!window.dispatchEvent(new Event("admin:logout", { cancelable: true }))) return;
+    loggingOut.current = "sending";
     setLogoutFailed(false);
     try {
       await logoutRequest();
@@ -45,12 +68,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!(e instanceof ApiError && e.status === 401)) {
         window.dispatchEvent(new Event("admin:logout-failed"));
         setLogoutFailed(true);
+        loggingOut.current = undefined;
         return;
       }
     }
-    // Full load on purpose: every component and server page starts again signed out.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`/${locale}`);
+    loggingOut.current = "done";
+    leave();
   }
 
   return (

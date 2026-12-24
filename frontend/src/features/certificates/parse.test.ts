@@ -17,6 +17,22 @@ describe("verifyHref", () => {
     expect(verifyHref("https://example.com/verify/abc/")).toBe("/verify/abc");
   });
 
+  it("keeps a crafted link on the check page", () => {
+    for (const link of [
+      "https://example.com/en/verify/..\\..\\\\evil.example\\x",
+      "https://example.com/verify/abc\\..\\x",
+      "https://example.com/verify/../../x",
+      "https://example.com/verify/%2e%2e",
+      "//evil.example",
+      "../x",
+    ]) {
+      const { origin, pathname } = new URL(verifyHref(link)!, "https://academy.example");
+      expect(origin).toBe("https://academy.example");
+      expect(pathname).toMatch(/^\/verify\/[^/\\]+$/);
+    }
+    expect(verifyHref("..")).toBeNull();
+  });
+
   it("reads the number from a pasted number check", () => {
     expect(verifyHref("https://example.com/en/verify?number=CERT-2026-00029")).toBe(
       "/verify?number=CERT-2026-00029",

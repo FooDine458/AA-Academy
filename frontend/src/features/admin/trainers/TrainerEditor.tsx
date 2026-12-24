@@ -38,6 +38,7 @@ import {
   type AdminTrainer,
 } from "@/lib/api/client";
 
+import { noteDeleted } from "../components/deletedNotice";
 import { COURSE_CATEGORIES } from "../courses/code";
 import {
   credentialLines,
@@ -225,11 +226,10 @@ export function TrainerEditor({ id, saved }: { id?: string; saved?: string }) {
             setNotice("updated");
             requestAnimationFrame(() => noticeRef.current?.focus());
           }}
-          onDeleted={(deleted) =>
-            router.push(
-              `/admin/trainers?deleted=${encodeURIComponent(deleted.id)}&name=${encodeURIComponent(deleted.name)}`,
-            )
-          }
+          onDeleted={(deleted) => {
+            noteDeleted("trainers", deleted);
+            router.push("/admin/trainers");
+          }}
         />
       )}
     </section>

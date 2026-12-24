@@ -20,6 +20,17 @@ describe("CSV export", () => {
     expect(escapeCsvValue("=SUM(A1:A2)")).toBe("'=SUM(A1:A2)");
     expect(escapeCsvValue("+855 12 000 000")).toBe("'+855 12 000 000");
     expect(escapeCsvValue("@cmd")).toBe("'@cmd");
+    expect(escapeCsvValue(-5)).toBe("-5");
+  });
+
+  it("guards formulas after a separator that other spreadsheets split on", () => {
+    expect(escapeCsvValue("x;=1+1")).toBe(`"x;'=1+1"`);
+    expect(escapeCsvValue("x\t=1+1")).toBe(`"x\t'=1+1"`);
+    expect(escapeCsvValue("x\n=1+1")).toBe(`"x\n'=1+1"`);
+    expect(escapeCsvValue("x\r\n @cmd")).toBe(`"x\r\n '@cmd"`);
+    expect(escapeCsvValue('x;"=1+1"')).toBe(`"x;""'=1+1"""`);
+    expect(escapeCsvValue("\n=1")).toBe(`"\n'=1"`);
+    expect(escapeCsvValue("a-b; c = d")).toBe('"a-b; c = d"');
   });
 
   it("builds CRLF rows with a header line", () => {

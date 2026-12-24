@@ -53,6 +53,7 @@ function CheckForm() {
         label={t("label")}
         error={error}
         required
+        maxLength={500}
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
