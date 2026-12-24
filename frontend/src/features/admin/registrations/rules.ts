@@ -10,7 +10,8 @@ export type RegistrationFilters = {
   to: string;
 };
 
-const day = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "");
+export const day = (value: string | null) =>
+  value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
 
 /** Reads filters from a URL query; unknown or malformed values are dropped. */
 export function parseRegistrationFilters(params: URLSearchParams): RegistrationFilters {

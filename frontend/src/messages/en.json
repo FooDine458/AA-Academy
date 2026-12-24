@@ -32,6 +32,7 @@
     "whoWeAre": "Who we are",
     "whatWeDo": "What we do",
     "trainers": "Our trainers",
+    "verify": "Check a certificate",
     "membership": "Membership",
     "contact": "Contact",
     "login": "Login",
@@ -1791,6 +1792,7 @@
           "venueRequired": "Enter a venue, or the online platform for a webinar.",
           "venueTooLong": "Keep the venue under 200 characters.",
           "invalid": "Check this field.",
+          "fix": "Check the fields marked below.",
           "forbidden": "You do not have permission to do this. The Administrator publishes, archives and deletes courses.",
           "codeLocked": "Category, level and part cannot change after a course is published.",
           "notFound": "This course no longer exists. It may have been deleted.",
@@ -2938,6 +2940,7 @@
           "notStarted": "Attendance opens on the day of the session.",
           "invalidStatus": "Attendance cannot be changed for this batch.",
           "forbidden": "You are not allowed to mark attendance.",
+          "rosterChanged": "The student list changed, so nothing was saved. Check the marks, then save again.",
           "generic": "Attendance was not saved. Your marks are still here, so try again."
         }
       },
@@ -2958,6 +2961,7 @@
           "form": "Check the highlighted results.",
           "invalidStatus": "Results can be entered once the batch is running.",
           "forbidden": "You are not allowed to enter results.",
+          "rosterChanged": "The student list changed, so nothing was saved. Check the results, then save again.",
           "generic": "Results were not saved. Try again."
         }
       },
@@ -3814,8 +3818,20 @@
         "memberships": "Memberships"
       },
       "searchPlaceholder": "Search ENR- or name",
+      "filters": {
+        "legend": "Filter the payments list",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "method": "Method",
+        "allMethods": "All methods",
+        "course": "Course",
+        "allCourses": "All courses",
+        "from": "From",
+        "to": "To",
+        "clear": "Clear filters"
+      },
       "empty": "No payments yet.",
-      "emptyFiltered": "No recent payments match.",
+      "emptyFiltered": "No payments match.",
       "loading": "Loading payments",
       "loadErrorTitle": "Payments could not be loaded",
       "loadErrorText": "Check your connection and try again.",

@@ -155,7 +155,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [x] **T3.5b Course detail extras** (FE). Add-to-calendar links (Google, Outlook, .ics) on webinars, course FAQ, course poster stand-in, Khmer strings. Discount rows wait for the discounts phase.
 - [ ] **T3.5c Course outline downloads** (FE). Course outline and administrative details PDFs on course pages, once the Academy provides the files and the API returns their URLs.
 - [x] **T3.6 Search** (FE). Search box in header and catalog, submits to catalog with `?q=`.
-- [ ] **T3.6b Site search** (FE; frontend done on mocks). Header search goes to `/search?q=`: courses, events, trainers and pages, every keyword matched at a word start (Khmer anywhere). Catalog `?q=` uses the same matcher. Needs T3.8 and the events and trainers APIs to search real data.
+- [x] **T3.6b Site search** (FE; done on mocks, checked in a browser 2026-12-24; real data comes with T3.8). Header search goes to `/search?q=`: courses, events, trainers and pages, every keyword matched at a word start (Khmer anywhere). Catalog `?q=` uses the same matcher. Needs T3.8 and the events and trainers APIs to search real data.
 - [x] **T3.7 SEO basics** (FE). Page metadata, Open Graph, `sitemap.xml`, `robots.txt`, course pages rendered on the server.
 - [ ] **T3.8 Integration: catalog** (BOTH). Real API for catalog, detail and search; check every filter against seed data.
 
@@ -178,7 +178,7 @@ Payments and receipts, membership purchase, discounts and promotions, batch sche
 - [x] **T5.1 Admin shell** (FE). `/admin` layout, sidebar (Dashboard, Registrations, Courses, Students, Trainers, Events, Inquiries, Reports, Users), items shown by role, data table component (TanStack Table: sort, filter, paginate, CSV export button). Depends: D10.
 - [ ] **T5.2 Admin users API and page** (BOTH; frontend done, backend pending). Admin creates and deletes Coordinator accounts. There is one Admin (D57): BE adds a database constraint and a server command that creates the account and hands it over. Coordinator cannot open this page or call the API.
 - [ ] **T5.3 Admin courses API** (BE). CRUD for courses and offerings; `POST /:id/publish` and `/archive` (Admin only, D4); code preview before save; soft delete. Every change written to AuditLog.
-- [ ] **T5.4 Admin course and webinar forms** (FE; frontend done on mocks, waiting on T5.3 API). Create and edit with live code preview, delivery mode (including `online_live`), offering fields, draft and publish states by role. Depends: D3, D4.
+- [x] **T5.4 Admin course and webinar forms** (FE; done on mocks, checked in a browser 2026-12-24; the real API is T5.3). Create and edit with live code preview, delivery mode (including `online_live`), offering fields, draft and publish states by role. Depends: D3, D4.
 - [ ] **T5.5 Admin trainers** (BOTH; frontend done on mocks, backend pending). CRUD with photo upload (presigned upload to R2 or S3; local folder in dev). `TRN-` ID generated on create.
 - [ ] **T5.6 Admin registrations** (BOTH; frontend done on mocks, backend pending). List with filters (course, offering, status, date), search by `ENR-`, name or email; detail; change status (confirmed, cancelled); CSV export.
 - [ ] **T5.7 Admin students** (BOTH; frontend done on mocks, backend pending). List and search by `STU-`, name, email; detail with enrollment history; CSV export.

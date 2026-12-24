@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { ADMIN_PANEL } from "../components/AdminPage";
 import { getAssessments, saveAssessments, type Assessments, type MarkableBatch } from "./api";
 import { resultsFormSchema, type ResultsFormValues } from "./schema";
-import { LoadError, resultDrafts, useLoad } from "./shared";
+import { LoadError, refused, resultDrafts, useLoad } from "./shared";
 
 export function ResultsSection({ batch }: { batch: MarkableBatch }) {
   const tp = useTranslations("Admin.trainerPortal");
@@ -66,7 +66,9 @@ function ResultsForm({
   const tp = useTranslations("Admin.trainerPortal");
   const kind = data.completionRules.assessment === "score" ? "score" : "pass_fail";
   const open = batch.status === "running" || batch.status === "completed";
-  const [failure, setFailure] = useState<"invalidStatus" | "forbidden" | "generic" | null>(null);
+  const [failure, setFailure] = useState<
+    "rosterChanged" | "invalidStatus" | "forbidden" | "generic" | null
+  >(null);
   const [saved, setSaved] = useState(false);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const {
@@ -115,6 +117,22 @@ function ResultsForm({
       setSaved(true);
     } catch (e) {
       if (errorStatus(e) === 401) return;
+      if (refused(e, "results")) {
+        const next = await getAssessments(batch.id).catch(() => null);
+        const listed = (ref: string) => next?.rows.some((r) => r.reference === ref);
+        if (next && results.some((r) => !listed(r.reference))) {
+          reset(toValues(next, kind));
+          // By reference, because the rows have moved up.
+          next.rows.forEach(({ reference }, i) => {
+            if (!results.some((r) => r.reference === reference)) return;
+            const typed = values.results.find((r) => r.reference === reference)!.value;
+            setValue(`results.${i}.value`, typed, { shouldDirty: true });
+          });
+          onSaved(next);
+          setFailure("rosterChanged");
+          return;
+        }
+      }
       const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : null;
       setFailure(
         code === "invalid_status"

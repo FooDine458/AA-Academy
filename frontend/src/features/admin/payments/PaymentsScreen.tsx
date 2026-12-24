@@ -13,6 +13,7 @@ import { cambodiaDay } from "@/features/admin/registrations/rules";
 import {
   formatCents,
   getFinanceReport,
+  PAYMENT_METHODS,
   type AdminPayment,
   type AdminPaymentDetail,
 } from "@/lib/api/phase2";
@@ -26,7 +27,15 @@ import {
   ViewSwitch,
 } from "../components/AdminPage";
 import { SearchBox } from "../components/SearchBox";
+import { controlClass } from "../courses/CourseParts";
 import { getPayments, getQueue } from "./api";
+import {
+  inQueue,
+  LIST_STATUSES,
+  matchesPaymentFilters,
+  parsePaymentFilters,
+  type PaymentFilters,
+} from "./filters";
 import { DoneNotice, LoadError } from "./notes";
 import {
   CourseCode,
@@ -47,9 +56,8 @@ const LISTS = ["courses", "memberships"] as const;
 type ListKey = (typeof LISTS)[number];
 const listOf = (p: AdminPayment): ListKey => (p.type === "membership" ? "memberships" : "courses");
 const CARD = cn(ADMIN_PANEL, "min-w-0 rounded-[20px] px-4 py-[22px] md:px-6");
+const CONTROL = cn(controlClass, "h-9 w-full rounded-[10px] bg-white px-3 text-[13px] sm:w-auto");
 const paymentHref = (id: string) => `/admin/payments/${encodeURIComponent(id)}`;
-const inQueue = (p: AdminPayment) =>
-  p.status === "pending_verification" || p.status === "under_review";
 /** Stat cards read "$40", not "$40.00". */
 const shortMoney = (cents: number) => formatCents(cents).replace(/\.00$/, "");
 
@@ -77,8 +85,13 @@ export function PaymentsScreen() {
   const [done, setDone] = useState<{ id: string; kind: DoneKind } | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
-  // What is waiting sits in the queue only. A search narrows both cards to its matches.
-  const rows = list.data?.filter((p) => !inQueue(p));
+  const filters = parsePaymentFilters(params);
+  const filtered = Object.values(filters).some(Boolean);
+
+  // What is waiting sits in the queue only. A search narrows both cards to its matches; the filters
+  // narrow the list only, so they never hide a payment that waits for Finance.
+  const listed = list.data?.filter((p) => !inQueue(p));
+  const rows = listed?.filter((p) => matchesPaymentFilters(p, filters));
   const mine = rows?.filter((p) => listOf(p) === shown);
   const matches = list.data?.filter(inQueue);
   const shownQueue = q
@@ -217,7 +230,9 @@ export function PaymentsScreen() {
                 label: tPay(`lists.${key}`),
                 count: rows?.filter((p) => listOf(p) === key).length,
               }))}
-              onChange={(key) => setQuery({ type: key === "memberships" ? "membership" : "" })}
+              onChange={(key) =>
+                setQuery({ type: key === "memberships" ? "membership" : "", course: "" })
+              }
             />
             <Button
               type="button"
@@ -229,6 +244,7 @@ export function PaymentsScreen() {
               {tPay("export")}
             </Button>
           </div>
+          <Filters list={shown} filters={filters} payments={listed ?? []} active={filtered} />
           {list.error !== undefined ? (
             <div className="mt-3">
               <LoadError onRetry={list.retry} />
@@ -239,7 +255,7 @@ export function PaymentsScreen() {
             </p>
           ) : mine.length === 0 ? (
             <p className="mt-3 text-sm text-admin-muted">
-              {q ? tPay("emptyFiltered") : tPay("empty")}
+              {q || filtered ? tPay("emptyFiltered") : tPay("empty")}
             </p>
           ) : (
             <PaymentTable
@@ -252,6 +268,95 @@ export function PaymentsScreen() {
         </section>
       </div>
     </section>
+  );
+}
+
+function Filters({
+  list,
+  filters,
+  payments,
+  active,
+}: {
+  list: ListKey;
+  filters: PaymentFilters;
+  payments: AdminPayment[];
+  active: boolean;
+}) {
+  const t = useTranslations("Admin.payments");
+  // A saved link can name a course without payments; keep it, so the select shows what is applied.
+  const courses = [
+    ...new Set([filters.course, ...payments.map((p) => p.courseCode ?? "")].filter(Boolean)),
+  ].sort();
+  return (
+    <fieldset className="mt-3 flex flex-wrap items-center gap-2">
+      <legend className="sr-only">{t("filters.legend")}</legend>
+      <select
+        aria-label={t("filters.status")}
+        className={CONTROL}
+        value={filters.status}
+        onChange={(e) => setQuery({ status: e.target.value })}
+      >
+        <option value="">{t("filters.allStatuses")}</option>
+        {LIST_STATUSES.map((status) => (
+          <option key={status} value={status}>
+            {t(`status.${status}`)}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={t("filters.method")}
+        className={CONTROL}
+        value={filters.method}
+        onChange={(e) => setQuery({ method: e.target.value })}
+      >
+        <option value="">{t("filters.allMethods")}</option>
+        {PAYMENT_METHODS.map((method) => (
+          <option key={method} value={method}>
+            {t(`method.${method}`)}
+          </option>
+        ))}
+      </select>
+      {list === "courses" ? (
+        <select
+          aria-label={t("filters.course")}
+          className={CONTROL}
+          value={filters.course}
+          onChange={(e) => setQuery({ course: e.target.value })}
+        >
+          <option value="">{t("filters.allCourses")}</option>
+          {courses.map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {(["from", "to"] as const).map((key) => (
+        <label
+          key={key}
+          className="flex w-full items-center gap-2 text-[12px] font-semibold text-admin-muted sm:w-auto"
+        >
+          <span className="w-9 sm:w-auto">{t(`filters.${key}`)}</span>
+          <input
+            type="date"
+            className={CONTROL}
+            value={filters[key]}
+            max={key === "from" ? filters.to || undefined : undefined}
+            min={key === "to" ? filters.from || undefined : undefined}
+            onChange={(e) => setQuery({ [key]: e.target.value })}
+          />
+        </label>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        className={cn("h-9 text-[13px]", ADMIN_BTN_OUTLINE)}
+        disabled={!active}
+        onClick={() => setQuery({ status: "", method: "", course: "", from: "", to: "" })}
+      >
+        {t("filters.clear")}
+      </Button>
+    </fieldset>
   );
 }
 

@@ -100,6 +100,10 @@ const blankForm: CourseFormInput = {
   venue: "",
 };
 
+// An empty input must equal the blank form, or an untouched form counts as changed.
+const numberOrUndefined = (value: unknown) =>
+  value === "" || value === null || value === undefined ? undefined : Number(value);
+
 const toFormValues = (course: AdminCourse): CourseFormInput => ({
   title: course.title,
   category: course.category,
@@ -334,7 +338,7 @@ function CourseForm({
     setError,
     reset,
     control,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isSubmitted, isDirty },
   } = useForm<CourseFormInput>({
     resolver: zodResolver(courseFormSchema),
     mode: "onTouched",
@@ -395,7 +399,7 @@ function CourseForm({
 
   return (
     <form
-      onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+      onSubmit={(e) => void handleSubmit(onSubmit, () => setFailure(null))(e)}
       noValidate
       className="flex min-w-0 flex-col gap-6"
     >
@@ -405,7 +409,16 @@ function CourseForm({
           {tEditor(`readOnly.${reason}`)}
         </p>
       )}
-      {failure && <FailureAlert failure={failure} />}
+      {failure ? (
+        <FailureAlert failure={failure} />
+      ) : isSubmitted && Object.keys(errors).length > 0 ? (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm font-semibold text-destructive"
+        >
+          {tErrors("fix")}
+        </p>
+      ) : null}
 
       <CodePreview course={course} control={control} />
 
@@ -604,7 +617,7 @@ function CourseForm({
             max={5000}
             step={1}
             error={fieldError("capacity")}
-            {...register("capacity", { valueAsNumber: true })}
+            {...register("capacity", { setValueAs: numberOrUndefined })}
           />
           <ControlField
             id="course-fee"
@@ -625,7 +638,7 @@ function CourseForm({
                 aria-describedby={describedBy}
                 aria-invalid={errors.fee ? true : undefined}
                 className={controlClass}
-                {...register("fee", { valueAsNumber: true })}
+                {...register("fee", { setValueAs: numberOrUndefined })}
               />
             )}
           </ControlField>

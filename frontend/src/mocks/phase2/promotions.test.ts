@@ -4,6 +4,7 @@ import type { Promotion } from "@/features/admin/promotions/api";
 import { promotionSchema } from "@/features/admin/promotions/schema";
 import type { Quote } from "@/lib/api/phase2";
 
+import { readCourses, writeCourses } from "../courses-store";
 import { auditStore } from "./store";
 import { callApi, stubStores } from "./test-api";
 
@@ -75,6 +76,30 @@ describe("promotions mock", () => {
       "promotion.updated",
       "promotion.created",
     ]);
+  });
+
+  it("knows every course in the staff list, not only the public catalog", async () => {
+    const courseCode = "AI2703-201";
+    const created = await callApi("admin", "POST", BASE, { ...input, courseCodes: [courseCode] });
+    expect(created.status).toBe(201);
+    const priced = await callApi("admin", "POST", `${BASE}/simulate`, {
+      courseCode,
+      attendeeCount: 1,
+      asMember: false,
+      at: "2026-12-22T10:00",
+    });
+    expect(priced.status).toBe(200);
+  });
+
+  it("can still pause a promotion that names a deleted course", async () => {
+    await writeCourses(
+      (await readCourses()).map((c) => (c.code === "IT2701-101" ? { ...c, deleted: true } : c)),
+    );
+    const { body } = await callApi<One>("admin", "GET", `${BASE}/prm-006`);
+    const paused = promotionSchema.parse({ ...body.promotion, enabled: false });
+    expect((await callApi("admin", "PATCH", `${BASE}/prm-006`, paused)).status).toBe(200);
+    const added = await callApi("admin", "POST", BASE, { ...input, courseCodes: ["IT2701-101"] });
+    expect(added.body).toEqual({ errors: { courseCodes: "coursesInvalid" } });
   });
 
   it("validates input, locks the type and refuses a price for 20", async () => {

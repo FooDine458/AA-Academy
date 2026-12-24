@@ -79,7 +79,7 @@ Built on mocks. Each needs its flag (`frontend/src/lib/features.ts`) and role (`
 | --- | --- | --- | --- |
 | Batches | the Batches tab of `/admin/courses` (`?view=batches`, `progress, category, trainer, from, to`), `/admin/batches/[id]` (also marks attendance and results, `?session`) | Admin, Coordinator | `TRAINER_PORTAL` |
 | My batches | `/admin/my-batches`, `/admin/my-batches/[id]` | Trainer | `TRAINER_PORTAL` |
-| Payments | `/admin/payments` (`?q, type`), `/admin/payments/[id]` | Finance, Admin (read-only) | `PAYMENTS` |
+| Payments | `/admin/payments` (`?q, type, status, method, course, from, to`), `/admin/payments/[id]` | Finance, Admin (read-only) | `PAYMENTS` |
 | Reconciliation | `/admin/payments/reconciliation`, `/admin/payments/reconciliation/[id]` | Finance, Admin (read-only) | `PAYMENTS` |
 | Finance report | `/admin/payments/reports` | Finance, Admin | `PAYMENTS` |
 | Memberships | `/admin/memberships` | Admin | `MEMBERSHIP` |

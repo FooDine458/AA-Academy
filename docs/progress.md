@@ -2,6 +2,34 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-24 | Open frontend-only tasks of Phases 1 and 2 | 9 of 10 done on mocks, 1 blocked
+
+- Branch: main (direct push, as agreed with the user).
+- Done: checked T3.6b, T5.4, P2.1-09, P2.3-12, P2.4-07, P2.5-02, P2.5-10, P2.5-12 and P2.5-13 against their plan lines in a browser, and ticked them. Their integration tasks stay open.
+- Built (P2.3-12): the staff payments list filters by status, method, course and date. The filters are in the address and the export follows them. They never narrow the verification queue.
+- Fixed (P2.4-07): editing a promotion that was just paused could switch it back on, because the old form came back. "New promotion" opened with the last one filled in. An empty save focused a checkbox instead of the name. The price check and course picker refused courses missing from the public sample catalog. A promotion that names a deleted course can be paused.
+- Fixed (T5.4): an untouched new course form no longer asks about unsaved changes, and a refused save shows a message above the form.
+- Fixed (P2.5-02): when a student leaves the batch while marks or results are unsaved, the list reloads, the other entries stay and the next save works.
+- Fixed (T3.6b): the Membership page shows its description in search. "Try again" on the error pages now loads the page again.
+- Fixed (P2.5-10): "Check a certificate" is in the About menu when the certificates flag is on. A number made of dots answers "not found".
+- Not done: T3.5c (course outline PDFs) needs the files from the Academy and two URL fields from the backend.
+- Next step: Phase 3 has an entry gate (P3.0-01) that needs the Phase 2 sign-off, decisions D33 to D43 and pilot videos.
+- Files touched: frontend/src/features/{admin/{payments,promotions,courses,trainer-portal,registrations},certificates,search}/**, frontend/src/components/site/nav-items{,.test}.ts, frontend/src/app/[locale]/**/error.tsx, frontend/src/mocks/phase2/promotions{,.test}.ts, frontend/src/messages/{en,km}.json, frontend/e2e/{admin-payments-filters,staff-forms}.spec.ts, PLAN.md, PLAN-PHASES-2-4.md, docs/{progress,sitemap}.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (610), Playwright ✓ (59), builds with flags on and off ✓. Payment filters checked at 375, 768 and 1280 px. Advisor and code review: 5 findings, all fixed. Not checked with a screen reader.
+- Blockers / questions: the backend's outline and administrative details URL fields are not in the contract yet.
+- Requests for backend: when a promotion is changed, accept course codes it already has even if the course was deleted, or staff cannot pause it. Add the two PDF URL fields to `GET /api/courses/:code` (T3.5c).
+
+## 2026-12-24 | Compare the backend API document with the contract | done, waiting for backend
+
+- Branch: main (not committed).
+- Done: compared the coworker's API document (version 1.0) with `docs/api-contract.md`, the frontend code, the decisions and the project plan PDF. 18 of 133 contract endpoints have the same method and path, and none can be connected yet. The differences are in `docs/backend-alignment.md`.
+- Not done: the backend code was not checked, because it is not in this repository. No frontend code or contract change.
+- Next step: go through sections 1, 2 and 6 of `docs/backend-alignment.md` with the backend developer, then record the answers in `docs/decisions/`.
+- Files touched: docs/backend-alignment.md, docs/progress.md.
+- Checks: not run, documents only.
+- Blockers / questions: Bakong or ABA PayWay (D54 says Bakong); how courses and batches map to one code; TypeORM or Prisma.
+- Requests for backend: everything in `docs/backend-alignment.md`, starting with section 1. Please also share the code or `openapi.json`.
+
 ## 2026-12-24 | Hover effect on Home links, frontend | done
 
 - Branch: main (direct push, as agreed with the user).

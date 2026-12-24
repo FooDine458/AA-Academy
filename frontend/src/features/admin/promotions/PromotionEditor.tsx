@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useForm, useWatch, type FieldErrors } from "react-hook-form";
 
 import { Button } from "@/components/admin/button";
 import { CATEGORY_CODES } from "@/components/ui/category-badge";
@@ -54,6 +54,9 @@ export function PromotionEditor({ id }: { id?: string }) {
     );
     return () => {
       active = false;
+      // Next.js keeps this page while it is hidden. An old form must never come back: saving it
+      // would switch a paused discount on again.
+      setLoaded(null);
     };
   }, [attempt, id]);
 
@@ -93,6 +96,20 @@ export function PromotionEditor({ id }: { id?: string }) {
 const numberOrNull = (value: unknown) =>
   value === "" || value === null || value === undefined ? null : Number(value);
 
+/** In screen order: the first of these with an error gets the focus. */
+const FOCUS_ORDER = [
+  "type",
+  "name",
+  "percentOff",
+  "tiers.0.minAttendees",
+  "startsAt",
+  "endsAt",
+  "categories",
+  "courseCodes",
+  "freeCourseCodes",
+  "maxUses",
+] as const;
+
 function PromotionForm({ courses, promotion }: { courses: AdminCourse[]; promotion?: Promotion }) {
   const tp = useTranslations("Admin.promotions");
   const router = useRouter();
@@ -102,9 +119,12 @@ function PromotionForm({ courses, promotion }: { courses: AdminCourse[]; promoti
     control,
     handleSubmit,
     setError,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<PromotionFormValues, unknown, PromotionInput>({
     resolver: zodResolver(promotionSchema),
+    // The checkboxes register first, so the default would skip the fields above them.
+    shouldFocusError: false,
     defaultValues: promotion
       ? {
           ...promotion,
@@ -152,6 +172,11 @@ function PromotionForm({ courses, promotion }: { courses: AdminCourse[]; promoti
     }
   }
 
+  function onInvalid(found: FieldErrors<PromotionFormValues>) {
+    const first = FOCUS_ORDER.find((name) => found[name.split(".")[0] as keyof typeof found]);
+    if (first) setFocus(first);
+  }
+
   const checks = (
     field: "categories" | "courseCodes" | "freeCourseCodes",
     legend: string,
@@ -194,7 +219,7 @@ function PromotionForm({ courses, promotion }: { courses: AdminCourse[]; promoti
   return (
     <form
       noValidate
-      onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+      onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)}
       className={cn(ADMIN_PANEL, "flex max-w-3xl flex-col gap-4 p-5 md:p-6")}
     >
       {failure || Object.keys(errors).length ? (

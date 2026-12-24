@@ -8,6 +8,7 @@ import {
 } from "@/features/admin/promotions/schema";
 import { courses } from "@/features/catalog/data";
 
+import { readCourses } from "../courses-store";
 import { invalid } from "../session";
 import { isAttemptOf, ordersStore, paymentsStore } from "./checkout-store";
 import { promoCodeHandlers } from "./promo-codes";
@@ -125,6 +126,12 @@ export const pricedCourses: PricedCourse[] = courses.map((c) => ({
   priceCents: Math.round(c.fee * 100),
 }));
 
+/** What staff can pick: the admin course list, with courses and fees added since the build. */
+const staffCourses = async () =>
+  (await readCourses())
+    .filter((c) => !c.deleted)
+    .map((c) => ({ ...c, priceCents: Math.round(c.fee * 100) }));
+
 // JSON drops the undefined key, so deletedAt never reaches the client.
 const view = (p: StoredPromotion) => ({
   ...p,
@@ -134,14 +141,18 @@ const view = (p: StoredPromotion) => ({
 
 const notFound = () => problem(404, "promotion_not_found");
 
-/** The parsed input, or the 400 to return. */
-async function readInput(request: Request) {
+/** The parsed input, or the 400 to return. A deleted course may stay, or it could not be paused. */
+async function readInput(request: Request, saved?: StoredPromotion) {
   const bad = await invalid(promotionSchema, request.clone());
   if (bad) return bad;
   const input = promotionSchema.parse(await request.json());
-  const known = (codes: string[]) => codes.every((c) => pricedCourses.some((k) => k.code === c));
-  if (!known(input.courseCodes)) return fieldErrors({ courseCodes: "coursesInvalid" });
-  if (!known(input.freeCourseCodes)) return fieldErrors({ freeCourseCodes: "coursesInvalid" });
+  const listed = await staffCourses();
+  const known = (codes: string[], kept: string[] = []) =>
+    codes.every((c) => kept.includes(c) || listed.some((k) => k.code === c));
+  if (!known(input.courseCodes, saved?.courseCodes))
+    return fieldErrors({ courseCodes: "coursesInvalid" });
+  if (!known(input.freeCourseCodes, saved?.freeCourseCodes))
+    return fieldErrors({ freeCourseCodes: "coursesInvalid" });
   return input;
 }
 
@@ -170,7 +181,8 @@ export const promotionsHandlers: RequestHandler[] = [
     const bad = await invalid(simulateSchema, request.clone());
     if (bad) return bad;
     const input = simulateSchema.parse(await request.json());
-    const course = pricedCourses.find((c) => c.code === input.courseCode);
+    const listed = await staffCourses();
+    const course = listed.find((c) => c.code === input.courseCode);
     if (!course) return problem(404, "course_not_found");
     const settings = await readSettings();
     const quote = priceQuote({
@@ -178,7 +190,7 @@ export const promotionsHandlers: RequestHandler[] = [
       course,
       memberPercent: settings.memberPercent,
       stacking: settings.discountStacking,
-      catalog: pricedCourses,
+      catalog: listed.filter((c) => c.status === "published"),
       promotions: (await readPromotions()).filter((p) => !p.deletedAt),
     });
     return quote === "quote_required" ? problem(409, quote) : HttpResponse.json({ quote });
@@ -214,7 +226,7 @@ export const promotionsHandlers: RequestHandler[] = [
       .json()
       .catch(() => null)) as { type?: unknown } | null;
     if (body?.type !== undefined && body.type !== found.type) return problem(409, "type_locked");
-    const input = await readInput(request);
+    const input = await readInput(request, found);
     if (input instanceof Response) return input;
     const updated = { ...found, ...input, updatedAt: new Date().toISOString() };
     await promotionsStore.write(all.map((p) => (p === found ? updated : p)));

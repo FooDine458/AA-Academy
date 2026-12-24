@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch } from "@/lib/api/client";
 
 // The public check (P2.5-10 draft in docs/api-contract.md). By number the API leaves out the
 // name, course code and dates, because numbers can be guessed.
@@ -15,11 +15,13 @@ export type VerifiedCertificate = {
 
 export type Lookup = { token: string } | { number: string };
 
-export const verifyCertificate = (lookup: Lookup) =>
-  apiFetch<{ certificate: VerifiedCertificate }>(
-    "token" in lookup
-      ? `/verify/${encodeURIComponent(lookup.token)}`
-      : `/verify/number/${encodeURIComponent(lookup.number)}`,
+export async function verifyCertificate(lookup: Lookup) {
+  const value = "token" in lookup ? lookup.token : lookup.number;
+  // "." and ".." are path steps in an address, so they would never reach the check.
+  if (/^\.+$/.test(value)) throw new ApiError(404, { code: "certificate_not_found" });
+  return apiFetch<{ certificate: VerifiedCertificate }>(
+    `/verify/${"token" in lookup ? "" : "number/"}${encodeURIComponent(value)}`,
     // A revocation must show at once.
     { cache: "no-store" },
   );
+}

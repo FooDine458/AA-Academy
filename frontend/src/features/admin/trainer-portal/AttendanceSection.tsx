@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { ADMIN_BTN_OUTLINE, ADMIN_PANEL, DetailRow } from "../components/AdminPage";
 import { getAttendance, saveAttendance, type Session, type MarkableBatch } from "./api";
 import { ATTENDANCE_STATUSES, marksSchema, type AttendanceStatus } from "./schema";
-import { attendanceDrafts, formatSession, khDay, LoadError, useLoad } from "./shared";
+import { attendanceDrafts, formatSession, khDay, LoadError, refused, useLoad } from "./shared";
 
 const ACTIVE: Record<AttendanceStatus, string> = {
   present: "border-[#166534] bg-[#166534] text-white",
@@ -43,7 +43,7 @@ export function defaultSession(sessions: Session[], now = new Date()) {
   );
 }
 
-type Failure = "notStarted" | "invalidStatus" | "forbidden" | "generic";
+type Failure = "rosterChanged" | "notStarted" | "invalidStatus" | "forbidden" | "generic";
 
 export function AttendanceSection({
   batch,
@@ -173,6 +173,15 @@ function Marking({
       onSaved(result.session);
     } catch (e) {
       if (errorStatus(e) === 401) return;
+      if (refused(e, "marks")) {
+        // The new rows drop the marks of whoever left, so the next save can work.
+        const next = await getAttendance(batch.id, session.id).catch(() => null);
+        if (next && Object.keys(marks).some((ref) => !next.rows.some((r) => r.reference === ref))) {
+          setData(next);
+          setFailure("rosterChanged");
+          return;
+        }
+      }
       const code = e instanceof ApiError ? (e.body as { code?: string } | null)?.code : null;
       setFailure(
         code === "session_not_started"

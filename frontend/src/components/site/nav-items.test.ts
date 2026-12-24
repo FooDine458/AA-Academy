@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parseCatalogQuery } from "@/features/catalog/query";
 
@@ -38,5 +38,24 @@ describe("course links", () => {
       const params = Object.fromEntries(new URLSearchParams(href.split("?")[1]));
       expect(JSON.stringify(parseCatalogQuery(params)), href).not.toBe(plain);
     }
+  });
+});
+
+describe("certificate check", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it.each([
+    ["enabled", true],
+    ["", false],
+  ])("with the flag %j shows the link: %s", async (flag, shown) => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURE_CERTIFICATES", flag);
+    vi.resetModules();
+    const { mainNav: nav } = await import("./nav-items");
+    const about = nav.find((e): e is NavGroup => isGroup(e) && e.key === "about")!;
+    expect(about.links.some((l) => l.href === "/verify")).toBe(shown);
+    expect(isActive("/verify", about.activePrefixes)).toBe(shown);
   });
 });

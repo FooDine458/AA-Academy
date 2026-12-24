@@ -19,7 +19,7 @@ const PAGES = [
   { href: "/courses", title: "Catalog.metaTitle", text: "Catalog.lead" },
   { href: "/events", title: "Events.metaTitle", text: "Events.lead" },
   { href: "/trainers", title: "Trainers.metaTitle", text: "Trainers.lead" },
-  { href: "/membership", title: "Membership.metaTitle", text: "Membership.hero.lead" },
+  { href: "/membership", title: "Membership.metaTitle", text: "Membership.metaDescription" },
   { href: "/contact", title: "Contact.metaTitle", text: "Contact.hero.lead" },
 ] as const;
 

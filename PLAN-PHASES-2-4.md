@@ -211,7 +211,7 @@ PDF WBS P2.1. Extends the Phase 1 Offering (D2).
 - [ ] **P2.1-06 Roster** (BOTH; frontend built on mocks 2026-12-23, backend pending). Participants per batch with enrollment status, CSV export, move a student to another batch (audited), cancel an enrollment.
 - [x] **P2.1-07 Public batch display** (FE; built on mocks 2026-12-23). Course detail lists batches with seats left and deadline; full state; webinar meeting link shown only to confirmed enrollments.
 - [ ] **P2.1-08 Trainer invitations** (BOTH; frontend built on mocks 2026-12-23, backend pending). Admin invites a trainer by email; trainer sets a password; account links to the existing trainer profile and `TRN-` ID.
-- [ ] **P2.1-09 Trainer portal shell** (FE; admin frontend built on mocks 2026-12-22). "My batches", batch detail with sessions and roster per D30.
+- [x] **P2.1-09 Trainer portal shell** (FE; built on mocks 2026-12-22, checked in a browser 2026-12-24). "My batches", batch detail with sessions and roster per D30.
 - [ ] **P2.1-10 Integration and tests** (BOTH). Create batch, assign trainer, public sees it, concurrency test passes.
 
 ## P2.2 Membership lifecycle and 10% benefit (Weeks 3 to 5)
@@ -243,7 +243,7 @@ PDF WBS P2.3. Depends: D54, D16, D22, D23. The PDF rule: payment is confirmed by
 - [ ] **P2.3-09 Invoices and receipts** (BE). Numbers per D23 from a locked sequence; PDF rendered on the server and stored in private file storage; emailed when paid; regenerate allowed, numbers never change.
 - [x] **P2.3-10 Payment history UI** (FE). Student "My payments" with PDF downloads; admin and Finance views.
 - [ ] **P2.3-11 Refunds** (BOTH; admin frontend built on mocks 2026-12-22). Finance creates a full or partial refund with a reason (D16). Provider refund API or manual mark; updates payment status, cancels the enrollment, frees the seat, issues a credit note, audited.
-- [ ] **P2.3-12 Finance portal** (FE; admin frontend built on mocks 2026-12-22; the list has search but no filters, as in the admin design). Payment list with filters (status, method, date, course, payer), detail with the event timeline, verification queue, refund action.
+- [x] **P2.3-12 Finance portal** (FE; built on mocks 2026-12-22, list filters added 2026-12-24; the search box covers the payer). Payment list with filters (status, method, date, course, payer), detail with the event timeline, verification queue, refund action.
 - [ ] **P2.3-13 Reconciliation** (BOTH; admin frontend built on mocks 2026-12-22). Compare our payments with the provider's settlement report (CSV upload if there is no API). List mismatches: missing at provider, missing here, amount differs. Finance resolves each with a note. Done when: seeded mismatches are all found.
 - [ ] **P2.3-14 Finance reports** (BOTH; admin frontend built on mocks 2026-12-22). Revenue by day, course and method; pending; refunds; CSV export. Builds on Phase 1 T5.10.
 - [ ] **P2.3-15 Payment security review** (BOTH). Webhook authentication, idempotency, no card data stored, secrets handling, rate limits, logs free of sensitive data. Run the `claude-security` skill; advisor reviews.
@@ -258,7 +258,7 @@ PDF WBS P2.4. Depends: D17 to D21.
 - [ ] **P2.4-04 50% off** (BE). Admin selects eligible courses and period (D19).
 - [ ] **P2.4-05 Buy 1 Get 1** (BE). A qualifying paid course gives one eligible free course within the value limit (D18). The free enrollment is created with a zero-amount line.
 - [ ] **P2.4-06 Group registration** (BOTH; admin frontend built on mocks 2026-12-22 for the admin list; organizer form at `/enroll/group` and paying for a group built on mocks 2026-12-23; backend open). Organizer enters N attendees for one batch; tier discount by N (D21); 20+ creates a quote request instead of a price; 2 to 19 pay straight away (D21). Done when: tiers at 2, 4, 5, 9, 10, 19 and 20 attendees give the agreed result.
-- [ ] **P2.4-07 Promotion admin UI** (FE; admin frontend built on mocks 2026-12-22; discount codes added from the admin design). Also add the group registrations list, where an Admin can decline quote requests, here or in P2.4-06: it has a contract entry but no menu item yet. Create and edit promotions, eligible course picker, period, and a "what would a student pay" simulator for a sample cart.
+- [x] **P2.4-07 Promotion admin UI** (FE; built on mocks 2026-12-22, checked in a browser 2026-12-24; discount codes added from the admin design). Also add the group registrations list, where an Admin can decline quote requests, here or in P2.4-06: it has a contract entry but no menu item yet. Create and edit promotions, eligible course picker, period, and a "what would a student pay" simulator for a sample cart.
 - [ ] **P2.4-08 Checkout wiring** (BOTH; frontend built on mocks 2026-12-23, including the Buy 1 Get 1 free course; backend open; discount codes need a contract field). Checkout uses the engine, shows which discount applied and why others did not, stores the snapshot (P2.3-02).
 - [ ] **P2.4-09 Discount test matrix** (BOTH + BIZ; runs against the mock pricing since 2026-12-23; the real engine and the Finance signature are open). Cases: member only, early bird only, 50% only, group only, member plus early bird (highest wins), stacking on, expired promotion, ineligible course, buy 1 get 1 with a member. Done when: every case passes automatically **and** Finance has signed the expected totals.
 - [x] **P2.4-10 Public promotion display** (FE; built on mocks 2026-12-23). Badges on cards ("Early bird until ..."), price breakdown on course detail.
@@ -268,7 +268,7 @@ PDF WBS P2.4. Depends: D17 to D21.
 PDF WBS P2.5 and PDF section 10. Depends: D25 to D28.
 
 - [ ] **P2.5-01 Attendance API** (BE). Attendance per session and enrollment (present, absent, late, excused); only an assigned trainer, Coordinator or Admin; later edits are audited.
-- [ ] **P2.5-02 Trainer attendance UI** (FE; admin frontend built on mocks 2026-12-22; also on the staff batch page 2026-12-23). Session roster, "mark all present", toggle, save. Must work well on a phone.
+- [x] **P2.5-02 Trainer attendance UI** (FE; built on mocks 2026-12-22, checked in a browser 2026-12-24; also on the staff batch page 2026-12-23). Session roster, "mark all present", toggle, save. Must work well on a phone.
 - [ ] **P2.5-03 Attendance reports** (BOTH; frontend built on mocks 2026-12-23). Attendance rate (attended sessions / scheduled sessions, PDF section 16) per student and per batch.
 - [ ] **P2.5-04 Assessment results** (BOTH; admin frontend built on mocks 2026-12-22). Trainer enters pass or fail or a score per enrollment for batches that need an assessment.
 - [ ] **P2.5-05 Completion rules** (BE). Per course: minimum attendance and assessment requirement (D26). Compute `eligible` per enrollment. Done when: boundary cases (exactly 80%, one session short) are tested.
@@ -276,10 +276,10 @@ PDF WBS P2.5 and PDF section 10. Depends: D25 to D28.
 - [ ] **P2.5-07 Issue flow** (BOTH; admin frontend built on mocks 2026-12-22; "Issue all" for up to 100 people added 2026-12-23). Admin sees the eligible list and issues one or many after an explicit approval step (PDF risk: issuance approval); the student is emailed.
 - [ ] **P2.5-08 Certificate PDF** (BE). Student name, course title and code, dates, issue date, signature, QR code (PDF section 10). Embed a Khmer-capable font; test with a Khmer name and a long English name.
 - [ ] **P2.5-09 QR and verification API** (BE). The QR encodes `/verify/<token>`. Done when: three different phone QR readers open the right page from a printed certificate at normal size.
-- [ ] **P2.5-10 Public verification page** (FE; frontend built on mocks 2026-12-23, rate limit is backend work). Enter a token or number; show the minimal fields from D28 and Valid or Revoked. Rate limit lookups and give the same answer for "not found" and "malformed".
+- [x] **P2.5-10 Public verification page** (FE; built on mocks 2026-12-23, checked in a browser 2026-12-24; the rate limit is backend work in P2.5-09). Enter a token or number; show the minimal fields from D28 and Valid or Revoked. Rate limit lookups and give the same answer for "not found" and "malformed".
 - [ ] **P2.5-11 Revocation** (BOTH; admin frontend built on mocks 2026-12-22 for the admin side). Admin revokes with a reason; the verify page shows Revoked; audited. A re-issue gets a new number.
-- [ ] **P2.5-12 My certificates** (FE; frontend built on mocks 2026-12-23). List, download PDF, copy verification link.
-- [ ] **P2.5-13 Admin certificates page** (FE; admin frontend built on mocks 2026-12-22; status filter added 2026-12-23). List, search, filter by status, issue, revoke.
+- [x] **P2.5-12 My certificates** (FE; built on mocks 2026-12-23, checked in a browser 2026-12-24). List, download PDF, copy verification link.
+- [x] **P2.5-13 Admin certificates page** (FE; built on mocks 2026-12-22, checked in a browser 2026-12-24; status filter added 2026-12-23). List, search, filter by status, issue, revoke.
 - [ ] **P2.5-14 Phase 2 reports** (BOTH; frontend built on mocks 2026-12-23). Enrollments by batch and status, attendance, subscriptions (active, new, expiring), revenue, discounts given by promotion, certificates issued and revoked. Count verification lookups for the later "verified" KPI.
 - [ ] **P2.5-15 Audit log viewer** (BOTH; admin frontend built on mocks 2026-12-22; filters added 2026-12-23). Admin: who, what, when, filters by user, object and date. Read-only.
 - [ ] **P2.5-16 System settings** (BOTH; admin frontend built on mocks 2026-12-22). Admin: stacking on or off, hold times, grace days, default completion values.

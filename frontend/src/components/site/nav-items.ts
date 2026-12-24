@@ -2,6 +2,8 @@ import type { Messages } from "next-intl";
 import { GraduationCap, Info, Star, Mail } from "lucide-react";
 import type { SVGProps } from "react";
 
+import { features } from "@/lib/features";
+
 type NavKey = keyof Messages["Nav"];
 
 export type NavIcon = React.ComponentType<SVGProps<SVGSVGElement>>;
@@ -10,7 +12,7 @@ export type NavLink = { key: NavKey; href: string; icon?: NavIcon };
 export type NavGroup = { key: NavKey; links: NavLink[]; activePrefixes: string[]; icon?: NavIcon };
 export type NavEntry = NavLink | NavGroup;
 
-// Main navigation from the prototype. Resources (Certificates, News) is hidden in Phase 1 (D11).
+// Main navigation from the prototype. News is hidden (D11); the certificate check comes with its flag.
 export const mainNav: NavEntry[] = [
   {
     key: "training",
@@ -27,11 +29,12 @@ export const mainNav: NavEntry[] = [
   {
     key: "about",
     icon: Info,
-    activePrefixes: ["/about", "/trainers"],
+    activePrefixes: ["/about", "/trainers", ...(features.certificates ? ["/verify"] : [])],
     links: [
       { key: "whoWeAre", href: "/about" },
       { key: "whatWeDo", href: "/about/what-we-do" },
       { key: "trainers", href: "/trainers" },
+      ...(features.certificates ? [{ key: "verify" as const, href: "/verify" }] : []),
     ],
   },
   { key: "membership", icon: Star, href: "/membership" },

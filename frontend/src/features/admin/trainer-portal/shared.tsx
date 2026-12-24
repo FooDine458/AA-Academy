@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/admin/button";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { errorStatus } from "@/features/auth/components/FormParts";
+import { ApiError } from "@/lib/api/client";
 import type { BatchStatus } from "@/lib/api/phase2";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +71,12 @@ export function useLoad<T>(key: string, load: () => Promise<T>) {
     setData: (data: T) => setState({ key: requestKey, data }),
   };
 }
+
+/** True when the API refused `field` as a whole, as it does for someone who left the batch. */
+export const refused = (e: unknown, field: "marks" | "results") =>
+  e instanceof ApiError &&
+  e.status === 400 &&
+  Boolean((e.body as { errors?: Record<string, string> } | null)?.errors?.[field]);
 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const t = useTranslations("Admin.trainerPortal");
