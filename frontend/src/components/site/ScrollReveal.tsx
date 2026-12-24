@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 // Scroll reveal for every page, after the motion on the firm's live site: blocks below the fold
 // fade in and slide (up, or from the side in two-column rows), staggered 90 ms across a row.
@@ -52,8 +52,64 @@ function hide(el: HTMLElement, dir: Dir, delay: number) {
   return anim;
 }
 
+/** The titles, texts and cards on screen, in reading order. Goes into plain layout boxes only. */
+function onScreenBlocks(el: Node): HTMLElement[] {
+  // A placeholder stays still; the content that replaces it comes in instead.
+  if (!(el instanceof HTMLElement) || el.offsetHeight < 2 || el.matches(".animate-pulse"))
+    return [];
+  const { top, bottom } = el.getBoundingClientRect();
+  if (top >= innerHeight || bottom <= 0) return [];
+  const whole =
+    el.offsetHeight < 120 ||
+    !el.children.length ||
+    el.matches("h1, h2, h3, p, a, form, table") ||
+    getComputedStyle(el).borderRadius !== "0px"; // a card
+  return whole ? [el] : [...el.children].flatMap(onScreenBlocks);
+}
+
+/** Blocks rise into place one after another. Only opacity and translate, which stay smooth. */
+function enter(blocks: HTMLElement[], stagger = 70) {
+  blocks.forEach((el, i) =>
+    el.animate([{ offset: 0, opacity: 0, translate: "0 48px" }], {
+      duration: 850,
+      delay: Math.min(i, 9) * stagger,
+      easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      fill: "backwards",
+    }),
+  );
+}
+
+// Kept outside the component: a language switch can mount the layout again.
+let shownPath: string | undefined;
+
 export function ScrollReveal() {
   const pathname = usePathname();
+
+  // Before paint, or the page would flash first.
+  useLayoutEffect(() => {
+    const opened = shownPath !== undefined && shownPath !== pathname;
+    shownPath = pathname;
+    if (!opened || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const main = document.getElementById("main-content");
+    if (!main) return;
+    const entered = [...main.children].flatMap(onScreenBlocks);
+    enter(entered);
+    // Content that arrives while the page opens, such as the course cards, comes in the same way.
+    const late = new MutationObserver((changes) => {
+      const blocks = changes
+        .flatMap((change) => [...change.addedNodes])
+        .filter((node) => !entered.some((el) => el.contains(node)))
+        .flatMap(onScreenBlocks);
+      entered.push(...blocks);
+      enter(blocks, 25); // quicker, as its placeholder is gone already
+    });
+    late.observe(main, { childList: true, subtree: true });
+    const stop = setTimeout(() => late.disconnect(), 2000);
+    return () => {
+      clearTimeout(stop);
+      late.disconnect();
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const main = document.getElementById("main-content");

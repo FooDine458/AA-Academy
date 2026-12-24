@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-24 | Page animation when opening a page, frontend | done
+
+- Branch: main (direct push, as agreed with the user).
+- Done: on public and account pages, the blocks on screen rise into place when a page is opened from another page, also with Back. Loading placeholders stay still, and the content that replaces them rises in. Asked for by the user. No animation with reduced motion; the staff portal is unchanged.
+- Next step: none.
+- Files touched: frontend/src/components/site/ScrollReveal.tsx, frontend/e2e/page-entrance.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (595), Playwright ✓ (54), builds with flags on and off ✓. Checked at 375 and 1280 px in Chromium only.
+- Blockers / questions: none.
+- Requests for backend: none.
+
 ## 2026-12-24 | P2.6-03 Security scan findings F3 to F8, frontend | done on mocks
 
 - Branch: main (direct push, as agreed with the user).
