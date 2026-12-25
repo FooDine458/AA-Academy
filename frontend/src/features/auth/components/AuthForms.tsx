@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useForm, type FieldErrors, type FieldValues } from "react-hook-form";
 
+import { noteMembership } from "@/features/membership/useMembership";
 import { Link } from "@/i18n/navigation";
 import {
   forgotPassword,
@@ -15,6 +16,7 @@ import {
   resetPassword,
   verifyEmail,
 } from "@/lib/api/client";
+import { features } from "@/lib/features";
 
 import {
   emailSchema,
@@ -136,6 +138,8 @@ export function LoginForm() {
     setFailure(null);
     try {
       await login(values);
+      // So the page that opens next starts with the right look.
+      if (features.membership && !staffLogin) await noteMembership();
       // Full load so the header and server pages see the new session cookie.
       window.location.assign(next ?? `/${locale}`);
     } catch (e) {

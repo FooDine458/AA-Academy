@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { InlineScript } from "@/components/site/InlineScript";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ScrollReveal } from "@/components/site/ScrollReveal";
 import { ScrollToTopOnRefresh } from "@/components/site/ScrollToTop";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { REMEMBERED_SCRIPT } from "@/features/membership/remembered";
 import { routing } from "@/i18n/routing";
 import { SessionProvider } from "@/lib/auth/session";
+import { features } from "@/lib/features";
 import { Suspense } from "react";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 
@@ -31,8 +34,9 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
   const locale = await getLocale();
 
   return (
-    <html lang={locale} className={`${fontVariables} h-full`}>
+    <html lang={locale} suppressHydrationWarning className={`${fontVariables} h-full`}>
       <body className="flex min-h-full flex-col">
+        {features.membership ? <InlineScript html={REMEMBERED_SCRIPT} /> : null}
         <NextIntlClientProvider>
           <SessionProvider>
             <SiteHeader />

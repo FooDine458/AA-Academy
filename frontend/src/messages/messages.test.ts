@@ -8,10 +8,10 @@ const keys = (value: object, prefix = ""): string[] =>
     typeof child === "object" ? keys(child, `${prefix}${key}.`) : [`${prefix}${key}`],
   );
 
-// Admin is English only in Phase 1; MemberHome is an unreleased preview under /dev.
+// Admin is English only in Phase 1.
 const translated = (messages: object) =>
   keys(messages)
-    .filter((key) => !/^(Admin|MemberHome)\./.test(key))
+    .filter((key) => !/^Admin\./.test(key))
     .sort();
 
 describe("Khmer messages", () => {

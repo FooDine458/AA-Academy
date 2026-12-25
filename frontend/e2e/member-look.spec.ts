@@ -4,7 +4,8 @@ import { login } from "./helpers";
 
 // A member has a different account button, menu and a membership card; a normal account does not.
 test("a normal account keeps the plain look and is invited to join", async ({ page }) => {
-  await login(page, "student@example.com", { next: "/en/account" });
+  // Not student@example.com: that one may have joined on a dev server that is in use.
+  await login(page, "never.joined@example.com", { next: "/en/account" });
   const chip = page.getByRole("banner").getByRole("button", { name: /SOK Malis/ });
   await expect(chip).toContainText("My account");
   await chip.click();

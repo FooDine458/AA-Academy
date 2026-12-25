@@ -2,6 +2,20 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-25 | T2.9b follow-up: member Home on the real Home page | done on mocks
+
+- Branch: main (direct push, as agreed with the user).
+- Done: `/` shows an active member their own Home: greeting, status, member ID, plan, next two enrollments, a recommended course and three more at the API's member price. Guests, normal accounts, expired members and staff keep the public page. English and Khmer. `/dev/member-home` now redirects to `/en`.
+- No flash: the browser keeps a note (`aa_member`, no personal data) that its visitor is a member, read before the first paint. Login sets it, logout and an ended membership clear it. The API still decides.
+- Faster: Home asks for the next nine open courses, not the whole catalog, and does not wait for the membership answer.
+- Fixed: after a logout in another tab, the member look goes away on the next page change.
+- Not done: the recommended course is the featured one, or the next open one; nothing in the contract recommends per student. Course titles and trainers come from the static catalog until T3.8. `member-home/components/MemberHeader.tsx` and the `/dev/member-home` page are unused and can be deleted.
+- Next step: Phase 3 entry gate (P3.0-01), or connect Home when the backend is ready.
+- Files touched: frontend/src/features/member-home/**, frontend/src/features/auth/components/AuthForms.tsx, frontend/src/lib/auth/session.tsx, frontend/src/components/site/{InlineScript,AccountMenu}.tsx, frontend/src/app/[locale]/layout.tsx, frontend/src/app/[locale]/page.tsx, frontend/src/app/dev/member-home/page.tsx, frontend/src/features/{membership/{remembered,useMembership}.ts,catalog/components/CoursePrice.tsx}, frontend/src/messages/{en,km}.json, frontend/src/messages/messages.test.ts, frontend/e2e/{member-home,member-look}.spec.ts, docs/{progress,sitemap}.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (613), Playwright ✓ (67), builds with flags on and off ✓. Looked at 375, 768 and 1280 px. Advisor: 2 reviews, medium findings fixed. Not checked with a screen reader.
+- Blockers / questions: the design says "Renews", but a member pays each month by hand. The Khmer text needs a native reader. If another account signs in from a second tab, an open page keeps the first name until a reload.
+- Requests for backend: none.
+
 ## 2026-12-24 | Open frontend-only tasks of Phases 1 and 2 | 9 of 10 done on mocks, 1 blocked
 
 - Branch: main (direct push, as agreed with the user).
@@ -143,7 +157,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 
 ## 2026-12-23 11:45 | Admin menu opens and closes (T5.1), at the user's request | done
 
-- Branch: main (not committed yet).
+- Branch: main (direct push, as agreed with the user).
 - Done: on desktop the admin side menu has a close button. When closed, pages use the full width and the top bar from the phone layout shows a button to open it again. The choice is kept in a small `admin_menu` cookie (a display preference, nothing else).
 - Next step: P2.5-10, the public certificate verification page.
 - Files touched: frontend/src/features/admin/{components/AdminShell,courses/CourseEditor}.tsx.
@@ -153,7 +167,7 @@ Newest entry first. Use the handoff template in `AGENT.md`.
 
 ## 2026-12-23 11:30 | P2.5-03 Attendance reports, frontend | done on mocks
 
-- Branch: main (not committed yet).
+- Branch: main (direct push, as agreed with the user).
 - Done, with the trainer portal flag on: `/admin/reports?view=attendance` shows the attendance rate overall and per batch, with date and category filters and a CSV. `/admin/batches/[id]` has "Attendance by student" with a CSV that also holds every session's mark. `/admin/students/[studentId]` has an Attendance column. The API works out every rate; the screens only show it.
 - Not done: the backend side of P2.5-03. The Certificates page still uses its own fixed sample rates, so they do not follow the attendance marks.
 - Next step: P2.5-10, the public certificate verification page.

@@ -8,7 +8,7 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 
 | Page | Route | Access | API |
 | --- | --- | --- | --- |
-| Home | `/` | Public | `GET /api/courses?featured=true`, `GET /api/events` (next 3 upcoming), `GET /api/trainers` (highlights) — T2.4b, fixtures until T2.10/T3.8 |
+| Home | `/` | Public | `GET /api/courses?featured=true`, `GET /api/events` (next 3 upcoming), `GET /api/trainers` (highlights); an active member also `GET /api/me/membership`, `/me/enrollments`, `/me/profile`, `/membership/plan`, `/courses` — T2.4b, fixtures until T2.10/T3.8 |
 | About | `/about` | Public | None (content from messages) |
 | What we do | `/about/what-we-do` | Public | None (content from messages) |
 | Trainers directory | `/trainers` | Public | `GET /api/trainers` (fixtures until T2.10) |
@@ -94,7 +94,7 @@ Built on mocks. Each needs its flag (`frontend/src/lib/features.ts`) and role (`
 | Page / route | Access | Purpose |
 | --- | --- | --- |
 | `/dev/tokens` | Dev only (404 in production) | Design tokens reference (T0.5) |
-| `/dev/member-home` | Dev only (404 in production) | Member home design prototype (T2.9b), linked from nowhere |
+| `/dev/member-home` | Redirect | Old member home prototype (T2.9b); redirects to `/en` |
 | `/dev/mock-*` | Dev mock mode only | In-memory mock stores (`mock-courses`, `mock-events`, `mock-inquiries`, `mock-registrations`, `mock-staff`, `mock-trainers`) shared by MSW handlers and admin screens |
 
 ## API proxy

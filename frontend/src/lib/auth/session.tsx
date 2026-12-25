@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Toast } from "@/components/ui/toast";
+import { rememberMember } from "@/features/membership/remembered";
 import { ApiError, getMe, logout as logoutRequest, type SessionUser } from "@/lib/api/client";
 
 type Session =
@@ -73,6 +74,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     }
     loggingOut.current = "done";
+    rememberMember(false);
     leave();
   }
 

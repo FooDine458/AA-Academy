@@ -1,85 +1,54 @@
-// Fake prototype data for the member home design (T2.9b).
-// shortcut: display strings, not computed; real prices and enrollments come from the API in Phase 2.
-export type Category = "AI" | "LAW" | "TAX" | "HR" | "IT" | "BUS";
+import type { Course } from "@/features/catalog/data";
+import { withLive, type Updates } from "@/features/catalog/components/CoursePrice";
+import type { StudentEnrollment } from "@/lib/api/client";
 
-export const member = {
-  firstName: "Malis",
-  initials: "SM",
-  fullName: "SOK Malis",
-  id: "STU-2026-00003",
-  renews: "15 Jan 2027",
-} as const;
+/** Cambodian names start with the family name: "SOK Malis" is greeted as Malis. */
+export const givenName = (name: string) =>
+  name.trim().split(/\s+/).slice(1).join(" ") || name.trim();
 
-export const memberFeatured = {
-  code: "AI2602-101",
-  title: "Practical AI for Everyday Work - Cohort 3",
-  member: "$36.00",
-  full: "$40.00",
-} as const;
+/** What the member still has ahead, soonest first, and how many courses they finished. */
+export function splitEnrollments(list: StudentEnrollment[], now: number) {
+  const running = list.filter((e) => e.status !== "cancelled" && e.batchStatus !== "cancelled");
+  const over = (e: StudentEnrollment) =>
+    e.batchStatus === "completed" || Date.parse(e.endsAt) < now;
+  return {
+    upcoming: running
+      .filter((e) => !over(e))
+      .toSorted((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
+    // Without batches the API sends no batchStatus, so the end date decides.
+    completed: running.filter(
+      (e) => e.status === "confirmed" && (e.batchStatus ? e.batchStatus === "completed" : over(e)),
+    ).length,
+  };
+}
 
-export const enrollments = [
-  {
-    category: "HR",
-    code: "HR2701-101",
-    title: "People & Culture Foundations",
-    date: "Sat 16 Jan 2027",
-    time: "9:00 AM – 4:30 PM",
-    venue: "Ann & Associates Academy",
-    trainer: "Ms. LIM Sopheap",
-    status: "confirmed",
-    ref: "ENR-2026-000010",
-    paid: "$54.00",
-  },
-  {
-    category: "LAW",
-    code: "LAW2703-101",
-    title: "Live webinar: Contract Basics for SMEs",
-    date: "Wed 27 Jan 2027",
-    time: "12:00 – 1:00 PM",
-    venue: "Zoom",
-    trainer: "Mr. CHAN Rithy",
-    status: "pending",
-    ref: "ENR-2026-000016",
-    paid: "$18.00",
-  },
-] as const;
-
-export const memberPriced = [
-  {
-    category: "TAX",
-    code: "TAX2701-101",
-    title: "Tax Compliance Fundamentals for SMEs",
-    date: "Sat 23 Jan 2027",
-    trainer: "Trainer to be confirmed",
-    full: "$50.00",
-    member: "$45.00",
-  },
-  {
-    category: "IT",
-    code: "IT2701-101",
-    title: "Cybersecurity Basics for Every Employee",
-    date: "Sat 20 Feb 2027",
-    trainer: "Mr. SOK Vannak",
-    full: "$50.00",
-    member: "$45.00",
-  },
-  {
-    category: "BUS",
-    code: "BUS2701-101",
-    title: "Business Management Essentials",
-    date: "Sat 6 – Sun 7 Mar 2027",
-    trainer: "Trainer to be confirmed",
-    full: "$80.00",
-    member: "$72.00",
-  },
-] as const;
-
-// Static class names so Tailwind can see them.
-export const chipClass: Record<Category, string> = {
-  AI: "bg-cat-ai-soft text-cat-ai",
-  LAW: "bg-cat-law-soft text-cat-law",
-  TAX: "bg-cat-tax-soft text-cat-tax",
-  HR: "bg-cat-hr-soft text-cat-hr",
-  IT: "bg-cat-it-soft text-cat-it",
-  BUS: "bg-cat-bus-soft text-cat-bus",
-};
+/**
+ * Courses the member can still register for at a member price, soonest first. The one the Academy
+ * features leads when it is among them.
+ */
+export function pickCourses(
+  courses: Course[],
+  updates: Updates,
+  enrolledCodes: string[],
+  featuredCode: string | undefined,
+  now: number,
+) {
+  return courses
+    .map((c) => withLive(c, updates))
+    .filter((c) => {
+      const price = updates[c.code];
+      return (
+        (c.status === "open" || c.status === "few") &&
+        !("full" in c && c.full) &&
+        Date.parse(c.deadline) > now &&
+        !enrolledCodes.includes(c.code) &&
+        typeof price?.memberPriceCents === "number" &&
+        price.memberPriceCents < (price.priceCents ?? 0)
+      );
+    })
+    .toSorted(
+      (a, b) =>
+        Number(b.code === featuredCode) - Number(a.code === featuredCode) ||
+        Date.parse(a.startsAt) - Date.parse(b.startsAt),
+    );
+}

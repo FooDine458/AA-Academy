@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SheetClose } from "@/components/ui/sheet";
-import { useActiveMembership } from "@/features/membership/useMembership";
+import { useMemberLook } from "@/features/membership/useMembership";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "@/lib/auth/session";
 import { features } from "@/lib/features";
@@ -78,7 +78,7 @@ function UnknownAccountButton({ className }: { className?: string }) {
 export function AccountMenu() {
   const t = useTranslations("Nav");
   const { status, user, logout } = useSession();
-  const member = Boolean(useActiveMembership());
+  const member = useMemberLook();
 
   // Same width as the Login button while /auth/me answers, so the header does not jump.
   if (status === "loading") return <div aria-hidden className="hidden h-12 w-[7.5rem] md:block" />;
@@ -142,7 +142,7 @@ export function AccountMenu() {
 export function MobileAccount() {
   const t = useTranslations("Nav");
   const { status, user, logout } = useSession();
-  const member = Boolean(useActiveMembership());
+  const member = useMemberLook();
 
   if (status !== "signed-in") {
     return (

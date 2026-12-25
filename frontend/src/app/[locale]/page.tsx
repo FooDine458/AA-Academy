@@ -10,6 +10,10 @@ import { NextStepSection } from "@/features/home/components/NextStepSection";
 import { TrainerHighlightsSection } from "@/features/home/components/TrainerHighlightsSection";
 import { UpcomingEventsSection } from "@/features/home/components/UpcomingEventsSection";
 import { VoicesSection } from "@/features/home/components/VoicesSection";
+import { MemberHero } from "@/features/member-home/components/MemberHero";
+import { MemberHome, MemberSwitch } from "@/features/member-home/components/MemberHome";
+import { MemberPrices } from "@/features/member-home/components/MemberPrices";
+import { MyEnrollments } from "@/features/member-home/components/MyEnrollments";
 import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,18 +23,33 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata(`${tMeta("title")} | ${t("metaTitle")}`, tMeta("description"));
 }
 
+// Everyone gets the public page; an active member's own sections take over once we know them.
 export default function HomePage() {
   return (
-    <>
-      <HeroSection />
+    <MemberHome>
+      <MemberSwitch
+        member={
+          <>
+            <MemberHero />
+            <MyEnrollments />
+          </>
+        }
+      >
+        <HeroSection />
+      </MemberSwitch>
       <CoreCoursesSection />
+      <MemberSwitch member={<MemberPrices />} />
       <IntroSection />
-      <UpcomingEventsSection />
+      <MemberSwitch>
+        <UpcomingEventsSection />
+      </MemberSwitch>
       <ExpertiseSection />
-      <TrainerHighlightsSection />
+      <MemberSwitch>
+        <TrainerHighlightsSection />
+      </MemberSwitch>
       <VoicesSection />
       <FaqSection />
       <NextStepSection />
-    </>
+    </MemberHome>
   );
 }

@@ -6,13 +6,12 @@ import { MainNav } from "@/components/site/MainNav";
 import { MobileNav } from "@/components/site/MobileNav";
 import { Button } from "@/components/ui/button";
 
-import { member } from "../data";
+const member = { initials: "SM", fullName: "SOK Malis" };
 
 // Prototype header for a logged-in member: the account chip replaces Login / Register.
 // Below lg the shared mobile menu ends with "My account" instead of Login.
 export function MemberHeader() {
   const t = useTranslations("Nav");
-  const tm = useTranslations("MemberHome.header");
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 md:px-6">
@@ -45,7 +44,7 @@ export function MemberHeader() {
             <span className="sr-only sm:not-sr-only sm:flex sm:flex-col sm:leading-tight">
               <span className="text-sm font-bold">{member.fullName}</span>
               <span className="hidden text-xs text-muted-foreground sm:block">
-                {tm("myAccount")}
+                {t("myAccount")}
               </span>
             </span>
           </a>
@@ -59,7 +58,7 @@ export function MemberHeader() {
                   >
                     {member.initials}
                   </span>
-                  {tm("myAccount")} · {member.fullName}
+                  {t("myAccount")} · {member.fullName}
                 </a>
               </Button>
             }

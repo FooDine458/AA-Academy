@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 import type { Course } from "../data";
 
-type Updates = Partial<Record<string, CourseUpdate>>;
+export type Updates = Partial<Record<string, CourseUpdate>>;
 const UpdatesContext = createContext<Updates>({});
 
 // Batches first, so a course's own answer wins over its entry in another course's list.
@@ -20,14 +20,15 @@ const byCode = (courses: CourseUpdate[]) =>
     [...courses.flatMap((c) => c.batches ?? []), ...courses].map((c) => [c.code, c]),
   ) as Updates;
 
-async function load(path: string, allPages: boolean) {
+/** The prices and seats the API gives this visitor now, by course code. */
+export async function loadUpdates(path: string, allPages: boolean): Promise<Updates> {
   const first = await getCourseUpdates(path);
   const rest = await Promise.all(
     Array.from({ length: allPages ? first.totalPages - 1 : 0 }, (_, i) =>
       getCourseUpdates(`${path}?page=${i + 2}`),
     ),
   );
-  return [first, ...rest].flatMap((page) => page.courses);
+  return byCode([first, ...rest].flatMap((page) => page.courses));
 }
 
 /**
@@ -51,8 +52,8 @@ export function CoursePrices({
     // Wait for the session: it renews an expired sign-in, and without it a member looks like a guest.
     if (!wanted || !path || status === "loading") return;
     let active = true;
-    load(path, allPages).then(
-      (list) => active && setUpdates((old) => ({ ...old, ...byCode(list) })),
+    loadUpdates(path, allPages).then(
+      (list) => active && setUpdates((old) => ({ ...old, ...list })),
       () => undefined, // What the page was built with stays; the API checks again at checkout.
     );
     return () => {
