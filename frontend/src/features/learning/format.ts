@@ -1,0 +1,52 @@
+import { useLocale, useTranslations } from "next-intl";
+
+/** 408 becomes "6:48", and 3700 becomes "1:01:40". */
+export function clock(seconds: number) {
+  const s = Math.floor(seconds);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const minutes = Math.floor(s / 60) % 60;
+  const hours = Math.floor(s / 3600);
+  return hours ? `${hours}:${pad(minutes)}:${pad(s % 60)}` : `${minutes}:${pad(s % 60)}`;
+}
+
+/** "14 Jan 2027": day first, as in the LMS design. */
+export function useShortDate() {
+  const locale = useLocale();
+  const format = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Phnom_Penh",
+  });
+  return (iso: string) => format.format(new Date(iso));
+}
+
+/** 8160 seconds as hours and minutes, for "2 h 16 min". */
+export function hoursMinutes(seconds: number) {
+  const minutes = Math.round(seconds / 60);
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+}
+
+/** "A, B and C". Browsers have no Khmer list words and would write the English "and". */
+export function listOf(items: string[], locale: string) {
+  // en-GB: no comma before "and", as in the design.
+  if (locale !== "km") return new Intl.ListFormat("en-GB").format(items);
+  return [items.slice(0, -1).join(", "), ...items.slice(-1)].filter(Boolean).join(" និង ");
+}
+
+/** 8160 seconds as "2 h 16 min". */
+export function useLength() {
+  const t = useTranslations("Learn.library");
+  return (seconds: number) => {
+    const { hours, minutes } = hoursMinutes(seconds);
+    return t(hours ? "hoursMinutes" : "minutes", { hours, minutes });
+  };
+}
+
+const dollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  trailingZeroDisplay: "stripIfInteger",
+});
+/** "$22", and "$19.80" when there are cents. */
+export const price = (cents: number) => dollars.format(cents / 100);

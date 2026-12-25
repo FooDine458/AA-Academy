@@ -8,6 +8,7 @@ import {
   AUDIENCES,
   AVAILABILITY,
   DURATIONS,
+  FORMATS,
   LANGUAGES,
   LEVELS,
   hiddenEntries,
@@ -72,7 +73,7 @@ export function ResetLink() {
   );
 }
 
-// A plain GET form: works without JavaScript. q, department, format, sort and view ride along as hidden inputs.
+// A plain GET form: works without JavaScript. q, department, sort and view ride along as hidden inputs.
 export function FilterForm({
   q,
   id,
@@ -120,6 +121,7 @@ export function FilterForm({
       scroll={false}
     >
       {hiddenEntries(q, [
+        "format",
         "from",
         "to",
         "level",
@@ -139,6 +141,24 @@ export function FilterForm({
           <ResetLink />
         </div>
       )}
+      <Group legend={t("group.format")}>
+        <ul>
+          {(["", ...FORMATS] as const).map((f) => (
+            <li key={f}>
+              <label className="flex items-center gap-2.5 py-[5px] text-sm">
+                <input
+                  type="radio"
+                  name="format"
+                  value={f}
+                  defaultChecked={(q.format ?? "") === f}
+                  className="size-4 accent-brand"
+                />
+                {f ? t(`format.${f}`) : t("formatAll")}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </Group>
       <Group legend={t("group.dateRange")}>
         <div className="flex flex-col gap-3">
           {date("from")}

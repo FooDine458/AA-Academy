@@ -89,8 +89,8 @@ export function ComponentsShowcase() {
             <p className="eyebrow text-brand">Design system</p>
             <h1 className="mt-2 text-title">Base components</h1>
             <p className="mt-3 max-w-2xl text-muted-foreground">
-              T1.3 reference: every shared UI primitive in light and error states. Keyboard
-              focus is visible on every control.
+              T1.3 reference: every shared UI primitive in light and error states. Keyboard focus is
+              visible on every control.
             </p>
           </div>
           <Link
@@ -116,20 +116,12 @@ export function ComponentsShowcase() {
         </Section>
 
         <Section title="Form fields">
-          <form
-            className="grid gap-5 md:grid-cols-2"
-            onSubmit={(event) => event.preventDefault()}
-          >
+          <form className="grid gap-5 md:grid-cols-2" onSubmit={(event) => event.preventDefault()}>
             <FormField label="Full name" required hint="As it should appear on the certificate.">
               <Input name="name" placeholder="Sreyneang LIM" autoComplete="name" />
             </FormField>
             <FormField label="Email" error="Enter a valid email address." required>
-              <Input
-                name="email"
-                type="email"
-                defaultValue="not-an-email"
-                autoComplete="email"
-              />
+              <Input name="email" type="email" defaultValue="not-an-email" autoComplete="email" />
             </FormField>
             <FormField label="Category">
               <Select name="category" defaultValue="AI">
@@ -255,8 +247,7 @@ export function ComponentsShowcase() {
               <DialogHeader>
                 <DialogTitle>Publish this course?</DialogTitle>
                 <DialogDescription>
-                  Published courses are visible on the public catalog. You can archive them
-                  later.
+                  Published courses are visible on the public catalog. You can archive them later.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>

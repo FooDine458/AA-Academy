@@ -10,6 +10,8 @@ export const features = {
   certificates: process.env.NEXT_PUBLIC_FEATURE_CERTIFICATES === "enabled",
   /** System settings and audit log. */
   system: process.env.NEXT_PUBLIC_FEATURE_SYSTEM === "enabled",
+  /** Phase 3 (D58): online courses, learning pass, lesson player and quizzes. */
+  lms: process.env.NEXT_PUBLIC_FEATURE_LMS === "enabled",
 };
 
 export type Features = typeof features;

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  changePasswordSchema,
-  registerSchema,
-  resetPasswordSchema,
-  safeNext,
-} from "./schema";
+import { changePasswordSchema, registerSchema, resetPasswordSchema, safeNext } from "./schema";
 
 describe("safeNext", () => {
   it("keeps same-site paths", () => {
@@ -73,10 +68,12 @@ describe("changePasswordSchema", () => {
   });
 
   it("requires the current password and a long enough new password", () => {
-    expect(changePasswordSchema.safeParse({ ...validChange, currentPassword: "" }).error?.issues[0])
-      .toMatchObject({ message: "passwordRequired", path: ["currentPassword"] });
-    expect(changePasswordSchema.safeParse({ ...validChange, newPassword: "short" }).error?.issues[0])
-      .toMatchObject({ message: "passwordTooShort", path: ["newPassword"] });
+    expect(
+      changePasswordSchema.safeParse({ ...validChange, currentPassword: "" }).error?.issues[0],
+    ).toMatchObject({ message: "passwordRequired", path: ["currentPassword"] });
+    expect(
+      changePasswordSchema.safeParse({ ...validChange, newPassword: "short" }).error?.issues[0],
+    ).toMatchObject({ message: "passwordTooShort", path: ["newPassword"] });
   });
 
   it("flags a mismatched confirmation on the confirm field", () => {

@@ -5,14 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-import {
-  CATEGORIES,
-  FORMATS,
-  catalogHref,
-  filterCourses,
-  hiddenEntries,
-  type CatalogQuery,
-} from "../query";
+import { CATEGORIES, catalogHref, catalogItems, hiddenEntries, type CatalogQuery } from "../query";
 import { CATEGORY_STYLE } from "./CourseParts";
 import { SortSelect } from "./SortSelect";
 
@@ -25,65 +18,44 @@ export function Hidden({ q, omit }: { q: CatalogQuery; omit: string[] }) {
   ));
 }
 
-// Search box and format pills (hero, right column).
-export function HeroControls({ q }: { q: CatalogQuery }) {
+// Search box (hero, right column).
+export function HeroSearch({ q }: { q: CatalogQuery }) {
   const t = useTranslations("Catalog");
   const locale = useLocale();
-  const pills = [undefined, ...FORMATS] as const;
   return (
-    <div className="flex flex-col gap-3">
-      <Form
-        key={q.q} // remount so the box shows the URL's query after a client-side navigation
-        action={getPathname({ locale, href: "/courses" })}
-        role="search"
-        className="relative"
-      >
-        <Hidden q={q} omit={["q"]} />
-        <label htmlFor="catalog-q" className="sr-only">
-          {t("searchLabel")}
-        </label>
-        <SearchIcon
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-[18px] size-[18px] -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          id="catalog-q"
-          type="search"
-          name="q"
-          defaultValue={q.q}
-          placeholder={t("searchPlaceholder")}
-          className="h-[54px] w-full rounded-full border border-[#DDD8D0] bg-card pr-5 pl-12 text-[15px] outline-none focus-visible:ring-3 focus-visible:ring-ring"
-        />
-        <button type="submit" className="sr-only">
-          {t("searchButton")}
-        </button>
-      </Form>
-      <div role="group" aria-label={t("formatLabel")} className="flex flex-wrap gap-2">
-        {pills.map((f) => (
-          <Link
-            key={f ?? "all"}
-            href={catalogHref(q, { format: f })}
-            aria-current={q.format === f ? "true" : undefined}
-            className={cn(
-              "inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold",
-              focus,
-              q.format === f
-                ? "border-ink bg-ink text-white"
-                : "border-[#DDD8D0] bg-card hover:bg-secondary",
-            )}
-          >
-            {f ? t(`format.${f}`) : t("formatAll")}
-          </Link>
-        ))}
-      </div>
-    </div>
+    <Form
+      key={q.q} // remount so the box shows the URL's query after a client-side navigation
+      action={getPathname({ locale, href: "/courses" })}
+      role="search"
+      className="relative"
+    >
+      <Hidden q={q} omit={["q"]} />
+      <label htmlFor="catalog-q" className="sr-only">
+        {t("searchLabel")}
+      </label>
+      <SearchIcon
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-[18px] size-[18px] -translate-y-1/2 text-muted-foreground"
+      />
+      <input
+        id="catalog-q"
+        type="search"
+        name="q"
+        defaultValue={q.q}
+        placeholder={t("searchPlaceholder")}
+        className="h-[54px] w-full rounded-full border border-[#DDD8D0] bg-card pr-5 pl-12 text-[15px] outline-none focus-visible:ring-3 focus-visible:ring-ring"
+      />
+      <button type="submit" className="sr-only">
+        {t("searchButton")}
+      </button>
+    </Form>
   );
 }
 
 // Department chips with counts (every filter applied except the department itself).
 export function CategoryBar({ q }: { q: CatalogQuery }) {
   const t = useTranslations("Catalog");
-  const base = filterCourses(q, true);
+  const base = catalogItems(q, true);
   const chips = [undefined, ...CATEGORIES] as const;
   return (
     <div className="border-b border-border bg-card">
@@ -243,7 +215,7 @@ export function CatalogSkeleton() {
       className="container-site grid animate-pulse gap-5 py-8 sm:grid-cols-2 xl:grid-cols-3"
     >
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="h-[420px] rounded-[20px] border border-border bg-card" />
+        <div key={i} className="h-[360px] rounded-[20px] border border-border bg-card" />
       ))}
     </div>
   );

@@ -15,6 +15,7 @@ const flags = (on = true): Features => ({
   promotions: on,
   certificates: on,
   system: on,
+  lms: on,
 });
 
 // PLAN.md, "Phase 1 roles and permissions". Columns: Visitor, Student, Coordinator, Admin.

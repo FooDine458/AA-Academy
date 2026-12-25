@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { features } from "@/lib/features";
+
+import { videoCourses, type VideoCourse } from "../learning/data";
 import { courseText, matchesAll } from "../search/match";
 
 import { courses, type Course } from "./data";
@@ -14,7 +17,13 @@ export const CATEGORIES = [
   "IT",
   "BUS",
 ] as const satisfies Course["category"][];
-export const FORMATS = ["in_person", "hybrid", "online_live"] as const satisfies Course["mode"][];
+type Format = Course["mode"] | VideoCourse["mode"];
+export const FORMATS: readonly Format[] = [
+  "in_person",
+  "hybrid",
+  "online_live",
+  ...(features.lms ? (["online_video"] as const) : []),
+];
 export const LEVELS = [
   "preliminary",
   "intermediate",
@@ -36,7 +45,7 @@ export type RawParams = Record<string, string | string[] | undefined>;
 export type CatalogQuery = {
   q: string;
   category?: (typeof CATEGORIES)[number];
-  format?: (typeof FORMATS)[number];
+  format?: Format;
   level: (typeof LEVELS)[number][];
   duration: (typeof DURATIONS)[number][];
   from?: string; // YYYY-MM-DD
@@ -115,12 +124,57 @@ export function filterCourses(q: CatalogQuery, ignoreCategory = false, list: Cou
   });
 }
 
-export function sortCourses(list: Course[], sort: CatalogQuery["sort"]) {
+/** Video courses of the online LMS, which have no dates, seats or audience to filter on. */
+export function filterVideos(q: CatalogQuery, ignoreCategory = false, list = videoCourses) {
+  if (q.format && q.format !== "online_video") return [];
+  if (q.from || q.to || q.duration.length || q.audience.length) return [];
+  // Always open for registration, so only "Few seats left" and "Waitlist" leave them out.
+  const statuses = q.avail.filter((a) => a !== "certificate");
+  if (statuses.length && !statuses.includes("open")) return [];
+  return list.filter((c) => {
+    const text = [
+      c.title,
+      c.code,
+      c.description,
+      c.category,
+      c.trainer.name,
+      c.level,
+      "video course",
+    ];
+    if (q.q && !matchesAll(text.join(" "), q.q)) return false;
+    if (!ignoreCategory && q.category && c.category !== q.category) return false;
+    if (q.level.length && !q.level.includes(c.level)) return false;
+    if (q.minFee !== undefined && c.fee < q.minFee) return false;
+    if (q.maxFee !== undefined && c.fee > q.maxFee) return false;
+    if (q.trainer && c.trainer.id !== q.trainer) return false;
+    return !q.lang.length || q.lang.includes(c.language);
+  });
+}
+
+export type CatalogItem = Course | VideoCourse;
+const startOf = (c: CatalogItem) => (c.mode === "online_video" ? "" : c.startsAt);
+
+/** The scheduled courses and, with the LMS on, the video courses, filtered and sorted together. */
+export function catalogItems(
+  q: CatalogQuery,
+  ignoreCategory = false,
+  videos = features.lms ? videoCourses : [],
+): CatalogItem[] {
+  const scheduled = filterCourses(q, ignoreCategory);
+  const online = filterVideos(q, ignoreCategory, videos);
+  if (q.sort !== "start") return sortCourses([...scheduled, ...online], q.sort);
+  // A video course has no start date: one goes after every two scheduled courses.
+  const mixed: CatalogItem[] = sortCourses(scheduled, "start");
+  online.forEach((video, i) => mixed.splice(i * 3 + 2, 0, video));
+  return mixed;
+}
+
+export function sortCourses<T extends CatalogItem>(list: T[], sort: CatalogQuery["sort"]) {
   const by = {
-    start: (a: Course, b: Course) => a.startsAt.localeCompare(b.startsAt),
-    newest: (a: Course, b: Course) => b.createdAt.localeCompare(a.createdAt),
-    fee: (a: Course, b: Course) => a.fee - b.fee,
-    code: (a: Course, b: Course) => a.code.localeCompare(b.code),
+    start: (a: CatalogItem, b: CatalogItem) => startOf(a).localeCompare(startOf(b)),
+    newest: (a: CatalogItem, b: CatalogItem) => b.createdAt.localeCompare(a.createdAt),
+    fee: (a: CatalogItem, b: CatalogItem) => a.fee - b.fee,
+    code: (a: CatalogItem, b: CatalogItem) => a.code.localeCompare(b.code),
   }[sort];
   return [...list].sort((a, b) => by(a, b) || a.code.localeCompare(b.code));
 }

@@ -3,6 +3,7 @@
 import {
   AwardIcon,
   ClipboardListIcon,
+  GraduationCapIcon,
   Link2Icon,
   ReceiptTextIcon,
   StarIcon,
@@ -24,6 +25,9 @@ import { MemberCard } from "./MemberCard";
 const TABS = [
   { href: "/account", key: "profile", Icon: UserRoundIcon },
   { href: "/account/enrollments", key: "enrollments", Icon: ClipboardListIcon },
+  ...(features.lms
+    ? ([{ href: "/learn", key: "learning", Icon: GraduationCapIcon }] as const)
+    : []),
   ...(features.membership
     ? ([{ href: "/account/membership", key: "membership", Icon: StarIcon }] as const)
     : []),

@@ -371,7 +371,24 @@ Phase 3 is done when all of these pass on staging, then on production:
 - [ ] **P3.0-03 API contract v3** (BOTH). Courses with modules and lessons, playback tokens, entitlements, progress, quizzes.
 - [ ] **P3.0-04 Schema v3** (BE). Module, Lesson, VideoAsset, Material, Entitlement, LessonProgress, Quiz, Question, Option, QuizAttempt, Answer, CourseCompletion. Back up first.
 - [ ] **P3.0-05 Pilot content intake** (BIZ). At least one course with 5 or more recorded lessons, slides, quiz drafts, thumbnails and confirmed usage rights (D43).
-- [ ] **P3.0-06 Docs and flags** (FE). Update `CLAUDE.md` and `AGENT.md` for Phase 3: add `FEATURE_LMS`, add entitlements and quiz grading to the advisor-reviewed list.
+- [x] **P3.0-06 Docs and flags** (FE). Update `CLAUDE.md` and `AGENT.md` for Phase 3: add `FEATURE_LMS`, add entitlements and quiz grading to the advisor-reviewed list.
+
+### Screens of the online LMS design (D58, FE, on mocks)
+
+Tick a screen when it is built on mocks. The P3 tasks named with it stay open until the backend is connected.
+
+- [x] **P3.0-07a** Setup, LMS header and My learning (screen 1; P3.2-08)
+- [x] **P3.0-07b** Video course library (screen 2; P3.1-08)
+- [x] **P3.0-07c** Course page (screen 3; P3.1-08)
+- [x] **P3.0-07d** Learning pass (screen 4; P3.2-07)
+- [ ] **P3.0-07e** Pay for a course and for the pass (screens 5 and 5b; P3.2-07)
+- [x] **P3.0-07f** Lesson player, desktop and phone (screens 6 and 9; P3.3-01, 04, 05)
+- [ ] **P3.0-07g** Module quiz (screen 7; P3.4-04)
+- [ ] **P3.0-07h** Certificates (screen 8; P3.4-06)
+- [ ] **P3.0-07i** Studio sidebar, all courses and review (screen 10; P3.5-01)
+- [ ] **P3.0-07j** Trainer: edit a course (screen 11; P3.1-07, P3.4-03)
+- [ ] **P3.0-07k** Trainer: results (screen 12; P3.5-02, 03)
+- [ ] **P3.0-07l** Administrator: course access (screen 13; P3.2-09)
 
 ## P3.1 Course modules, video hosting and lesson management (Weeks 2 to 4)
 

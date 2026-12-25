@@ -47,15 +47,13 @@ test("Confirming never moves the panel on to the next person", async ({ page, re
       data: { registrations: [free, ...snapshot.registrations] },
     });
     await login(page, "admin@example.com", { next: "/admin/registrations?status=pending" });
-    // Not the "nothing found" row, which replaces the last registration.
-    const rows = page.locator("tbody tr").filter({ hasText: /ENR-\d/ });
     const confirm = page.getByRole("button", { name: "Confirm", exact: true });
     await expect(confirm).toBeVisible();
-    const before = await rows.count();
     await page.getByRole("button", { name: /ENR-2026-009998/ }).click();
     await confirm.click();
     await expect(page.getByRole("status").filter({ hasText: "is now confirmed" })).toBeFocused();
-    await expect(rows).toHaveCount(before - 1);
+    // Not a count of the rows: with more than one page of registrations, the next one moves up.
+    await expect(page.locator("tbody tr").filter({ hasText: "ENR-2026-009998" })).toHaveCount(0);
     await expect(confirm).toHaveCount(0);
   } finally {
     await request.put("/dev/mock-registrations", { data: snapshot });

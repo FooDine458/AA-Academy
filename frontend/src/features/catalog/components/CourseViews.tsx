@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
-import { CATEGORY_STYLE, CourseCta, StatusChip, TrainerLine, useCourseText } from "./CourseParts";
+import { CATEGORY_STYLE, CourseCta, StatusChip, useCourseText } from "./CourseParts";
 import { CoursePrice, PromoBadge } from "./CoursePrice";
 
 export function CourseCard({ course }: { course: Course }) {
@@ -18,7 +18,7 @@ export function CourseCard({ course }: { course: Course }) {
     <article className="flex h-full flex-col overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_14px_34px_rgba(37,36,34,0.06)]">
       <div
         className={cn(
-          "relative flex h-[150px] flex-col justify-between overflow-hidden px-[18px] py-4 text-white",
+          "relative flex h-[116px] flex-col justify-between overflow-hidden px-[18px] py-4 text-white",
           live ? "bg-charcoal" : style.cover,
         )}
       >
@@ -65,16 +65,16 @@ export function CourseCard({ course }: { course: Course }) {
             {course.venue}
           </li>
         </ul>
-        <TrainerLine course={course} />
-        <div className="mt-auto flex items-end justify-between gap-3 pt-[18px]">
-          <div className="flex flex-col items-start gap-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <StatusChip course={course} />
-              <PromoBadge code={course.code} />
-            </div>
-            <CoursePrice course={course} className="text-xl font-bold" badged />
+        <div className="mt-auto pt-[18px]">
+          {/* The badges have the full width of the card, so each stays on one line. */}
+          <div className="flex flex-wrap items-center gap-1.5 *:whitespace-nowrap">
+            <StatusChip course={course} />
+            <PromoBadge code={course.code} />
           </div>
-          <CourseCta course={course} />
+          <div className="mt-2 flex items-end justify-between gap-3">
+            <CoursePrice course={course} className="text-xl font-bold" badged />
+            <CourseCta course={course} />
+          </div>
         </div>
       </div>
     </article>

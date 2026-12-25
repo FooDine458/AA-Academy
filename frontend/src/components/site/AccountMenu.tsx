@@ -19,7 +19,7 @@ import { useSession } from "@/lib/auth/session";
 import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
-const initials = (name: string) =>
+export const initials = (name: string) =>
   name
     .split(/\s+/)
     .slice(0, 2)
@@ -115,6 +115,11 @@ export function AccountMenu() {
             <DropdownMenuItem asChild>
               <Link href="/account/enrollments">{t("myEnrollments")}</Link>
             </DropdownMenuItem>
+            {features.lms ? (
+              <DropdownMenuItem asChild>
+                <Link href="/learn">{t("myLearning")}</Link>
+              </DropdownMenuItem>
+            ) : null}
             {features.membership ? (
               <DropdownMenuItem asChild>
                 <Link href={member ? "/account/membership" : "/membership"}>

@@ -1,9 +1,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import { CATEGORY_STYLE } from "@/components/ui/category-badge";
-import { cn } from "@/lib/utils";
 
-import { getTrainer } from "../../trainers/data";
 import type { Course } from "../data";
 
 export { CATEGORY_STYLE };
@@ -36,36 +34,4 @@ export function useCourseText() {
         time: `${format.dateTime(new Date(c.startsAt), time)} – ${format.dateTime(new Date(c.endsAt), time)}`,
       }),
   };
-}
-
-export function TrainerLine({ course }: { course: Course }) {
-  const t = useTranslations("Catalog");
-  const trainer = course.trainerId ? getTrainer(course.trainerId) : undefined;
-  const initials = trainer
-    ? trainer.name
-        .split(" ")
-        .slice(1, 3)
-        .map((w) => w[0])
-        .join("")
-    : "?";
-  return (
-    <div className="mt-3.5 flex items-center gap-2.5 border-t border-border pt-3.5">
-      <span
-        aria-hidden="true"
-        className={cn(
-          "grid size-[34px] shrink-0 place-items-center rounded-full text-xs font-bold",
-          CATEGORY_STYLE[course.category].soft,
-          CATEGORY_STYLE[course.category].text,
-        )}
-      >
-        {initials}
-      </span>
-      <div>
-        <p className="text-[13px] font-semibold">{trainer?.name ?? t("trainerTbc")}</p>
-        <p className="font-mono text-[11px] text-muted-foreground">
-          {trainer?.id ?? t("trainerTbcId")}
-        </p>
-      </div>
-    </div>
-  );
 }

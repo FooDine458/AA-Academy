@@ -12,6 +12,7 @@ const flags = (on: boolean): Features => ({
   promotions: on,
   certificates: on,
   system: on,
+  lms: on,
 });
 const off = flags(false);
 const on = flags(true);

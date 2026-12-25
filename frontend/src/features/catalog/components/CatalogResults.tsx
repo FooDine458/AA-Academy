@@ -1,27 +1,18 @@
 import { getTranslations } from "next-intl/server";
 
-import {
-  catalogHref,
-  filterCourses,
-  paginate,
-  parseCatalogQuery,
-  sortCourses,
-  type RawParams,
-} from "../query";
+import { catalogHref, catalogItems, paginate, parseCatalogQuery, type RawParams } from "../query";
 import { CategoryBar, EmptyState, Pagination, Toolbar } from "./Controls";
 import { CoursePrices } from "./CoursePrice";
 import { CourseCard, CourseRow } from "./CourseViews";
 import { FilterForm } from "./FilterForm";
 import { FilterSheet } from "./FilterSheet";
+import { VideoCard, VideoRow } from "./VideoViews";
 
 // Everything that depends on the query string. Reading searchParams must sit inside Suspense.
 export async function CatalogResults({ searchParams }: { searchParams: Promise<RawParams> }) {
   const t = await getTranslations("Catalog");
   const q = parseCatalogQuery(await searchParams);
-  const { items, page, totalPages, total } = paginate(
-    sortCourses(filterCourses(q), q.sort),
-    q.page,
-  );
+  const { items, page, totalPages, total } = paginate(catalogItems(q), q.page);
   const grid = q.view === "grid";
 
   return (
@@ -52,7 +43,17 @@ export async function CatalogResults({ searchParams }: { searchParams: Promise<R
               >
                 {items.map((c) => (
                   <li key={c.code}>
-                    {grid ? <CourseCard course={c} /> : <CourseRow course={c} />}
+                    {c.mode === "online_video" ? (
+                      grid ? (
+                        <VideoCard course={c} />
+                      ) : (
+                        <VideoRow course={c} />
+                      )
+                    ) : grid ? (
+                      <CourseCard course={c} />
+                    ) : (
+                      <CourseRow course={c} />
+                    )}
                   </li>
                 ))}
               </ul>

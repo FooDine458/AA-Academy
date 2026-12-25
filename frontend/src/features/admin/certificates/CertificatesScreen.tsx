@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { errorStatus } from "@/features/auth/components/FormParts";
 import { ApiError } from "@/lib/api/client";
+import { saveFile } from "@/lib/api/documents";
 import { can } from "@/lib/auth/permissions";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
@@ -58,17 +59,6 @@ const categoryText = (courseCode: string) =>
 
 /** Today in Phnom Penh as YYYY-MM-DD. */
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Phnom_Penh" }).format();
-
-function saveFile(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
 
 // P2.5-06 to P2.5-14: issue, revoke and track certificates. Coordinators are read-only.
 export function CertificatesScreen() {

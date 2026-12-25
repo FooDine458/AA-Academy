@@ -1,0 +1,506 @@
+import { delay, http, HttpResponse, type RequestHandler } from "msw";
+import { z } from "zod";
+
+import type {
+  LearningCourse,
+  LearningPass,
+  LearningStep,
+  Library,
+  LibraryCourse,
+  MyLearning,
+  OnlineCourse,
+  OnlineLesson,
+} from "@/features/learning/api";
+import { catalog, type CatalogCourse } from "@/features/learning/data";
+import { creditPlayed, playedSeconds, TOP_SPEED, type Played } from "@/features/learning/watch";
+
+import { pdf } from "./certificates";
+import { isMember } from "./memberships";
+import { percentOf } from "./promotions-pricing";
+import { mockStore, problem, requirePermission } from "./store";
+import { readSettings } from "./system";
+
+// Online LMS (Phase 3 draft). Kept beside the Phase 2 mocks to share their sign-in checks and tests.
+// Any student has the learning of the design. phan.sreyneang@example.com has no pass,
+// passended@example.com lost it, newpass@example.com has started nothing with it,
+// granted@example.com got the HR course from the Academy, revoked@example.com lost the AI course,
+// refunded@example.com got the money for it back, waiting@example.com has a certificate to be approved,
+// gracepass@example.com must pay for the next month at an older price, cancelledpass@example.com
+// stopped, nopasssale@example.com cannot buy a pass.
+// empty@example.com has nothing yet and profilefail@example.com gets an error.
+const at = (date: string) => `${date}T09:00:00+07:00`;
+
+const passOffer = {
+  priceCents: 1200,
+  courseCount: catalog.filter((c) => c.passEligible).length,
+};
+
+// What every student of the design has done: the first `done` steps, and what the player saved since.
+type Watching = {
+  /** The lesson opened last. */
+  last?: string;
+  lessons: Record<string, { position: number; played: Played[] }>;
+};
+type Progress = Partial<Watching> & {
+  code: string;
+  done: number;
+  completedAt?: string;
+  status: LearningCourse["certificate"]["status"];
+};
+const progress: Progress[] = [
+  {
+    code: "AI2601-201",
+    done: 9,
+    status: "not_ready",
+    last: "building-the-slides",
+    lessons: { "building-the-slides": { position: 408, played: [[0, 408]] } },
+  },
+  { code: "HR2601-201", done: 2, status: "not_ready" },
+  { code: "IT2601-201", done: 8, status: "issued", completedAt: at("2026-12-02") },
+];
+const thumbnails: Record<string, string> = {
+  "building-the-slides": "/sample-lesson-thumbnail.png",
+};
+
+// The courses watched since, last opened first, and the clock that limits watched time.
+type Watcher = {
+  courses: (Watching & { code: string })[];
+  /** Watched time is paid for up to here. Can lie a little ahead of now. */
+  creditedUntil: number;
+  /** First opening of each lesson. */
+  openedAt: Record<string, number>;
+};
+const newWatcher: Watcher = { courses: [], creditedUntil: 0, openedAt: {} };
+// One store for each student, so two of them never overwrite each other.
+const watchStore = (email: string) => mockStore(`lesson-progress:${email}`, newWatcher);
+
+// D41, proposed: a lesson is done once 90% of it was played.
+const required = (seconds: number) => Math.ceil(seconds * 0.9);
+
+/** The finished steps, by id: lessons can be finished in any order. */
+function doneSteps(course: CatalogCourse, mine: Progress | undefined) {
+  const steps = course.syllabus.flatMap((m) => m.steps);
+  return new Set(
+    steps
+      .filter(
+        (s, i) =>
+          i < (mine?.done ?? 0) ||
+          (s.kind === "lesson" &&
+            playedSeconds(mine?.lessons?.[s.id]?.played ?? []) >= required(s.durationSeconds)),
+      )
+      .map((s) => s.id),
+  );
+}
+
+const activePass: LearningPass = {
+  status: "active",
+  currentPeriodEnd: at("2027-01-14"),
+  graceUntil: null,
+  courseCount: passOffer.courseCount,
+  renewalPriceCents: null,
+};
+const passes: Record<string, LearningPass> = {
+  "gracepass@example.com": {
+    ...activePass,
+    status: "grace",
+    currentPeriodEnd: at("2026-12-24"),
+    graceUntil: at("2026-12-27"),
+    renewalPriceCents: 1000,
+  },
+  "cancelledpass@example.com": { ...activePass, status: "cancelled" },
+};
+const offerTo = (email: string) => (email === "nopasssale@example.com" ? null : passOffer);
+
+const only: Record<string, string[]> = {
+  "empty@example.com": [],
+  "nopasssale@example.com": [],
+  "newpass@example.com": [],
+  "phan.sreyneang@example.com": ["AI2601-201"],
+  "granted@example.com": ["HR2601-201"],
+  "revoked@example.com": ["AI2601-201"],
+  "refunded@example.com": ["AI2601-201"],
+  "waiting@example.com": ["IT2601-201"],
+};
+
+const lost: Record<string, "revoked" | "refunded"> = {
+  "revoked@example.com": "revoked",
+  "refunded@example.com": "refunded",
+};
+
+/** What this account may open and has done. */
+async function studentOf(email: string) {
+  const noPass = [
+    "empty",
+    "phan.sreyneang",
+    "passended",
+    "granted",
+    "revoked",
+    "refunded",
+    "nopasssale",
+  ];
+  const pass = noPass.includes(email.replace("@example.com", ""))
+    ? null
+    : (passes[email] ?? activePass);
+  const { courses: watched } = await watchStore(email).read();
+  const seeds = progress
+    .filter(({ code }) => only[email]?.includes(code) ?? true)
+    .map((p) =>
+      email === "waiting@example.com" ? { ...p, status: "awaiting_approval" as const } : p,
+    );
+  const done: Progress[] = [
+    ...watched.map(({ code, last, lessons }) => {
+      const seed = seeds.find((p) => p.code === code);
+      return {
+        ...(seed ?? { code, done: 0, status: "not_ready" as const }),
+        last,
+        lessons: { ...seed?.lessons, ...lessons },
+      };
+    }),
+    ...seeds.filter((p) => !watched.some((w) => w.code === p.code)),
+  ].sort((a, b) => Number(Boolean(a.completedAt)) - Number(Boolean(b.completedAt)));
+
+  const access = (course: CatalogCourse): LearningCourse["access"] => {
+    const mine = done.some((p) => p.code === course.code);
+    const ways: LearningCourse["access"] = [];
+    if (mine && course.code === "AI2601-201" && !lost[email])
+      ways.push({ source: "purchase", expiresAt: at("2027-03-16") });
+    if (mine && email === "granted@example.com") ways.push({ source: "grant", expiresAt: null });
+    if (pass && course.passEligible) ways.push({ source: "pass", expiresAt: null });
+    return ways;
+  };
+  const locked = (course: CatalogCourse): LearningCourse["locked"] =>
+    access(course).length > 0 || !done.some((p) => p.code === course.code)
+      ? null
+      : (lost[email] ?? "pass_ended");
+  return { pass, access, locked, done };
+}
+
+type Student = Awaited<ReturnType<typeof studentOf>>;
+
+/** What both lists and the course page say about one course, so they cannot disagree. */
+function progressOf(course: CatalogCourse, { access, locked, done }: Student) {
+  const mine = done.find((p) => p.code === course.code);
+  const ways = access(course);
+  const finished = doneSteps(course, mine);
+  const modules = course.syllabus.map(({ title, steps }) => ({
+    title,
+    steps: steps.length,
+    stepsDone: steps.filter((s) => finished.has(s.id)).length,
+  }));
+  const left = course.syllabus.flatMap(({ steps }, m) =>
+    steps
+      .map(({ id, kind, title, durationSeconds }, i) => ({
+        id,
+        kind,
+        title,
+        durationSeconds,
+        moduleNumber: m + 1,
+        stepNumber: i + 1,
+        positionSeconds: mine?.lessons?.[id]?.position ?? 0,
+        thumbnailUrl: thumbnails[id] ?? null,
+      }))
+      .filter((s) => !finished.has(s.id)),
+  );
+  const next: LearningStep | null = ways.length
+    ? (left.find((s) => s.id === mine?.last) ?? left[0] ?? null)
+    : null;
+  return {
+    code: course.code,
+    title: course.title,
+    category: course.category,
+    completedAt: mine?.completedAt ?? null,
+    access: ways,
+    locked: locked(course),
+    modules,
+    next,
+  };
+}
+
+function certificateOf(
+  course: CatalogCourse,
+  mine: Progress | undefined,
+): LearningCourse["certificate"] {
+  const finished = doneSteps(course, mine);
+  const steps = course.syllabus.flatMap((m) => m.steps);
+  const final = steps.at(-1)!;
+  const lessons = steps.filter((s) => s.kind === "lesson");
+  const quizzes = steps.filter((s) => s.kind === "quiz" && s !== final);
+  const isDone = (s: { id: string }) => finished.has(s.id);
+  return {
+    status: mine?.status ?? "not_ready",
+    lessonsDone: lessons.filter(isDone).length,
+    lessons: lessons.length,
+    quizzesPassed: quizzes.filter(isDone).length,
+    quizzes: quizzes.length,
+    finalQuiz: isDone(final) ? "passed" : finished.size === steps.length - 1 ? "open" : "locked",
+    remainingSeconds: lessons
+      .filter((s) => !isDone(s))
+      .reduce(
+        (sum, s) => sum + s.durationSeconds - playedSeconds(mine?.lessons?.[s.id]?.played ?? []),
+        0,
+      ),
+  };
+}
+
+async function learningOf(email: string): Promise<MyLearning> {
+  const student = await studentOf(email);
+  return {
+    pass: student.pass,
+    courses: student.done.map((mine) => {
+      const course = catalog.find((c) => c.code === mine.code)!;
+      return { ...progressOf(course, student), certificate: certificateOf(course, mine) };
+    }),
+  };
+}
+
+const memberPercent = async (email: string) =>
+  (await isMember(email)) ? (await readSettings()).memberPercent : 0;
+
+function libraryCourse(course: CatalogCourse, student: Student, percent: number): LibraryCourse {
+  const steps = course.syllabus.flatMap((m) => m.steps);
+  const lessons = steps.filter((s) => s.kind === "lesson").length;
+  return {
+    ...progressOf(course, student),
+    trainer: course.trainer,
+    lessons,
+    quizzes: steps.length - lessons,
+    durationSeconds: steps.reduce((sum, s) => sum + s.durationSeconds, 0),
+    priceCents: course.priceCents,
+    yourPriceCents: course.priceCents - percentOf(course.priceCents, percent),
+    passEligible: course.passEligible,
+    accessPeriod: course.accessPeriod,
+    published: true,
+    certificateStatus: student.done.find((p) => p.code === course.code)?.status ?? "not_ready",
+  };
+}
+
+async function libraryOf(email: string): Promise<Library> {
+  const student = await studentOf(email);
+  const percent = await memberPercent(email);
+  return {
+    pass: student.pass,
+    passOffer: offerTo(email),
+    courses: catalog.map((course) => libraryCourse(course, student, percent)),
+  };
+}
+
+async function onlineCourse(course: CatalogCourse, email: string): Promise<OnlineCourse> {
+  const student = await studentOf(email);
+  const summary = libraryCourse(course, student, await memberPercent(email));
+  const open = summary.access.length > 0;
+  const finished = doneSteps(
+    course,
+    student.done.find((p) => p.code === course.code),
+  );
+  const first = course.syllabus[0]!.steps[0]!;
+  const final = course.syllabus.at(-1)!.steps.at(-1)!;
+  const allButFinal = finished.size >= summary.lessons + summary.quizzes - 1;
+  return {
+    ...summary,
+    description: course.description,
+    level: course.level,
+    language: course.language,
+    captions: course.captions,
+    materials: course.materials,
+    finalQuiz: true,
+    certificate: true,
+    syllabus: course.syllabus.map(({ title, steps }) => ({
+      title,
+      steps: steps.map((step) => {
+        // The first lesson is the free preview. The final quiz opens after everything else.
+        const state = !open
+          ? step === first
+            ? "free"
+            : "locked"
+          : finished.has(step.id)
+            ? "done"
+            : step === final && !allButFinal
+              ? "locked"
+              : "open";
+        return { ...step, state };
+      }),
+    })),
+    pass: student.pass,
+    passOffer: offerTo(email),
+    passCategories: catalog.filter((c) => c.passEligible).map((c) => c.category),
+  };
+}
+
+const lessonTexts: Record<string, string> = {
+  "building-the-slides":
+    "Turn the outline from the last lesson into five clear slides. Dr. KEO Dara shows the prompt he uses, then fixes what the AI gets wrong.",
+  "reviewing-before-you-send":
+    "A five-minute check that catches wrong numbers, invented sources and crowded slides before your deck goes out.",
+};
+const lessonFiles: Record<string, OnlineLesson["files"]> = {
+  "building-the-slides": [
+    { id: "slide-prompts", title: "Slide prompt template", format: "word", sizeBytes: 40_000 },
+    {
+      id: "example-deck",
+      title: "Example deck, before and after",
+      format: "powerpoint",
+      sizeBytes: 2_100_000,
+    },
+    { id: "transcript", title: "Lesson transcript", format: "pdf", sizeBytes: 180_000 },
+  ],
+};
+
+/** The lesson this student may watch, or the error to return. Every lesson endpoint asks this. */
+async function openLesson(
+  cookies: Parameters<typeof requirePermission>[0],
+  params: Record<string, string | readonly string[] | undefined>,
+) {
+  const me = await requirePermission(cookies, "own.records");
+  if (me instanceof Response) return me;
+  if (me.email === "profilefail@example.com") return problem(500, "server_error");
+  const course = catalog.find((c) => c.code === params.code);
+  if (!course) return problem(404, "course_not_found");
+  const { syllabus } = await onlineCourse(course, me.email);
+  const moduleIndex = syllabus.findIndex((m) =>
+    m.steps.some((s) => s.kind === "lesson" && s.id === params.id),
+  );
+  const step = syllabus[moduleIndex]?.steps.find((s) => s.id === params.id);
+  if (!step) return problem(404, "lesson_not_found");
+  const { state } = step;
+  if (state === "locked") return problem(403, "no_access");
+  return { me, course, syllabus, moduleNumber: moduleIndex + 1, step, state };
+}
+
+// One allowance for a slow connection, and how much unused time a later save may still use.
+const ALLOWANCE_SECONDS = 5;
+const CARRY_MS = 10_000;
+
+export const learningHandlers: RequestHandler[] = [
+  http.get("/api/me/learning", async ({ cookies }) => {
+    const me = await requirePermission(cookies, "own.records");
+    if (me instanceof Response) return me;
+    await delay(300);
+    if (me.email === "profilefail@example.com") return problem(500, "server_error");
+    return HttpResponse.json(await learningOf(me.email));
+  }),
+
+  http.get("/api/me/online-courses", async ({ cookies }) => {
+    const me = await requirePermission(cookies, "own.records");
+    if (me instanceof Response) return me;
+    await delay(300);
+    if (me.email === "profilefail@example.com") return problem(500, "server_error");
+    return HttpResponse.json(await libraryOf(me.email));
+  }),
+
+  http.get("/api/me/online-courses/:code", async ({ cookies, params }) => {
+    const me = await requirePermission(cookies, "own.records");
+    if (me instanceof Response) return me;
+    await delay(300);
+    if (me.email === "profilefail@example.com") return problem(500, "server_error");
+    const course = catalog.find((c) => c.code === params.code);
+    if (!course) return problem(404, "course_not_found");
+    return HttpResponse.json(await onlineCourse(course, me.email));
+  }),
+
+  http.get("/api/me/online-courses/:code/lessons/:id", async ({ cookies, params }) => {
+    await delay(300);
+    const found = await openLesson(cookies, params);
+    if (found instanceof Response) return found;
+    const { me, course, syllabus, moduleNumber, step, state } = found;
+    const watcher = await watchStore(me.email).read();
+    const key = `${course.code}/${step.id}`;
+    if (state !== "free" && !watcher.openedAt[key])
+      await watchStore(me.email).write({
+        ...watcher,
+        openedAt: { ...watcher.openedAt, [key]: Date.now() },
+      });
+    const student = await studentOf(me.email);
+    const saved =
+      state === "free"
+        ? undefined
+        : student.done.find((p) => p.code === course.code)?.lessons?.[step.id];
+    const position = saved?.position ?? 0;
+    return HttpResponse.json({
+      code: course.code,
+      courseTitle: course.title,
+      id: step.id,
+      title: step.title,
+      description: lessonTexts[step.id] ?? null,
+      moduleNumber,
+      durationSeconds: step.durationSeconds,
+      captions: course.captions,
+      state,
+      positionSeconds: position >= step.durationSeconds ? 0 : position,
+      watchedSeconds: Math.floor(playedSeconds(saved?.played ?? [])),
+      requiredSeconds: required(step.durationSeconds),
+      files: state === "free" ? [] : (lessonFiles[step.id] ?? []),
+      syllabus,
+    } satisfies OnlineLesson);
+  }),
+
+  http.put(
+    "/api/me/online-courses/:code/lessons/:id/progress",
+    async ({ cookies, params, request }) => {
+      const found = await openLesson(cookies, params);
+      if (found instanceof Response) return found;
+      const { me, course, step, state } = found;
+      if (state === "free") return problem(403, "no_access");
+      const second = z.number().min(0).max(step.durationSeconds);
+      const parsed = z
+        .object({
+          positionSeconds: second,
+          played: z.array(z.tuple([second, second]).refine(([from, to]) => from < to)).max(200),
+        })
+        .safeParse(await request.json().catch(() => null));
+      if (!parsed.success) return problem(400, "validation_error");
+
+      const student = await studentOf(me.email);
+      const before = student.done.find((p) => p.code === course.code)?.lessons?.[step.id];
+      const watcher = await watchStore(me.email).read();
+      const now = Date.now();
+      const anchor = Math.max(
+        watcher.creditedUntil,
+        watcher.openedAt[`${course.code}/${step.id}`] ?? now,
+      );
+      const limit = Math.max(0, ((now - anchor) / 1000) * TOP_SPEED + ALLOWANCE_SECONDS);
+      const played = creditPlayed(before?.played ?? [], parsed.data.played, limit);
+      const seconds = playedSeconds(played);
+      const credited = seconds - playedSeconds(before?.played ?? []);
+      // Moving the slider does not start a course: something has to be watched.
+      if (seconds > 0) {
+        const mine = watcher.courses.find((c) => c.code === course.code);
+        const lesson = { position: parsed.data.positionSeconds, played };
+        await watchStore(me.email).write({
+          ...watcher,
+          creditedUntil: Math.max(now - CARRY_MS, anchor + (credited / TOP_SPEED) * 1000),
+          courses: [
+            {
+              code: course.code,
+              last: step.id,
+              lessons: { ...mine?.lessons, [step.id]: lesson },
+            },
+            ...watcher.courses.filter((c) => c !== mine),
+          ],
+        });
+      }
+      return HttpResponse.json({
+        watchedSeconds: Math.floor(seconds),
+        done: state === "done" || seconds >= required(step.durationSeconds),
+      });
+    },
+  ),
+
+  http.get(
+    "/api/me/online-courses/:code/lessons/:id/files/:fileId",
+    async ({ cookies, params }) => {
+      const found = await openLesson(cookies, params);
+      if (found instanceof Response) return found;
+      if (found.state === "free") return problem(403, "no_access");
+      const file = lessonFiles[found.step.id]?.find((f) => f.id === params.fileId);
+      if (!file) return problem(404, "file_not_found");
+      // Every sample is a one-page PDF, whatever format the list shows.
+      return new HttpResponse(pdf(["SAMPLE FILE (mock data)", file.title, found.course.title]), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${file.id}.pdf"`,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    },
+  ),
+];

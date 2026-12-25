@@ -2,6 +2,81 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-25 | P3.0-07f Online LMS: lesson player | done on mocks
+
+- Branch: main (not committed).
+- Built: `/learn/courses/[code]/lessons/[id]` (canvas screens 6 and 9): sample player with position, speed, captions and data saver; progress saved every 10 seconds, on pause and on leaving; resume; lessons by module; previous and next; file downloads; a locked page with the price or pass. "Resume" and "Start" no longer open "not found". English and Khmer.
+- Differs from the canvas: the page sits in the same frame as the other learning pages, not edge to edge (user request); phones also get the speed, captions and position controls; no "MB left" figure, since nothing gives that number.
+- Sample only: a clock with drawn slides stands in for the video (D33, D58). The quality choice does nothing yet.
+- Mocks: finished steps are now kept by id, and the certificate numbers are computed from them. Watched time is limited by the time that really passed.
+- Not done: quiz links open "not found" until P3.0-07g. PDFs download but do not open in the page (P3.3-05). Playback tokens and "video not ready" wait for the video host (P3.3-02).
+- Next step: P3.0-07g, the module quiz (`Quiz.dc.html` in the canvas), or P3.0-07e, the payment pages.
+- Files touched: frontend/src/features/learning/**, frontend/src/app/[locale]/(learn)/**, frontend/src/mocks/phase2/{learning,learning.test,access.test,certificates}.ts, frontend/src/lib/api/documents.ts, frontend/src/features/admin/certificates/{api.ts,CertificatesScreen.tsx}, frontend/src/features/account/components/MyCertificates.tsx, frontend/src/messages/{en,km}.json, frontend/e2e/learning.spec.ts, docs/{api-contract,sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (662), learning browser tests ✓ (9), certificate and Phase 2 flow browser tests ✓ (17; the KHQR refund test failed once with "We could not get your QR code" while other tests ran beside it, then passed 2 of 2 alone; cause not found). Side margins measured on seven learning addresses at 375, 768, 1024, 1280 and 1512 px. Advisor on the contract, then a four-agent review: every confirmed finding fixed. Production build with the LMS flag on ✓. Not checked: the rest of the browser tests, a screen reader
+- Blockers / questions: D33, D39, D41 and D43 are still proposed defaults. Khmer texts need a reader.
+- Requests for backend: the three lesson endpoints in the Phase 3 draft, above all the limit on watched time in `PUT .../progress`.
+
+## 2026-12-25 | P3.0-07d Online LMS: learning pass page | done on mocks
+
+- Branch: main (not committed).
+- Built: `/learn/pass` (canvas screen 4): offer, courses in the pass, courses sold on their own, comparison with one course and the membership. States: no pass, paid, payment due, cancelled, ended, not on sale, access removed. English and Khmer.
+- Differs from the canvas: "Stop any time. Nothing is charged automatically" replaces "Cancel any time" (manual renewal is the D55 default and there is no way to cancel a pass yet), the certificate cells say "in courses that give one", and the membership column names its price and says its discount is not for the pass (D35).
+- Also fixed: My learning says "Paid until" instead of "Renews" and links to the pass page; the Khmer course page wrote an English "and" in lists; the Training menu marks the right link after "Apply filters".
+- Not done: "Get the pass" and "Renew the pass" open "not found" until P3.0-07e. The library banner still says "Cancel any time".
+- Next step: P3.0-07e, paying for a course and for the pass (`Checkout.dc.html` and `CheckoutPass.dc.html` in the canvas). Its contract must return the open order when a pass payment is already open, and refuse a second payment while one is under review.
+- Files touched: frontend/src/features/learning/**, frontend/src/app/[locale]/(learn)/learn/pass/page.tsx, frontend/src/app/globals.css, frontend/src/mocks/phase2/learning{,.test}.ts, frontend/src/components/site/nav-items{,.test}.ts, frontend/src/messages/{en,km}.json, frontend/e2e/learning.spec.ts, docs/{api-contract,sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (649), learning and catalog browser tests ✓ (12), production build with the LMS flag on ✓. Looked at 375, 768, 1280 and 1440 px, and Khmer at 375 and 1280 px. Advisor and a four-agent review: every confirmed finding fixed. Not checked: the rest of the browser tests, a build with the LMS flag off, a screen reader
+- Blockers / questions: Khmer texts need a reader. D35, D37, D38 and D55 are still proposed defaults.
+- Requests for backend: `renewalPriceCents` in `LearningPass`; `accessPeriod` and `published` in `LibraryCourse`. Does a pass open a course whose access an Admin took away?
+
+## 2026-12-25 | Catalog: format moved into the filters | done
+
+- Branch: main (not committed).
+- Done (user request): the format pills under the search box on `/courses` are now a "Format" group (one choice) at the top of the filters, in the side panel and the phone sheet. The `format` URL parameter is unchanged.
+- Files touched: frontend/src/features/catalog/components/{Controls,FilterForm}.tsx, frontend/src/app/[locale]/(public)/courses/page.tsx, frontend/src/messages/{en,km}.json, frontend/e2e/learning.spec.ts.
+
+## 2026-12-25 | Training menu: fewer course links, Video courses added | done
+
+- Branch: main (not committed).
+- Done (user request): "Video courses" in the Training menu, desktop and phone, behind the LMS flag. English and Khmer. "Short courses" and "Long-term courses" are gone from the menu; "All courses" lists both, with the Duration filter.
+- Files touched: frontend/src/components/site/nav-items{,.test}.ts, frontend/src/messages/{en,km}.json.
+
+## 2026-12-25 | Catalog cards: shorter and wider | done
+
+- Branch: main (not committed).
+- Done (user request): the grid cards on `/courses` no longer show the trainer, the colored cover is shorter (116 px, was 150), and the filters and results area is wider on large screens (88rem, the rest of the site stays 75rem). List view still names the trainer.
+- Files touched: frontend/src/app/[locale]/(public)/courses/page.tsx, frontend/src/features/catalog/components/{CourseViews,VideoViews,CourseParts,Controls}.tsx, frontend/src/messages/{en,km}.json.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (637). Looked at 375, 1280 and 1490 px.
+
+## 2026-12-25 | P3.0-07b, P3.0-07c Online LMS: library and course page | done on mocks
+
+- Branch: main (not committed).
+- Built: `/learn/library` (search, department and access filters in the URL, pass offer) and `/learn/courses/[code]` (facts, syllabus with free, locked, open and done steps, price or access, how the pass relates). English and Khmer. Same page heights as the canvas at 1440 and 375 px before the header change.
+- User requests: the learning pages now use the site header with the real logo, and only the menu items differ (this replaces the header of the canvas). `/courses` also lists the video courses behind the LMS flag: a "Video course" format, one after every two scheduled courses in the start-date sort.
+- Fixed after review: search box follows the address, focus after "Show all courses", ended and revoked access named in the library, a certificate stays linked after access ends, granted courses in "Your access", no pass note while the pass is not on sale.
+- Fixed after the second review: the course page shows an earned or waiting certificate in every access state, "Buy it again" only after an expired purchase, "10 questions" is no longer cut off, refunded access has its own value, trainers have an id. Catalog cards: badges on one line, video courses show the trainer like the other cards.
+- Known: the red of the active menu item (4.05:1) is below AA on the whole site.
+- Dropped: `GET /api/me/learning-pass`, which only the old header used.
+- Not done: buying, lessons, quizzes, the pass page and certificates open "not found" until their screens are built. Site search does not find video courses yet.
+- Next step: P3.0-07d, the learning pass page (`Pass.dc.html` in the canvas).
+- Files touched: frontend/src/features/{learning,catalog}/**, frontend/src/app/[locale]/{layout.tsx,(learn)/**}, frontend/src/components/site/{SiteHeader,SiteChrome,MainNav}.tsx, frontend/src/app/globals.css, frontend/src/mocks/phase2/{learning,learning.test,course-prices,access.test}.ts, frontend/src/messages/{en,km}.json, frontend/e2e/learning.spec.ts, docs/{api-contract,sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (637), browser tests ✓ (71 of 72 in the full run; the last one, in admin-lists, counted rows and broke when old test data filled a second page, fixed and passing), build with the LMS flag off ✓ and on ✓
+- Blockers / questions: visitors must sign in before they can read a video course page. D37 proposes 90 days of access and the canvas says 6 months; the mocks follow the canvas.
+- Requests for backend: `GET /api/me/online-courses/:code` and the online courses in `GET /api/courses` in `docs/api-contract.md`.
+
+## 2026-12-25 | P3.0-06, P3.0-07a Online LMS: setup, header and My learning | done on mocks
+
+- Branch: main (not committed).
+- Done: decided with the user to build the 14 screens of the online LMS canvas on mocks, flag off (D58). Added the `LMS` flag, the scope notes, the first draft Phase 3 contract entries and a task list of the screens (P3.0-07a to l).
+- Built: `/learn` (My learning) with its own header and no footer. It shows the last lesson, course progress, what is missing for the certificate, and how the student has access. Loading, empty, error, signed-out, staff and ended-access states. English and Khmer. Links to it in the account menu and account tabs.
+- Matches the canvas: same page height at 1440 and 375 px, and a pixel comparison at 1440 px shows only font smoothing and the sample name.
+- Not done: links to the library, certificates, course and lesson pages open "not found" until those screens are built (P3.0-07b onwards).
+- Next step: P3.0-07b, the video course library (`Library.dc.html` in the canvas).
+- Files touched: frontend/src/features/learning/**, frontend/src/app/[locale]/{layout.tsx,(learn)/**}, frontend/src/app/{globals.css,robots.ts}, frontend/src/components/site/{SiteChrome,AccountMenu}.tsx, frontend/src/features/account/components/AccountShell.tsx, frontend/src/lib/{features.ts,auth/routes.ts}, frontend/src/mocks/phase2/{learning,learning.test,index,access.test}.ts, frontend/src/messages/{en,km}.json, frontend/public/sample-lesson-thumbnail.png, frontend/next.config.ts, frontend/e2e/learning.spec.ts, .env.example, CLAUDE.md, AGENT.md, PLAN-PHASES-2-4.md, docs/{api-contract,sitemap,progress}.md, docs/decisions/2026-12-25-D58-start-phase-3-on-mocks.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (618), Playwright ✓ (69), build with the LMS flag off ✓ (`/learn` is a 404). Looked at 375, 768 (before the last fixes) and 1440 px, and Khmer at 1280 px. Advisor review: 7 findings, 6 fixed. Not checked with a screen reader.
+- Blockers / questions: the design says the pass "Renews", but passes may be paid by hand each month, as for membership. The Khmer text needs a native reader.
+- Requests for backend: review "Phase 3 online learning endpoints (D58 draft)" in `docs/api-contract.md`.
+
 ## 2026-12-25 | T2.9b follow-up: member Home on the real Home page | done on mocks
 
 - Branch: main (direct push, as agreed with the user).

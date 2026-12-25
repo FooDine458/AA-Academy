@@ -3,10 +3,12 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { InlineScript } from "@/components/site/InlineScript";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { ScrollReveal } from "@/components/site/ScrollReveal";
 import { ScrollToTopOnRefresh } from "@/components/site/ScrollToTop";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { LearnNav } from "@/features/learning/components/LearnNav";
 import { REMEMBERED_SCRIPT } from "@/features/membership/remembered";
 import { routing } from "@/i18n/routing";
 import { SessionProvider } from "@/lib/auth/session";
@@ -39,11 +41,15 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
         {features.membership ? <InlineScript html={REMEMBERED_SCRIPT} /> : null}
         <NextIntlClientProvider>
           <SessionProvider>
-            <SiteHeader />
+            <SiteChrome learn={<SiteHeader nav={<LearnNav />} />}>
+              <SiteHeader />
+            </SiteChrome>
             <main id="main-content" className="flex flex-1 flex-col">
               {children}
             </main>
-            <SiteFooter />
+            <SiteChrome>
+              <SiteFooter />
+            </SiteChrome>
             <ScrollToTopOnRefresh />
             {/* usePathname needs Suspense under cacheComponents. */}
             <Suspense>

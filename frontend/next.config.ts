@@ -30,10 +30,12 @@ const nextConfig: NextConfig = {
         ],
       },
       // No copy of a staff or account page may stay in the browser after logout.
-      ...["/admin/:path*", "/:locale(en|km)/account/:path*"].map((source) => ({
-        source,
-        headers: [{ key: "Cache-Control", value: "private, no-store" }],
-      })),
+      ...["/admin/:path*", "/:locale(en|km)/account/:path*", "/:locale(en|km)/learn/:path*"].map(
+        (source) => ({
+          source,
+          headers: [{ key: "Cache-Control", value: "private, no-store" }],
+        }),
+      ),
     ];
   },
   turbopack: {

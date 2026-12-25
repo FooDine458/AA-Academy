@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { AccountMenu } from "./AccountMenu";
 import { HeaderSearch } from "./HeaderSearch";
@@ -7,7 +8,8 @@ import { Logo } from "./Logo";
 import { MainNav } from "./MainNav";
 import { MobileNav } from "./MobileNav";
 
-export function SiteHeader() {
+/** `nav` replaces the main navigation on the pages of the online LMS. */
+export function SiteHeader({ nav }: { nav?: ReactNode }) {
   const t = useTranslations("Nav");
 
   return (
@@ -22,9 +24,7 @@ export function SiteHeader() {
         {/* Main nav sits beside the logo; search, language and login stay on the right. */}
         <div className="flex items-center gap-6">
           <Logo />
-          <div className="hidden lg:block">
-            <MainNav />
-          </div>
+          <div className="hidden lg:block">{nav ?? <MainNav />}</div>
         </div>
 
         <div className="flex items-center gap-2">

@@ -20,6 +20,12 @@ const financeOnly: Caller[] = ["finance"];
 
 const rules: [endpoint: string, allowed: Caller[]][] = [
   ["GET /api/me/certificates", student],
+  ["GET /api/me/learning", student],
+  ["GET /api/me/online-courses", student],
+  ["GET /api/me/online-courses/:code", student],
+  ["GET /api/me/online-courses/:code/lessons/:id", student],
+  ["PUT /api/me/online-courses/:code/lessons/:id/progress", student],
+  ["GET /api/me/online-courses/:code/lessons/:id/files/:fileId", student],
   ["GET /api/me/membership", student],
   ["POST /api/me/membership", student],
   ["POST /api/me/membership/renew", student],

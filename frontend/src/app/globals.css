@@ -58,6 +58,31 @@
   --color-admin-warn-bg: var(--admin-warn-bg);
   --color-admin-warn-text: var(--admin-warn-text);
 
+  /* Online LMS */
+  --color-lms-bg: var(--lms-bg);
+  --color-lms-line: var(--lms-line);
+  --color-lms-track: var(--lms-track);
+  --color-lms-control: var(--lms-control);
+  --color-lms-chip: var(--lms-chip);
+  --color-lms-nav: var(--lms-nav);
+  --color-lms-muted: var(--lms-muted);
+  --color-lms-rule: var(--lms-rule);
+  --color-lms-icon: var(--lms-icon);
+  --color-lms-body: var(--lms-body);
+  --color-lms-green: var(--lms-green);
+  --color-lms-dark: var(--lms-dark);
+  --color-lms-dark-muted: var(--lms-dark-muted);
+  --color-lms-tint: var(--lms-tint);
+  --color-lms-red: var(--lms-red);
+  --color-lms-red-deep: var(--lms-red-deep);
+  --color-lms-red-tint: var(--lms-red-tint);
+  --color-lms-ai: var(--lms-ai);
+  --color-lms-law: var(--lms-law);
+  --color-lms-tax: var(--lms-tax);
+  --color-lms-hr: var(--lms-hr);
+  --color-lms-it: var(--lms-it);
+  --color-lms-bus: var(--lms-bus);
+
   /* Course categories (short codes only) */
   --color-cat-ai: var(--cat-ai);
   --color-cat-ai-soft: var(--cat-ai-soft);
@@ -174,6 +199,31 @@
   --admin-brand: #c7212b;
   --admin-warn-bg: #fdf1de;
   --admin-warn-text: #8a4b05;
+
+  /* Online LMS, from its own design canvas ("A&A Academy online LMS", D58) */
+  --lms-bg: #f6f4ef;
+  --lms-line: #e8e4dd;
+  --lms-track: #e6e2da;
+  --lms-control: #c9c5bf;
+  --lms-chip: #d8d3ca;
+  --lms-nav: #f1f5f2;
+  --lms-muted: #5f5c56;
+  --lms-rule: #dad5cc;
+  --lms-icon: #6f6b64;
+  --lms-body: #4c4944;
+  --lms-green: #166534;
+  --lms-dark: #1f1d1b;
+  --lms-dark-muted: #cfcbc4;
+  --lms-tint: #efebff;
+  --lms-red: #d8161e;
+  --lms-red-deep: #b8141b;
+  --lms-red-tint: #fdf3f2;
+  --lms-ai: #5b3fd9;
+  --lms-law: #1e3a8a;
+  --lms-tax: #a3530a;
+  --lms-hr: #0f766e;
+  --lms-it: #0369a1;
+  --lms-bus: #15803d;
 
   --cat-ai: #5140b2;
   --cat-ai-soft: #edebfc;

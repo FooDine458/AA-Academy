@@ -24,9 +24,8 @@
     "skipToContent": "Skip to content",
     "training": "Training",
     "allCourses": "All courses",
-    "shortCourses": "Short courses",
-    "longCourses": "Long-term courses",
     "onlineLearning": "Online learning",
+    "videoCourses": "Video courses",
     "events": "Events",
     "about": "About",
     "whoWeAre": "Who we are",
@@ -51,6 +50,7 @@
     "logoutFailedText": "Logging out did not work. Check your connection and log out again before you leave this device.",
     "dismiss": "Dismiss",
     "myEnrollments": "My enrollments",
+    "myLearning": "My learning",
     "adminPortal": "Admin portal",
     "logout": "Log out"
   },
@@ -687,12 +687,12 @@
     "searchLabel": "Search courses",
     "searchPlaceholder": "Search by topic, trainer or course code (e.g. AI2601-101)",
     "searchButton": "Search",
-    "formatLabel": "Learn your way",
     "formatAll": "All formats",
     "format": {
       "in_person": "In-person",
       "hybrid": "Hybrid",
-      "online_live": "Live webinar"
+      "online_live": "Live webinar",
+      "online_video": "Video course"
     },
     "departments": "Departments",
     "allDepartments": "All departments",
@@ -710,6 +710,7 @@
     "resetAll": "Reset all",
     "apply": "Apply filters",
     "group": {
+      "format": "Format",
       "dateRange": "Date range",
       "level": "Level",
       "duration": "Duration",
@@ -812,6 +813,15 @@
       "fifty_off": "50% off until {date}",
       "buy_one_get_one": "Buy 1 Get 1 until {date}",
       "group": "Group offer until {date}"
+    },
+    "video": {
+      "anyTime": "Start any time",
+      "short": "Any time",
+      "ownPace": "Learn at your own pace",
+      "lessons": "{count, plural, one {# video lesson} other {# video lessons}}",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "minutes": "{minutes} min",
+      "view": "View course"
     }
   },
   "CourseDetail": {
@@ -1160,6 +1170,7 @@
     "nav": {
       "profile": "Profile",
       "enrollments": "My enrollments",
+      "learning": "My learning",
       "link": "Link past enrollments",
       "membership": "My membership",
       "payments": "My payments",
@@ -4541,5 +4552,277 @@
     "retry": "Try again",
     "another": "Check another certificate",
     "contact": "Contact us"
+  },
+  "Learn": {
+    "header": {
+      "nav": "Learning",
+      "myLearning": "My learning",
+      "library": "Library",
+      "certificates": "Certificates"
+    },
+    "home": {
+      "lead": "Your online courses, your progress and what you can open.",
+      "loading": "Loading your courses…",
+      "title": "Pick up where you left off",
+      "titleDone": "My learning",
+      "continue": "Continue",
+      "resumeLesson": "Resume lesson",
+      "startLesson": "Start lesson",
+      "openQuiz": "Take the quiz",
+      "whereStopped": "Module {module}, lesson {step}. You stopped at {position} of {duration}.",
+      "whereNew": "Module {module}, lesson {step}. {duration} of video.",
+      "whereQuiz": "Quiz in module {module}.",
+      "steps": "{done} of {total} steps done",
+      "yourCourses": "Your courses",
+      "filter": {
+        "all": "All",
+        "in-progress": "In progress",
+        "completed": "Completed"
+      },
+      "noneShown": "No courses here yet.",
+      "next": "Next: {title}",
+      "completedOn": "Completed on {date}",
+      "resume": "Resume",
+      "start": "Start",
+      "viewCertificate": "View certificate",
+      "access": {
+        "purchase": "Bought",
+        "pass": "Learning pass",
+        "grant": "Given by the Academy"
+      },
+      "accessUntil": {
+        "purchase": "Bought, until {date}",
+        "pass": "Learning pass, until {date}",
+        "grant": "Given by the Academy, until {date}"
+      },
+      "earn": "To earn your {category} certificate",
+      "finishLessons": "Finish the lessons",
+      "passQuizzes": "Pass the module quizzes",
+      "passFinal": "Pass the final quiz",
+      "of": "{done} of {total}",
+      "finalQuiz": {
+        "locked": "Locked",
+        "open": "Open",
+        "passed": "Passed"
+      },
+      "videoLeft": "About {minutes, plural, one {# minute} other {# minutes}} of video left.",
+      "yourAccess": "Your access",
+      "included": "{count, plural, one {# course} other {# courses}} included.",
+      "pass": {
+        "active": "Paid until {date}.",
+        "grace": "Payment is due. Access ends {date}.",
+        "cancelled": "Ends {date}."
+      },
+      "boughtAlone": "Bought on its own",
+      "boughtUntil": "{title}, until {date}",
+      "passCovers": "See what your pass covers",
+      "browse": "Browse the library",
+      "emptyTitle": "You have no online courses yet",
+      "emptyText": "Buy a course or join the learning pass, and it will show here.",
+      "getAccess": "Get access",
+      "awaitingApproval": "Certificate waiting for approval",
+      "locked": {
+        "expired": "Your access has ended",
+        "pass_ended": "Your learning pass has ended",
+        "revoked": "Access removed. Contact the Academy",
+        "refunded": "Your payment was refunded"
+      },
+      "emptyPassTitle": "You have not started a course yet",
+      "emptyPassText": "Your learning pass is active. Choose a course in the library to begin."
+    },
+    "page": {
+      "errorTitle": "We could not load this page",
+      "errorText": "Check your connection and try again."
+    },
+    "library": {
+      "title": "Video courses",
+      "lead": "Learn at your own pace. Buy one course, or open several with the learning pass.",
+      "loading": "Loading the video courses…",
+      "search": "Search courses",
+      "searchPlaceholder": "Search by title or trainer",
+      "department": "Department",
+      "access": "Access",
+      "all": "All",
+      "allCourses": "All courses",
+      "openToMe": "Open to me",
+      "found": "{count, plural, one {# course} other {# courses}} found",
+      "size": "{lessons, plural, one {# lesson} other {# lessons}}, {quizzes, plural, one {# quiz} other {# quizzes}}",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "minutes": "{minutes} min",
+      "yours": "Yours",
+      "inPass": "In your pass",
+      "completed": "Completed",
+      "steps": "{done} of {total} steps done",
+      "notStarted": "Not started",
+      "orPass": "or with the pass",
+      "notInPass": "Not in the pass",
+      "resume": "Resume",
+      "start": "Start",
+      "certificate": "Certificate",
+      "viewCourse": "View course",
+      "noMatchTitle": "No courses match",
+      "noMatchText": "Try another department or clear your search.",
+      "showAll": "Show all courses",
+      "emptyTitle": "No video courses yet",
+      "emptyText": "New courses will show here.",
+      "passTitle": "Open {count, plural, one {# course} other {# courses}} for {price} a month",
+      "passText": "Cancel any time. You keep your progress if you come back.",
+      "seePass": "See the learning pass"
+    },
+    "course": {
+      "title": "Video course",
+      "lead": "What is in the course, what it costs and how to open it.",
+      "loading": "Loading the course…",
+      "back": "All video courses",
+      "missingTitle": "Course not found",
+      "missingText": "This video course does not exist, or it is no longer offered.",
+      "level": "Level",
+      "length": "Length",
+      "language": "Language",
+      "certificate": "Certificate",
+      "lessons": "{count, plural, one {# lesson} other {# lessons}}",
+      "languages": {
+        "km": "Khmer",
+        "en": "English"
+      },
+      "captions": "{language} captions",
+      "afterFinal": "Yes, after the final quiz",
+      "yes": "Yes",
+      "no": "No",
+      "inside": "What's inside",
+      "watchFree": "Watch free",
+      "locked": "Locked",
+      "done": "Done",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "offer": "Price and access",
+      "videoCourse": "Video course",
+      "period": {
+        "month": "One payment. Watch for {count, plural, one {# month} other {# months}} from the day you buy.",
+        "day": "One payment. Watch for {count, plural, one {# day} other {# days}} from the day you buy."
+      },
+      "buy": "Buy this course",
+      "buyAgain": "Buy it again",
+      "allLessons": "{lessons, plural, one {The lesson} other {All # lessons}}{quizzes, plural, =0 {} one { and # quiz} other { and # quizzes}}",
+      "withCertificate": "Certificate with QR check",
+      "notInYourPass": "Not in your learning pass",
+      "notInYourPassText": "Your pass opens {categories}. This course is sold on its own, so buying it adds it to your account.",
+      "notInPass": "Not in the learning pass",
+      "notInPassText": "The pass opens {categories}. This course is sold on its own.",
+      "orPass": "Or open it with the learning pass",
+      "orPassText": "{price} a month opens {count, plural, one {# course} other {# courses}}, and this is one of them.",
+      "howPass": "How the pass works"
+    },
+    "pass": {
+      "title": "Learning pass",
+      "lead": "The learning pass opens every course below for as long as it's active. Start them in any order.",
+      "loading": "Loading the learning pass…",
+      "headline": "{count, plural, =1 {One course} =2 {Two courses} =3 {Three courses} =4 {Four courses} =5 {Five courses} =6 {Six courses} other {# courses}} open.",
+      "headlinePrice": "One monthly price.",
+      "notOnSale": "The learning pass is not on sale right now.",
+      "buyAlone": "You can still buy each video course on its own.",
+      "browse": "Browse the library",
+      "aMonth": "a month",
+      "get": "Get the pass",
+      "stop": "Stop any time. Nothing is charged automatically, and courses stay open until the end of the month you paid for.",
+      "ended": "Your learning pass has ended. Your progress is kept.",
+      "yours": "Your learning pass",
+      "renew": "Renew the pass",
+      "openToYou": "See courses open to you",
+      "payYourself": "You pay each month yourself. Nothing is charged automatically.",
+      "opens": "Open with the pass",
+      "removed": "access removed, contact the Academy",
+      "owned": "yours",
+      "alone": "{courses} {count, plural, one {is sold on its own} other {are sold on their own}}.",
+      "compare": {
+        "title": "Which one do you need?",
+        "rows": {
+          "get": "What you get",
+          "pay": "You pay",
+          "watch": "You can watch",
+          "certificates": "Certificates"
+        },
+        "keep": "Yours to keep, in courses that give one",
+        "pay": "{price} every month",
+        "monthly": "Every month",
+        "course": {
+          "name": "One course",
+          "get": "The one video course you buy",
+          "pay": "Once, from {price}",
+          "payMember": "Once, from {price} with your member price",
+          "watch": {
+            "month": "For {count, plural, one {# month} other {# months}}",
+            "day": "For {count, plural, one {# day} other {# days}}",
+            "varies": "For the time shown on each course"
+          }
+        },
+        "pass": {
+          "name": "Learning pass",
+          "get": "{count, plural, one {# video course} other {# video courses}}",
+          "watch": "While the pass is active"
+        },
+        "membership": {
+          "name": "Academy membership",
+          "get": "{percent}% off eligible courses, not off the pass",
+          "watch": "No videos included",
+          "certificates": "Comes with the course"
+        }
+      }
+    },
+    "lesson": {
+      "title": "Lesson",
+      "lead": "Watch the lesson, download its files and see what comes next.",
+      "loading": "Loading the lesson…",
+      "missingTitle": "Lesson not found",
+      "missingText": "This lesson does not exist, or it is no longer offered.",
+      "closedTitle": "This lesson is locked",
+      "closedText": "You cannot open the lessons of this course right now.",
+      "toCourse": "See the course",
+      "video": "Video",
+      "sample": "Sample: no video yet. Time counts for this demo only.",
+      "seek": "Position in the lesson",
+      "play": "Play",
+      "pause": "Pause",
+      "back": "Back 10 s",
+      "speed": "Speed {speed}×",
+      "ofLength": "{position} of {duration}",
+      "quality": {
+        "auto": "Auto quality",
+        "saver": "Data saver",
+        "high": "High quality"
+      },
+      "captions": "Captions: {language}",
+      "captionsOff": "Off",
+      "saver": "Data saver",
+      "saverText": "Uses less mobile data. The picture is less sharp.",
+      "partOf": "Part of the module {title}.",
+      "rule": "Counts as done after {required} of video. {left} to go.",
+      "done": "Lesson done",
+      "next": "Next lesson",
+      "takeQuiz": "Take the module quiz",
+      "takeFinal": "Take the final quiz",
+      "previous": "Previous lesson",
+      "free": "This is a free lesson. Your progress is not saved.",
+      "unsaved": "Your progress is not saved yet. We'll keep trying.",
+      "sections": "Lesson sections",
+      "lessons": "Lessons",
+      "files": "Files",
+      "lessonFiles": "Lesson files",
+      "noFiles": "This lesson has no files.",
+      "fileFailed": "We could not download the file. Try again.",
+      "courseLessons": "Course lessons",
+      "moduleDone": "Done",
+      "moduleCount": "{done} of {total}",
+      "state": {
+        "done": "done",
+        "locked": "locked",
+        "open": "not done",
+        "free": "free"
+      },
+      "resumeAt": "Resume at {position}",
+      "start": "Start lesson",
+      "again": "Watch again",
+      "filesNotFree": "Files are not part of the free lesson.",
+      "downloading": "Downloading…"
+    }
   }
 }

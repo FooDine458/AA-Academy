@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { getCertificatePdf } from "@/features/admin/certificates/api";
 import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
+import { saveFile } from "@/lib/api/documents";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
@@ -105,17 +106,6 @@ export function MyCertificates() {
       )}
     </div>
   );
-}
-
-function saveFile(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }
 
 function CertificateCard({ certificate: c }: { certificate: MyCertificate }) {

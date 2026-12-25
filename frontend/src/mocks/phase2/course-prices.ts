@@ -1,7 +1,8 @@
 import { delay, http, HttpResponse, type RequestHandler } from "msw";
 
 import { courses } from "@/features/catalog/data";
-import { filterCourses, paginate, parseCatalogQuery, sortCourses } from "@/features/catalog/query";
+import { catalogItems, paginate, parseCatalogQuery } from "@/features/catalog/query";
+import type { VideoCourse } from "@/features/learning/data";
 import type { CoursePrice } from "@/lib/api/phase2";
 import { features } from "@/lib/features";
 
@@ -116,6 +117,20 @@ async function coursePrice(code: string, asMember: boolean): Promise<CoursePrice
   };
 }
 
+/** Video courses have the member price only; promotions for them are P3.2-06. */
+async function videoPrice({ code, fee }: VideoCourse, asMember: boolean): Promise<CoursePrice> {
+  const { memberPercent } = await readSettings();
+  const priceCents = Math.round(fee * 100);
+  const memberPrice = priceCents - percentOf(priceCents, memberPercent);
+  return {
+    code,
+    priceCents,
+    memberPriceCents: memberPercent > 0 ? memberPrice : null,
+    yourPriceCents: asMember ? memberPrice : priceCents,
+    promotion: null,
+  };
+}
+
 const member = async (cookies: Record<string, string>) =>
   (await hasActiveSession(cookies)) && (await isMember(sessionEmail(cookies)));
 
@@ -168,12 +183,13 @@ export const coursePricesHandlers: RequestHandler[] = [
     const query = parseCatalogQuery(
       Object.fromEntries([...params.keys()].map((key) => [key, params.getAll(key)])),
     );
-    const { items, total, page, totalPages } = paginate(
-      sortCourses(filterCourses(query), query.sort),
-      query.page,
-    );
+    const { items, total, page, totalPages } = paginate(catalogItems(query), query.page);
     const asMember = await member(cookies);
-    const courses = await Promise.all(items.map((c) => coursePrice(c.code, asMember)));
+    const courses = await Promise.all(
+      items.map((c) =>
+        c.mode === "online_video" ? videoPrice(c, asMember) : coursePrice(c.code, asMember),
+      ),
+    );
     return HttpResponse.json({
       courses: await withSeats(courses, false),
       total,

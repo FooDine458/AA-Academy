@@ -12,7 +12,7 @@ export type NavLink = { key: NavKey; href: string; icon?: NavIcon };
 export type NavGroup = { key: NavKey; links: NavLink[]; activePrefixes: string[]; icon?: NavIcon };
 export type NavEntry = NavLink | NavGroup;
 
-// Main navigation from the prototype. News is hidden (D11); the certificate check comes with its flag.
+// Main navigation from the prototype. News is hidden (D11); video courses and the certificate check come with their flags.
 export const mainNav: NavEntry[] = [
   {
     key: "training",
@@ -20,9 +20,10 @@ export const mainNav: NavEntry[] = [
     activePrefixes: ["/courses", "/events"],
     links: [
       { key: "allCourses", href: "/courses" },
-      { key: "shortCourses", href: "/courses?duration=short" },
-      { key: "longCourses", href: "/courses?duration=long" },
       { key: "onlineLearning", href: "/courses?format=online_live" },
+      ...(features.lms
+        ? [{ key: "videoCourses" as const, href: "/courses?format=online_video" }]
+        : []),
       { key: "events", href: "/events" },
     ],
   },
@@ -49,9 +50,12 @@ export function isLink(entry: NavEntry): entry is NavLink {
   return !isGroup(entry);
 }
 
-// The group link for this page: exact path and query first (Short courses), else the bare path (All courses).
+// The group link for this page: exact path and query first (Online learning), else the bare path (All courses).
 export function currentLink(links: NavLink[], pathname: string, search: string) {
-  const here = search ? `${pathname}?${search}` : pathname;
+  // The catalog filter form also sends its empty fields.
+  const filled = [...new URLSearchParams(search)].filter(([, value]) => value);
+  const query = new URLSearchParams(filled).toString();
+  const here = query ? `${pathname}?${query}` : pathname;
   return links.find((l) => l.href === here) ?? links.find((l) => l.href === pathname);
 }
 

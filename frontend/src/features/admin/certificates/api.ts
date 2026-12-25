@@ -1,4 +1,5 @@
-import { apiFetch, getMe, ApiError } from "@/lib/api/client";
+import { apiFetch } from "@/lib/api/client";
+import { fetchFile } from "@/lib/api/documents";
 import { fetchAllPages, queryString, type AssessmentResult, type Person } from "@/lib/api/phase2";
 
 // Types as in docs/api-contract.md, "Phase 2 certificates endpoints".
@@ -77,15 +78,5 @@ export const revokeCertificate = (number: string, reason: string) =>
     { method: "POST", body: JSON.stringify({ reason }) },
   );
 
-// apiFetch only reads JSON, so the file is fetched here.
-export async function getCertificatePdf(number: string) {
-  const send = () =>
-    fetch(`/api/certificates/${encodeURIComponent(number)}/pdf`, { credentials: "include" });
-  let response = await send();
-  if (response.status === 401) {
-    await getMe(); // renews the session, or goes to the sign-in page
-    response = await send();
-  }
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
-  return response.blob();
-}
+export const getCertificatePdf = async (number: string) =>
+  (await fetchFile(`/certificates/${encodeURIComponent(number)}/pdf`)).blob;

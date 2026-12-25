@@ -90,12 +90,14 @@ describe("protected paths", () => {
       "/account",
       "/en/account",
       "/km/account/enrollments",
+      "/learn",
+      "/km/learn/library",
       "/admin",
       "/admin/courses",
     ]) {
       expect(isProtectedPath(p)).toBe(true);
     }
-    for (const p of ["/en", "/en/accounting", "/km/login", "/administrator"]) {
+    for (const p of ["/en", "/en/accounting", "/en/learning", "/km/login", "/administrator"]) {
       expect(isProtectedPath(p)).toBe(false);
     }
   });

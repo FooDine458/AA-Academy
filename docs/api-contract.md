@@ -1419,6 +1419,80 @@ Errors: `404 { "code": "promo_code_not_found" }`; `409 { "code": "quote_required
 
 ---
 
+## Phase 3 online learning endpoints (D58 draft)
+
+> Status: **draft**. Frontend proposal for the online LMS. The backend has not reviewed it. Answers here are personal: `Cache-Control: no-store`.
+
+### GET /api/me/learning
+
+Status: draft
+Auth: student
+Request: none.
+Response: `200 { "courses": LearningCourse[], "pass": LearningPass|null }`. Every course bought by or granted to the student, and pass courses once started. A course stays in the list after its access ends, with its progress. `canAccess` (P3.2-01) decides whether it is locked. Last opened first, completed courses last.
+`LearningCourse`: `{ code, title, category, completedAt: string|null, access: [{ source: "purchase"|"pass"|"grant", expiresAt: string|null }], locked: "expired"|"pass_ended"|"refunded"|"revoked"|null, modules: [{ title, steps, stepsDone }], next: LearningStep|null, certificate: { status: "not_ready"|"awaiting_approval"|"issued", lessonsDone, lessons, quizzesPassed, quizzes, finalQuiz: "locked"|"open"|"passed"|null, remainingSeconds } }`. `steps` counts lessons and quizzes together, the final quiz in the last module. `quizzes` leaves out the final quiz, and `finalQuiz` is null when there is none. `access` has every source that works now, so a purchase stays visible beside a pass; it is empty when `locked` is set. A completed course can still wait for an Admin to approve its certificate (D41). `expiresAt` is null for `pass`, whose end is in `LearningPass`. `revoked` is only for access that an Admin took away, and hides buying; after `expired`, `pass_ended` and `refunded` the student can buy the course again.
+`LearningStep`: `{ id, kind: "lesson"|"quiz", title, moduleNumber, stepNumber, positionSeconds, durationSeconds, thumbnailUrl: string|null }`, the unfinished step the student opened last, else the first step that is not done. Null once the course is completed, and while it is locked.
+`LearningPass`: `{ status: "active"|"grace"|"cancelled", currentPeriodEnd, graceUntil: string|null, courseCount, renewalPriceCents: number|null }`, following the membership states. Null when the pass gives no access. `courseCount` is the number of pass-eligible published courses. `renewalPriceCents` is what this student pays to renew now, which can differ from `passOffer`; null when they cannot renew now.
+Never included: video URLs, playback tokens and quiz answers.
+Errors: `401`, `403 { "code": "forbidden" }` for staff.
+
+### GET /api/me/online-courses
+
+Status: draft
+Auth: student
+Request: none. Search and filters run in the browser while the list is short.
+Response: `200 { "courses": LibraryCourse[], "pass": LearningPass|null, "passOffer": { priceCents, courseCount }|null }`. Every published online course, and unpublished ones this student can still open. `passOffer` is null while the pass is not on sale.
+`LibraryCourse`: `code`, `title`, `category`, `completedAt`, `access`, `locked`, `modules` and `next` as in `LearningCourse`, plus `{ trainer, lessons, quizzes, durationSeconds, priceCents, yourPriceCents, passEligible, accessPeriod: { count, unit: "day"|"month" }, published: boolean, certificateStatus }`. `trainer` is `{ id: string|null, name }`; `id` is null for a team of the Academy. `quizzes` counts the final quiz here, so `lessons + quizzes` is the number of steps. `yourPriceCents` is what this student pays now: the member price for a member (D35), else `priceCents`. `access` is empty when the student cannot open the course. `next` is then null; for a course that is open but not started it is the first step. `certificateStatus` is `certificate.status` of `LearningCourse`. `accessPeriod` is how long a purchase opens the course (D37). `published` is false for a course that is no longer offered and that this student can still open. The learning pass page uses this answer too, with `GET /api/membership/plan`; the member discount never applies to the pass (D35).
+Never included: video URLs, playback tokens and quiz answers.
+Errors: `401`, `403 { "code": "forbidden" }` for staff.
+
+### GET /api/me/online-courses/:code
+
+Status: draft
+Auth: student
+Response: `200 OnlineCourse`: every field of `LibraryCourse`, plus `{ description, level, language: "km"|"en", captions: ("km"|"en")[], materials: string|null, finalQuiz: boolean, certificate: boolean, syllabus: [{ title, steps: [{ id, kind: "lesson"|"quiz", title, durationSeconds, questions: number|null, state }] }], pass, passOffer, passCategories }`. `level` has the values of `CourseItem`. `materials` is one line of text. `passCategories` has the departments of the pass courses.
+`state` is decided by the API (`canAccess`, P3.2-01): `free` is a preview lesson of a course the student cannot open, `locked` cannot be opened, `open` can, `done` is finished and can be opened again.
+Never included: video URLs, playback tokens, download links and quiz answers.
+Errors: `401`, `403 { "code": "forbidden" }` for staff, `404 { "code": "course_not_found" }` for an unknown course, and for an unpublished one this student cannot open: unpublishing never removes access (P3.1-06). Lessons and playback follow the same rule.
+
+### GET /api/me/online-courses/:code/lessons/:lessonId
+
+Status: draft
+Auth: student
+Response: `200 OnlineLesson`: `{ code, courseTitle, id, title, description: string|null, moduleNumber, durationSeconds, captions, state: "free"|"open"|"done", positionSeconds, watchedSeconds, requiredSeconds, files: [{ id, title, format: "pdf"|"word"|"powerpoint"|"excel", sizeBytes }], syllabus }`. `captions` and `syllabus` are as in `OnlineCourse`; the previous and next step come from `syllabus`. `positionSeconds` is where to start: 0 when the lesson was stopped at its end. `watchedSeconds` counts every second of the video that was really played once. The lesson is done at `requiredSeconds`, which the API sets from the D41 percentage (90% proposed). For `free`, a preview, both are 0 and `files` is empty; preview time does not carry over after buying.
+Never included: a video URL or playback token. Playback gets its own endpoint with a short-lived token (P3.1-04, D39). The lesson video is never listed as a file.
+Errors: `401`, `403 { "code": "forbidden" }` for staff, `403 { "code": "no_access" }` when `canAccess` refuses, with nothing about the lesson in the answer, `404 { "code": "course_not_found" }` as in `GET /api/me/online-courses/:code`, `404 { "code": "lesson_not_found" }` for an unknown or unpublished lesson and for the id of a quiz.
+
+### PUT /api/me/online-courses/:code/lessons/:lessonId/progress
+
+Status: draft
+Auth: student
+Request: `{ "positionSeconds": number, "played": [from, to][] }`. `played` has the parts of the video that were played since the last save, in seconds. Sent every 10 seconds while something changed, on pause, at the end and on leaving the page (`keepalive`).
+Response: `200 { "watchedSeconds", "done" }`.
+Rules:
+- Every number is finite and within `0..durationSeconds`, `from < to`, and there are at most 200 parts; else `400 { "code": "validation_error" }`.
+- The API joins the parts, so sending one twice changes nothing. Moving the slider is not watching.
+- A save credits at most `(now - anchor) x 1.5 + 5` seconds, never below 0: 1.5 is the highest speed of the player, and 5 is one allowance for a slow connection, not one for each save. The anchor is the later of `creditedUntil`, one value for each student over **all** lessons, and their first opening of this lesson. After crediting `c` seconds, `creditedUntil = max(now - 10 s, anchor + c / 1.5)`, which can lie ahead of now. So a repeated save gains nothing, and a late one loses nothing up to 10 seconds. Reading the anchor, crediting and storing are one atomic step for each student.
+- More is not credited, so two lessons played at once are credited too little. This proves that time passed, not that someone watched; the quizzes are the real check.
+- The last save to arrive sets the position (latest device wins, P3.3-03). After a failed save the player sends the missing parts with its current position.
+- A course counts as started once `watchedSeconds` is above 0, or a quiz was attempted. A save that adds no watched time to a lesson that has none changes nothing.
+- A done lesson stays done. A new lesson or a replaced video does not clear `completedAt` or a certificate.
+- This endpoint never issues a certificate. It only makes the student eligible (D41).
+Errors: as for the lesson, and `403 { "code": "no_access" }` for a free preview. The player stops on `no_access`; after any other error it keeps playing and tries again.
+Note on refunds (D43): "under 20% watched" must not rely on this endpoint alone, because a student can block it. Count the playback tokens too.
+
+### GET /api/me/online-courses/:code/lessons/:lessonId/files/:fileId
+
+Status: draft
+Auth: student
+Response: `200`, the file as an attachment with a `filename`, or a redirect to a short-lived signed URL (P3.1-05). `canAccess` runs on every request.
+Errors: as for the lesson, `403 { "code": "no_access" }` for a free preview, `404 { "code": "file_not_found" }` for a file that does not belong to this lesson and course.
+
+### Changes to GET /api/courses (online courses in the public catalog)
+
+With the LMS on, the list also has the published online courses, with `mode: "online_video"` (P3.1-01) and `{ lessons, durationSeconds }`. `trainer` is `{ id: string|null, name }`. `part`, `durationKind`, `durationLabel`, `startsAt`, `endsAt`, `deadline`, `venue`, `status` and `seatsLeft` are null for them, and `audience` is empty. `GET /api/courses/:code` answers `404` for them. `format` also accepts `online_video`. A date, duration or audience filter leaves them out; `avail=open` keeps them. With `sort=start`, one online course follows every two scheduled courses. Prices are as in `CourseItem`, with the member price (D35).
+
+---
+
 ## Other endpoints
 
 Public catalog, inquiry, admin and event endpoints are not part of T4.1; add them here as they are agreed.

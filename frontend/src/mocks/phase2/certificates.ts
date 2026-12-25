@@ -246,7 +246,7 @@ const hasValid = (certificates: StoredCertificate[], reference: string) =>
   certificates.some((c) => c.reference === reference && c.status === "valid");
 
 /** A one-page PDF with a few lines of ASCII text. */
-function pdf(lines: string[]) {
+export function pdf(lines: string[]) {
   const text = lines
     .map((line) => `(${line.replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, "\\$&")}) Tj T*`)
     .join(" ");

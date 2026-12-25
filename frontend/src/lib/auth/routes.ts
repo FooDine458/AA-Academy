@@ -3,7 +3,7 @@
 export const SESSION_COOKIES = ["aa_access", "aa_refresh"] as const;
 
 export function isProtectedPath(pathname: string) {
-  return /^\/(?:(?:en|km)\/)?account(?:\/|$)|^\/admin(?:\/|$)/.test(pathname);
+  return /^\/(?:(?:en|km)\/)?(?:account|learn)(?:\/|$)|^\/admin(?:\/|$)/.test(pathname);
 }
 
 /** Login page for a protected path; the admin portal is English only. */

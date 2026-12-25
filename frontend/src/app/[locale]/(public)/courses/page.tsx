@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { CatalogResults } from "@/features/catalog/components/CatalogResults";
-import { CatalogSkeleton, HeroControls } from "@/features/catalog/components/Controls";
+import { CatalogSkeleton, HeroSearch } from "@/features/catalog/components/Controls";
 import { parseCatalogQuery, type RawParams } from "@/features/catalog/query";
 import { pageMetadata } from "@/lib/seo";
 
@@ -13,8 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata(t("metaTitle"), t("lead"));
 }
 
-async function Controls({ searchParams }: { searchParams: Promise<RawParams> }) {
-  return <HeroControls q={parseCatalogQuery(await searchParams)} />;
+async function Search({ searchParams }: { searchParams: Promise<RawParams> }) {
+  return <HeroSearch q={parseCatalogQuery(await searchParams)} />;
 }
 
 export default async function CoursesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
@@ -35,15 +35,18 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
             </div>
             <div className="min-w-0 grow basis-[320px] lg:basis-[400px]">
               <Suspense fallback={<div className="h-[54px] rounded-full bg-card" />}>
-                <Controls searchParams={searchParams} />
+                <Search searchParams={searchParams} />
               </Suspense>
             </div>
           </div>
         </div>
       </section>
-      <Suspense fallback={<CatalogSkeleton />}>
-        <CatalogResults searchParams={searchParams} />
-      </Suspense>
+      {/* Wider than the rest of the site, so card text wraps less in three columns. */}
+      <div className="contents [--container-site:88rem]">
+        <Suspense fallback={<CatalogSkeleton />}>
+          <CatalogResults searchParams={searchParams} />
+        </Suspense>
+      </div>
     </>
   );
 }

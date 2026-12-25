@@ -22,7 +22,7 @@ The main session does the work itself by default. Delegate only when it clearly 
 - **advisor:**
   - before changing the data model, API contract, auth, roles or permissions, course code or ID generation
   - before merging auth, enrollment, permissions or other security-related code
-  - always, before merging payments, pricing, discounts, entitlements (membership access) or certificates, including their mocks and contract entries
+  - always, before merging payments, pricing, discounts, entitlements (membership, learning pass and course access), quiz grading or certificates, including their mocks and contract entries
   - a bug that two attempts have not fixed
   - the user asks for a second opinion
 
@@ -59,7 +59,7 @@ If the user says "wrap up", "stop" or "save progress", or a usage limit warning 
 
 ## Hard rules
 
-- Phase 1 and Phase 2 scope only. Anything listed under "Do not build" in `CLAUDE.md` gets a question, not code. Phase 2 work stays behind its feature flag.
+- Phase 1 and Phase 2 scope, plus the Phase 3 screens named in D58. Anything listed under "Do not build" in `CLAUDE.md` gets a question, not code. Phase 2 work stays behind its feature flag.
 - `docs/api-contract.md` is the source of truth. If the frontend needs a change, propose it in `docs/progress.md` under "Requests for backend"; do not invent fields.
 - Do not edit `backend/` unless the user explicitly asks.
 - No secrets, real personal data or real contact details in code, seeds, tests or commits.

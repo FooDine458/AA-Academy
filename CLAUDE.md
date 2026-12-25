@@ -1,7 +1,7 @@
 # CLAUDE.md: A&A-AMS
 
 A&A Academy Management System (A&A-AMS): the public website and registration platform for Ann & Associates Academy.
-**Current scope: Phase 2 (Operations and Payments), frontend on mocks.** Tasks are in `PLAN-PHASES-2-4.md`. Phase 1 (`PLAN.md`) still has open backend, staging and sign-off tasks, and Phase 2 stays behind feature flags until it is signed off (D56). See `AGENT.md` for how to work.
+**Current scope: Phase 2 (Operations and Payments), frontend on mocks.** Tasks are in `PLAN-PHASES-2-4.md`. The Phase 3 (LMS) frontend is also being built on mocks (D58). Phase 1 (`PLAN.md`) still has open backend, staging and sign-off tasks, and Phase 2 stays behind feature flags until it is signed off (D56). See `AGENT.md` for how to work.
 
 @AGENT.md
 
@@ -70,6 +70,7 @@ cd frontend && pnpm test:e2e         # Playwright
 ## Design source
 
 - **Clickable prototype:** claude.ai artifact "A&A Training section replica" (link in the team's project notes). It is the visual reference for layout, colors, type and components.
+- **Online LMS canvas:** claude.ai artifact "A&A Academy online LMS" (14 screens). It is the visual reference for Phase 3 screens only (D58), including its own header and colors (`--lms-*` in `globals.css`).
 - **Figma:** file "AA-academy" (older wireframe). The prototype wins when they disagree. The account is on the Starter plan and has hit the MCP request limit, so use Figma only when the task needs it.
 - **Fonts:** Google Sans Flex for Latin, Kantumruy Pro for Khmer, via `next/font`.
 - **Brand:** only the brand name is real (Ann & Associates Academy / Law Firm / Co., Ltd). Take colors and spacing from the prototype; do not invent a new palette.
@@ -85,7 +86,9 @@ cd frontend && pnpm test:e2e         # Playwright
 
 In scope: batches and sessions, trainer portal, membership, payments, invoices, refunds, promotions, group registration, attendance, certificates and QR verification, Finance, settings and audit log screens.
 
-Do not build: video courses, lessons, quizzes or the learning pass (Phase 3); Management dashboards, corporate portal, marketing automation or recommendations (Phase 4); native apps.
+Phase 3 (D58): only the 14 screens of the online LMS canvas, on mocks, behind `NEXT_PUBLIC_FEATURE_LMS`.
+
+Do not build: other Phase 3 work; Management dashboards, corporate portal, marketing automation or recommendations (Phase 4); native apps.
 
 - **Feature flags:** every Phase 2 screen and menu item sits behind a flag in `frontend/src/lib/features.ts` (`NEXT_PUBLIC_FEATURE_*=enabled`, off by default, read at build time). With every flag off, the site behaves as in Phase 1. A flag hides screens; the API still enforces access.
 - **The server decides** prices, discounts, seats, eligibility and payment status. The frontend sends choices and shows what the API returns. It never calculates a total to charge or marks a payment as paid.

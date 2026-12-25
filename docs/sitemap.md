@@ -49,6 +49,18 @@ Locales: `en` (launch) and `km` (ready) for all public, auth and account pages (
 | My certificates | `/account/certificates` (`CERTIFICATES` flag, else 404; `?page=`) | Student | `GET /api/me/certificates`, `GET /api/certificates/:number/pdf` |
 | Link guest enrollments | `/account/link-enrollment` | Student | `POST /api/me/link-enrollments/request` (emails 6-digit OTP, 10-minute expiry), `POST /api/me/link-enrollments/confirm` (D6) |
 
+## Online LMS (`/[locale]/(learn)/...`, student session, `LMS` flag, else 404)
+
+The site header with its own menu (My learning, Library, Certificates), no footer (D58). On mocks.
+
+| Page | Route | Access | API |
+| --- | --- | --- | --- |
+| My learning | `/learn` (`?show=in-progress\|completed`) | Student | `GET /api/me/learning` |
+| Video course library | `/learn/library` (`?q, category, access=open`) | Student | `GET /api/me/online-courses` |
+| Video course | `/learn/courses/[code]` | Student | `GET /api/me/online-courses/:code` |
+| Lesson player | `/learn/courses/[code]/lessons/[id]` | Student | `GET /api/me/online-courses/:code/lessons/:lessonId`, `PUT .../progress`, `GET .../files/:fileId`, `GET /api/me/online-courses/:code` (when locked) |
+| Learning pass | `/learn/pass` | Student | `GET /api/me/online-courses`, `GET /api/membership/plan` (`MEMBERSHIP` flag) |
+
 ## Admin portal (`/admin/...`, staff session, English only)
 
 | Page | Route | Access | API |

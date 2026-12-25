@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { videoCourses } from "../learning/data";
 import { courses } from "./data";
 import {
   catalogHref,
+  catalogItems,
   filterCourses,
+  filterVideos,
   paginate,
   parseCatalogQuery,
   sortCourses,
@@ -97,6 +100,43 @@ describe("sortCourses", () => {
     expect(sortCourses(courses, "newest")[0].code).toBe("BUS2703-101");
     expect(sortCourses(courses, "fee")[0].fee).toBe(10);
     expect(sortCourses(courses, "code")[0].code).toBe("AI2601-101");
+  });
+});
+
+describe("video courses in the catalog", () => {
+  const items = (p: RawParams = {}) =>
+    catalogItems(parseCatalogQuery(p), false, videoCourses).map((c) => c.code);
+  const videos = (p: RawParams) => filterVideos(parseCatalogQuery(p)).map((c) => c.category);
+
+  it("goes after every two scheduled courses, which keep their date order", () => {
+    const all = items();
+    expect(all).toHaveLength(25);
+    expect(new Set(all).size).toBe(25);
+    const isVideo = all.map((code) => videoCourses.some((v) => v.code === code));
+    expect(isVideo.flatMap((video, i) => (video ? [i] : []))).toEqual([2, 5, 8, 11, 14, 17]);
+    expect(all.filter((_, i) => !isVideo[i])).toEqual(
+      sortCourses(courses, "start").map((c) => c.code),
+    );
+  });
+  it("sorts with the scheduled courses by fee", () => {
+    const fees = catalogItems(parseCatalogQuery({ sort: "fee" }), false, videoCourses);
+    expect(fees.map((c) => c.fee)).toEqual(fees.map((c) => c.fee).sort((a, b) => a - b));
+  });
+  it("follows the filters that fit a course without a date", () => {
+    expect(videos({ category: "TAX" })).toEqual(["TAX"]);
+    expect(videos({ q: "chan rithy" })).toEqual(["LAW"]);
+    expect(videos({ trainer: "TRN-2026-00004" })).toEqual(["IT"]);
+    expect(videos({ maxFee: "15" })).toEqual(["IT"]);
+    expect(videos({ format: "online_video" })).toHaveLength(6);
+    expect(videos({ level: "preliminary" })).toEqual(["TAX"]);
+    expect(videos({ avail: ["open", "certificate"] })).toHaveLength(6);
+    for (const p of [
+      { format: "hybrid" },
+      { from: "2027-01-01" },
+      { avail: "few" },
+      { lang: "en" },
+    ])
+      expect(videos(p), JSON.stringify(p)).toEqual([]);
   });
 });
 
