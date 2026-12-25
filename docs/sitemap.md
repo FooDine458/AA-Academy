@@ -94,7 +94,6 @@ Built on mocks. Each needs its flag (`frontend/src/lib/features.ts`) and role (`
 | Page / route | Access | Purpose |
 | --- | --- | --- |
 | `/dev/tokens` | Dev only (404 in production) | Design tokens reference (T0.5) |
-| `/dev/member-home` | Redirect | Old member home prototype (T2.9b); redirects to `/en` |
 | `/dev/mock-*` | Dev mock mode only | In-memory mock stores (`mock-courses`, `mock-events`, `mock-inquiries`, `mock-registrations`, `mock-staff`, `mock-trainers`) shared by MSW handlers and admin screens |
 
 ## API proxy
