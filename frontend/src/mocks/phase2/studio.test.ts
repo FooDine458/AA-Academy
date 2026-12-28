@@ -7,7 +7,7 @@ import type {
   StudioCourse,
   StudioCourseDetail,
 } from "@/features/admin/online-courses/api";
-import type { OnlineCourse, OnlineQuiz } from "@/features/learning/api";
+import type { OnlineCourse, OnlineLesson, OnlineQuiz } from "@/features/learning/api";
 
 import { auditStore } from "./store";
 import { callApi, stubStores } from "./test-api";
@@ -29,7 +29,7 @@ const draftOf = (c: StudioCourseDetail): CourseDraft => ({
   modules: c.modules.map((m) => ({
     id: m.id,
     title: m.title,
-    steps: m.steps.map(({ id, title }) => ({ id, title })),
+    steps: m.steps.map(({ id, title, files }) => ({ id, title, files })),
   })),
   quizzes: c.quizzes,
   rules: c.rules,
@@ -235,6 +235,72 @@ describe("course studio mocks", () => {
     ]);
   });
 
+  it("adds and removes the files of a lesson, and learners get them once approved", async () => {
+    const lessonId = "no-such-lesson";
+    const before = await get(LAW);
+    const target = before.modules[0]!.steps.filter((x) => x.kind === "lesson")[1]!;
+    const MINE = `/me/online-courses/LAW2601-201/lessons/${target.id}`;
+    const seen = async () => (await callApi<OnlineLesson>("student", "GET", MINE)).body.files;
+    const add = (body: object, as: "admin" | "trainer" | "student" | "finance" = "admin") =>
+      callApi<Answer>(as, "POST", `${LAW}/files`, {
+        version: before.version,
+        lessonId: target.id,
+        title: " Checklist ",
+        fileName: "list.PDF",
+        size: 1000,
+        ...body,
+      });
+    expect((await add({ fileName: "a.docm" })).body.errors).toEqual({ file: "fileType" });
+    expect((await add({ size: 0 })).body.errors).toEqual({ file: "fileSize" });
+    expect((await add({ size: 51 * 1024 ** 2 })).body.errors).toEqual({ file: "fileSize" });
+    expect((await add({ title: "" })).body.errors).toEqual({ title: "titleRequired" });
+    expect((await add({ lessonId })).status).toBe(404);
+    expect((await add({ lessonId: "quiz-contract-basics" })).status).toBe(404);
+    expect((await add({ version: 99 })).body.code).toBe("version_conflict");
+    expect((await add({}, "trainer")).status).toBe(404);
+    expect((await add({}, "student")).status).toBe(403);
+    expect((await add({}, "finance")).status).toBe(403);
+
+    let { course } = (await add({})).body;
+    const filesNow = () =>
+      course.modules.flatMap((m) => m.steps).find((x) => x.id === target.id)!.files;
+    expect(filesNow()).toMatchObject([{ title: "Checklist", format: "pdf", sizeBytes: 1000 }]);
+    const file = filesNow()[0]!;
+    expect(await seen()).toEqual([]);
+    expect((await callApi("student", "GET", `${MINE}/files/${file.id}`)).status).toBe(404);
+    expect((await callApi("trainer", "GET", `${LAW}/files/${file.id}`)).status).toBe(404);
+    expect((await callApi("student", "GET", `${LAW}/files/${file.id}`)).status).toBe(403);
+
+    // A file nobody uploaded, or one of another lesson, cannot be slipped in with a save.
+    const forged = draftOf(course);
+    forged.modules[0]!.steps[0]!.files = [file];
+    expect((await put(LAW, forged, "admin")).body.errors).toEqual({
+      "modules.0.steps.0.files": "filesInvalid",
+    });
+
+    const approve = async () => {
+      await submit(LAW, course.version);
+      const { courses } = (
+        await callApi<{ courses: ListedCourse[] }>("admin", "GET", "/admin/online-courses")
+      ).body;
+      await callApi("admin", "POST", `${LAW}/review`, {
+        version: course.version,
+        decision: "approve",
+      });
+      return courses.find((c) => c.code === "LAW2601-201")!.changes;
+    };
+    const change = { kind: "file", lesson: target.title, title: "Checklist" };
+    expect(await approve()).toEqual([{ ...change, change: "added" }]);
+    expect(await seen()).toEqual([file]);
+
+    const draft = draftOf(await get(LAW));
+    draft.modules.forEach((m) => m.steps.forEach((x) => (x.files = [])));
+    course = (await put(LAW, draft, "admin")).body.course;
+    expect(await seen()).toEqual([file]);
+    expect(await approve()).toEqual([{ ...change, change: "removed" }]);
+    expect(await seen()).toEqual([]);
+  });
+
   it("works out the results from the step numbers", async () => {
     const { body } = await callApi<{ results: CourseResults }>("trainer", "GET", `${AI}/results`);
     expect(body.results).toMatchObject({
@@ -313,7 +379,7 @@ describe("course studio mocks", () => {
     second!.title = " Signing well ";
     draft.modules[0]!.steps = draft.modules[0]!.steps.filter((s) => s.id !== quiz);
     delete draft.quizzes[quiz];
-    draft.modules[0]!.steps.push({ id: "new-q", title: "Quick check" });
+    draft.modules[0]!.steps.push({ id: "new-q", title: "Quick check", files: [] });
     draft.quizzes["new-q"] = [question];
 
     // The free lesson and the final quiz stay, and a quiz never comes without its questions.

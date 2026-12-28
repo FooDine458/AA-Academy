@@ -11,9 +11,10 @@ const tenth = (seconds: number) => Math.round(seconds * 10) / 10;
 
 /**
  * Plays a lesson and saves what was watched: every 10 seconds, on pause and on leaving (P3.3-03).
+ * `saves` is false in the preview for staff.
  * shortcut: a clock stands in for the video until P3.3-02 embeds the player of the video host.
  */
-export function usePlayback(loaded: OnlineLesson) {
+export function usePlayback(loaded: OnlineLesson, saves = true) {
   const [lesson, setLesson] = useState(loaded);
   const [position, setPosition] = useState(loaded.positionSeconds);
   const [playing, setPlaying] = useState(false);
@@ -25,11 +26,11 @@ export function usePlayback(loaded: OnlineLesson) {
   const saving = useRef(false);
   const again = useRef(false);
   const { code, id, durationSeconds } = loaded;
-  const free = loaded.state === "free";
+  const unsavable = !saves || loaded.state === "free";
 
   const save = useCallback(
     async (leaving = false) => {
-      if (free) return;
+      if (unsavable) return;
       if (saving.current && !leaving) {
         again.current = true;
         return;
@@ -73,7 +74,7 @@ export function usePlayback(loaded: OnlineLesson) {
         saving.current = false;
       }
     },
-    [code, free, id],
+    [code, id, unsavable],
   );
 
   useEffect(() => {

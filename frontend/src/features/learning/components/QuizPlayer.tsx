@@ -137,6 +137,63 @@ const Bars = ({ colors }: { colors: string[] }) => (
   </div>
 );
 
+/** One question with its options. */
+export function Question({
+  question,
+  given,
+  focus,
+  onChoose,
+}: {
+  question: NonNullable<OnlineQuiz["attempt"]>["questions"][number];
+  given: string[];
+  focus: boolean;
+  /** Gets every option that is chosen now. */
+  onChoose: (options: string[]) => void;
+}) {
+  const t = useTranslations("Learn.quiz");
+  const choose = (option: string, on: boolean) =>
+    onChoose(
+      question.kind === "single"
+        ? [option]
+        : on
+          ? [...given, option]
+          : given.filter((id) => id !== option),
+    );
+  return (
+    <fieldset className="mt-3 min-w-0">
+      <legend className="p-0">
+        <FocusHeading
+          key={question.id}
+          focus={focus}
+          className="text-[34px] leading-[1.18] font-bold tracking-[-0.7px] max-[701px]:text-[26px]"
+        >
+          {question.text}
+        </FocusHeading>
+      </legend>
+      {question.kind === "multiple" ? (
+        <p className="mt-3 text-base text-lms-body">{t("chooseAll")}</p>
+      ) : null}
+      <div className="mt-7 grid gap-3">
+        {question.options.map((option) => (
+          <label
+            key={option.id}
+            className="flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border-2 border-lms-line bg-white px-5 py-3 text-[17px] leading-[1.4] hover:border-lms-control has-checked:border-lms-dark has-checked:font-semibold has-focus-visible:ring-3 has-focus-visible:ring-ring"
+          >
+            <input
+              type={question.kind === "single" ? "radio" : "checkbox"}
+              name={question.id}
+              checked={given.includes(option.id)}
+              onChange={(e) => choose(option.id, e.target.checked)}
+              className="size-[22px] shrink-0 cursor-pointer accent-lms-dark outline-none"
+            />
+            {option.text}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function Asking({
   quiz,
   attempt,
@@ -170,16 +227,8 @@ function Asking({
   const given = answers[question.id] ?? [];
   const last = index === questions.length - 1;
 
-  const choose = (option: string, on: boolean) => {
-    const next = {
-      ...newest.current,
-      [question.id]:
-        question.kind === "single"
-          ? [option]
-          : on
-            ? [...given, option]
-            : given.filter((id) => id !== option),
-    };
+  const choose = (options: string[]) => {
+    const next = { ...newest.current, [question.id]: options };
     newest.current = next;
     setAnswers(next);
     saves.current = saves.current.then(async () => {
@@ -225,37 +274,7 @@ function Asking({
           mark: quiz.passMark,
         })}
       </p>
-      <fieldset className="mt-3 min-w-0">
-        <legend className="p-0">
-          <FocusHeading
-            key={question.id}
-            focus={turned}
-            className="text-[34px] leading-[1.18] font-bold tracking-[-0.7px] max-[701px]:text-[26px]"
-          >
-            {question.text}
-          </FocusHeading>
-        </legend>
-        {question.kind === "multiple" ? (
-          <p className="mt-3 text-base text-lms-body">{t("chooseAll")}</p>
-        ) : null}
-        <div className="mt-7 grid gap-3">
-          {question.options.map((option) => (
-            <label
-              key={option.id}
-              className="flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border-2 border-lms-line bg-white px-5 py-3 text-[17px] leading-[1.4] hover:border-lms-control has-checked:border-lms-dark has-checked:font-semibold has-focus-visible:ring-3 has-focus-visible:ring-ring"
-            >
-              <input
-                type={question.kind === "single" ? "radio" : "checkbox"}
-                name={question.id}
-                checked={given.includes(option.id)}
-                onChange={(e) => choose(option.id, e.target.checked)}
-                className="size-[22px] shrink-0 cursor-pointer accent-lms-dark outline-none"
-              />
-              {option.text}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <Question question={question} given={given} focus={turned} onChoose={choose} />
       <p role="status" className="mt-4 text-[15px] text-lms-body empty:hidden">
         {unsaved ? t("unsaved") : null}
       </p>

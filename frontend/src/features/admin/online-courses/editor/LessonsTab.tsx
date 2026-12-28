@@ -1,4 +1,4 @@
-import { ChevronDownIcon, ChevronUpIcon, Trash2Icon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PaperclipIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
@@ -27,6 +27,7 @@ import {
   stepState,
   type Draft,
 } from "./draft";
+import { FilesDialogBody, type NewFile } from "./FilesDialog";
 import { videoSchema, type FieldError } from "./schema";
 
 const moveButton =
@@ -38,6 +39,7 @@ const duration = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 export function LessonsTab({
+  code,
   draft,
   errors,
   readOnly,
@@ -45,7 +47,9 @@ export function LessonsTab({
   onOpen,
   onChange,
   onAddVideo,
+  onAddFile,
 }: {
+  code: string;
   draft: Draft;
   errors: Record<string, FieldError>;
   readOnly: boolean;
@@ -54,8 +58,11 @@ export function LessonsTab({
   onChange: (draft: Draft) => void;
   /** Resolves to true when the lesson was added. */
   onAddVideo: (video: NewVideo) => Promise<boolean>;
+  onAddFile: (file: NewFile) => Promise<boolean>;
 }) {
   const t = useTranslations("Admin.courseEditor");
+  const [filesOf, setFilesOf] = useState<string | null>(null);
+  const filesButton = useRef<HTMLButtonElement>(null);
   const [announcement, setAnnouncement] = useState("");
   const [removing, setRemoving] = useState<DraftStep | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -82,6 +89,26 @@ export function LessonsTab({
   const processing = draft.modules
     .flatMap((m) => m.steps)
     .filter((s) => s.video?.status === "processing");
+
+  const filesLesson = draft.modules.flatMap((m) => m.steps).find((s) => s.id === filesOf);
+  const filesButtonOf = (step: DraftStep) =>
+    step.kind === "lesson" ? (
+      <button
+        type="button"
+        aria-label={t("files.open", { title: nameOf(step), count: step.files.length })}
+        className={cn(moveButton, "w-14 shrink-0 gap-1 text-sm font-semibold tabular-nums")}
+        onClick={(e) => {
+          filesButton.current = e.currentTarget;
+          setFilesOf(step.id);
+        }}
+      >
+        <PaperclipIcon aria-hidden="true" className="size-4" />
+        {step.files.length}
+      </button>
+    ) : (
+      // Keeps the names of quizzes as wide as those of lessons.
+      <span className="w-14 shrink-0" />
+    );
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -164,40 +191,12 @@ export function LessonsTab({
                           key={step.id}
                           className="flex min-h-[58px] flex-wrap items-center gap-x-3 border-t border-admin-line py-1.5"
                         >
-                          {readOnly ? null : (
-                            <span className="flex w-[88px] shrink-0">
-                              {step.final
-                                ? null
-                                : ([-1, 1] as const).map((delta) => (
-                                    <button
-                                      key={delta}
-                                      type="button"
-                                      // Not `disabled`: the focused button stays focused at the end.
-                                      aria-disabled={
-                                        moveStep(draft.modules, group.id, step.id, delta) ===
-                                        draft.modules
-                                      }
-                                      aria-label={t(delta < 0 ? "lessons.up" : "lessons.down", {
-                                        title: nameOf(step),
-                                      })}
-                                      className={moveButton}
-                                      onClick={(e) => move(group.id, step, delta, e.currentTarget)}
-                                    >
-                                      {delta < 0 ? (
-                                        <ChevronUpIcon aria-hidden="true" className="size-4" />
-                                      ) : (
-                                        <ChevronDownIcon aria-hidden="true" className="size-4" />
-                                      )}
-                                    </button>
-                                  ))}
-                            </span>
-                          )}
                           {readOnly ? (
                             <span className="min-w-0 flex-[1_1_12rem] font-semibold break-words">
                               {i + 1}. {step.title}
                             </span>
                           ) : (
-                            <span className="min-w-0 flex-[1_1_14rem] max-sm:order-first max-sm:basis-full">
+                            <span className="min-w-0 flex-[1_1_calc(100%-8rem)]">
                               <Input
                                 aria-label={t("lessons.stepName", { number: i + 1 })}
                                 aria-invalid={stepError ? true : undefined}
@@ -227,29 +226,7 @@ export function LessonsTab({
                               ) : null}
                             </span>
                           )}
-                          <span
-                            className={cn(
-                              "text-sm font-semibold",
-                              state.key === "ready"
-                                ? "text-[#166534]"
-                                : state.key === "processing"
-                                  ? "text-[#0369a1]"
-                                  : "text-admin-warn-text",
-                            )}
-                          >
-                            {t(`state.${state.key}`, {
-                              percent: state.key === "processing" ? state.percent : 0,
-                            })}
-                          </span>
-                          <span className="ml-auto sm:min-w-20 text-right text-sm text-admin-muted">
-                            {step.kind === "quiz"
-                              ? draft.quizzes[step.id]?.length
-                                ? t("lessons.questions", { count: draft.quizzes[step.id]!.length })
-                                : ""
-                              : step.durationSeconds
-                                ? duration(step.durationSeconds)
-                                : ""}
-                          </span>
+                          <span className="flex shrink-0">{filesButtonOf(step)}</span>
                           {readOnly ? null : (
                             <span className="flex w-11 shrink-0">
                               {step.final || step.free ? null : (
@@ -267,6 +244,57 @@ export function LessonsTab({
                               )}
                             </span>
                           )}
+                          {readOnly ? null : (
+                            <span className="flex w-[88px] shrink-0">
+                              {step.final
+                                ? null
+                                : ([-1, 1] as const).map((delta) => (
+                                    <button
+                                      key={delta}
+                                      type="button"
+                                      // Not `disabled`: the focused button stays focused at the end.
+                                      aria-disabled={
+                                        moveStep(draft.modules, group.id, step.id, delta) ===
+                                        draft.modules
+                                      }
+                                      aria-label={t(delta < 0 ? "lessons.up" : "lessons.down", {
+                                        title: nameOf(step),
+                                      })}
+                                      className={moveButton}
+                                      onClick={(e) => move(group.id, step, delta, e.currentTarget)}
+                                    >
+                                      {delta < 0 ? (
+                                        <ChevronUpIcon aria-hidden="true" className="size-4" />
+                                      ) : (
+                                        <ChevronDownIcon aria-hidden="true" className="size-4" />
+                                      )}
+                                    </button>
+                                  ))}
+                            </span>
+                          )}
+                          <span
+                            className={cn(
+                              "text-sm font-semibold",
+                              state.key === "ready"
+                                ? "text-[#166534]"
+                                : state.key === "processing"
+                                  ? "text-[#0369a1]"
+                                  : "text-admin-warn-text",
+                            )}
+                          >
+                            {t(`state.${state.key}`, {
+                              percent: state.key === "processing" ? state.percent : 0,
+                            })}
+                          </span>
+                          <span className="ml-auto text-right text-sm text-admin-muted">
+                            {step.kind === "quiz"
+                              ? draft.quizzes[step.id]?.length
+                                ? t("lessons.questions", { count: draft.quizzes[step.id]!.length })
+                                : ""
+                              : step.durationSeconds
+                                ? duration(step.durationSeconds)
+                                : ""}
+                          </span>
                         </li>
                       );
                     })}
@@ -333,6 +361,44 @@ export function LessonsTab({
           </div>
         ))}
       </aside>
+
+      <Dialog open={filesLesson !== undefined} onOpenChange={(open) => !open && setFilesOf(null)}>
+        <DialogContent
+          closeLabel={t("send.close")}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            filesButton.current?.focus();
+          }}
+        >
+          {filesLesson ? (
+            <FilesDialogBody
+              code={code}
+              lesson={filesLesson}
+              name={nameOf(filesLesson)}
+              readOnly={readOnly}
+              onRemove={(fileId) =>
+                onChange({
+                  ...draft,
+                  modules: draft.modules.map((m) => ({
+                    ...m,
+                    steps: m.steps.map((s) =>
+                      s === filesLesson
+                        ? { ...s, files: s.files.filter((f) => f.id !== fileId) }
+                        : s,
+                    ),
+                  })),
+                })
+              }
+              onAdd={async (file) => {
+                const added = await onAddFile(file);
+                // The reason shows on the page, behind this dialog.
+                if (!added) setFilesOf(null);
+                return added;
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <DialogContent

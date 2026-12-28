@@ -172,13 +172,14 @@ export type OnlineLesson = {
   watchedSeconds: number;
   /** The lesson is done at this many watched seconds (D41). */
   requiredSeconds: number;
-  files: {
-    id: string;
-    title: string;
-    format: "pdf" | "word" | "powerpoint" | "excel";
-    sizeBytes: number;
-  }[];
+  files: LessonFile[];
   syllabus: OnlineCourse["syllabus"];
+};
+export type LessonFile = {
+  id: string;
+  title: string;
+  format: "pdf" | "word" | "powerpoint" | "excel";
+  sizeBytes: number;
 };
 
 const lessonPath = (code: string, id: string) =>

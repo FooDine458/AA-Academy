@@ -4345,14 +4345,19 @@
           "questionChanged": "Question changed in “{quiz}”: {text}",
           "rightAnswer": "Right answer changed in “{quiz}”: {text} It is now {to}. It was {from}.",
           "captionsMissing": "{title} has no captions in: {languages}",
-          "language": { "en": "English", "km": "Khmer" },
+          "language": {
+            "en": "English",
+            "km": "Khmer"
+          },
           "questionOrder": "The questions of “{quiz}” are in a new order.",
           "watchedPercent": "A lesson counts at {to}% watched. It was {from}%.",
           "passPercent": "The pass mark for quizzes is {to}%. It was {from}%.",
           "triesPerDay": "Tries per day: {to}. It was {from}.",
           "noLimit": "no limit",
           "approvalOff": "Certificates will be issued without approval by the Academic Team.",
-          "approvalOn": "The Academic Team will approve each certificate before it is issued."
+          "approvalOn": "The Academic Team will approve each certificate before it is issued.",
+          "fileAdded": "File added to “{lesson}”: {title}",
+          "fileRemoved": "File removed from “{lesson}”: {title}"
         }
       },
       "dialog": {
@@ -4537,7 +4542,8 @@
       "notice": {
         "saved": "Changes saved.",
         "sent": "Sent to the Academic Team. Learners keep the current version until it is approved.",
-        "videoAdded": "Lesson added. The video is processing."
+        "videoAdded": "Lesson added. The video is processing.",
+        "fileAdded": "File added. Learners see it once the change is approved."
       },
       "tabs": {
         "lessons": "Lessons",
@@ -4665,8 +4671,42 @@
         "not_ready": "This course is not ready. A video is still processing or failed, a module has no lessons, or a quiz has no questions.",
         "nothing_to_review": "There is nothing to review: no changes were saved since the live version.",
         "forbidden": "You are not allowed to do this.",
-        "generic": "That did not work. Try again."
+        "generic": "That did not work. Try again.",
+        "fileType": "Choose a PDF, Word (.docx), PowerPoint (.pptx) or Excel (.xlsx) file.",
+        "fileSize": "The file must be larger than 0 and at most 50 MB.",
+        "fileLimit": "A lesson can have at most 10 files."
+      },
+      "preview": "Preview as student",
+      "files": {
+        "open": "{count, plural, one {# file} other {# files}} for {title}",
+        "title": "Files for {title}",
+        "text": "Learners with access to the course can download these with the lesson. Changes go live after a review.",
+        "none": "No files yet.",
+        "download": "Download",
+        "downloadLabel": "Download {title}",
+        "remove": "Remove {title}",
+        "removed": "{title} was removed. Save your changes to keep this.",
+        "added": "{title} was added.",
+        "addTitle": "Add a file",
+        "file": "File",
+        "fileHint": "PDF, Word, PowerPoint or Excel, up to 50 MB",
+        "name": "Name learners see",
+        "nameHint": "For example: Contract checklist",
+        "sample": "Sample upload: the file is listed, but it is not sent anywhere yet. Unsaved changes are saved first.",
+        "add": "Add file"
       }
+    },
+    "coursePreview": {
+      "back": "Back to the course",
+      "loading": "Loading the preview...",
+      "notFound": "This course was not found.",
+      "loadError": "The preview could not be loaded.",
+      "retry": "Try again",
+      "notice": "Preview of the saved draft. Nothing here is saved or graded, and every step is open.",
+      "noVideo": "The video of this lesson is still processing.",
+      "question": "Question {n} of {total}",
+      "quizEnd": "This is the last question. Students hand in their answers here.",
+      "noQuestions": "This quiz has no questions yet."
     }
   },
   "Search": {

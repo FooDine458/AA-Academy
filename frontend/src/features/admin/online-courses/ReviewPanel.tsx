@@ -58,6 +58,11 @@ function Change({ change: c }: { change: CourseChange }) {
         </strong>
       );
     }
+    case "file":
+      return t(c.change === "added" ? "fileAdded" : "fileRemoved", {
+        lesson: c.lesson,
+        title: c.title,
+      });
     case "captions_missing":
       return t("captionsMissing", {
         title: c.title,

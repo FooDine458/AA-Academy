@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -22,9 +22,17 @@ import {
 } from "../components/AdminPage";
 import { useLeaveGuard } from "../components/useLeaveGuard";
 import { useLoad } from "../payments/useLoad";
-import { addVideo, getStudioCourse, saveDraft, submitDraft, type StudioCourseDetail } from "./api";
+import {
+  addFile,
+  addVideo,
+  getStudioCourse,
+  saveDraft,
+  submitDraft,
+  type StudioCourseDetail,
+} from "./api";
 import { CompletionTab } from "./editor/CompletionTab";
 import { fromCourse, isDirty, toRequest, validate, type Draft } from "./editor/draft";
+import type { NewFile } from "./editor/FilesDialog";
 import { LessonsTab, type NewVideo } from "./editor/LessonsTab";
 import { QuizTab, type QuizAt } from "./editor/QuizTab";
 import { SaleTab } from "./editor/SaleTab";
@@ -50,6 +58,7 @@ function errorKey(e: unknown): SendError {
     return code;
   const field = Object.values(bodyOf(e)?.errors ?? {})[0];
   if (field === "videoType" || field === "videoSize") return field;
+  if (field === "fileType" || field === "fileSize" || field === "fileLimit") return field;
   if (errorStatus(e) === 400) return "invalid";
   return errorStatus(e) === 403 ? "forbidden" : "generic";
 }
@@ -61,6 +70,7 @@ export function CourseEditor({ code }: { code: string }) {
 
 function Editor({ code }: { code: string }) {
   const t = useTranslations("Admin.courseEditor");
+  const router = useRouter();
   const load = useLoad(code, () => getStudioCourse(code));
   const course = load.data?.course;
   const requested = useSearchParams().get("tab");
@@ -72,7 +82,7 @@ function Editor({ code }: { code: string }) {
   const [at, setAt] = useState<QuizAt>({ quizId: "", index: 0 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SendError>();
-  const [notice, setNotice] = useState<"saved" | "sent" | "videoAdded">();
+  const [notice, setNotice] = useState<"saved" | "sent" | "videoAdded" | "fileAdded">();
   const [dialogOpen, setDialogOpen] = useState(false);
   const running = useRef(false);
   const focusInvalid = useRef(false);
@@ -254,6 +264,34 @@ function Editor({ code }: { code: string }) {
       }
     })) ?? false;
 
+  const addLessonFile = async ({ file, title, lessonId }: NewFile) =>
+    (await run(async () => {
+      const saved = await save();
+      if (!saved) return false;
+      try {
+        // shortcut: the file itself is not sent to `uploadUrl`; upload it when there is storage (P3.1-05).
+        const answer = await addFile(code, {
+          version: saved.version,
+          lessonId,
+          title,
+          fileName: file.name,
+          size: file.size,
+        });
+        keep(answer.course);
+        setNotice("fileAdded");
+        return true;
+      } catch (e) {
+        failed(e);
+        return false;
+      }
+    })) ?? false;
+
+  /** The preview shows the saved draft, so edits are saved first. */
+  const preview = () =>
+    run(async () => {
+      if (await save()) router.push(`/admin/online-courses/${encodeURIComponent(code)}/preview`);
+    });
+
   const send = (note: string) =>
     run(async () => {
       const saved = await save();
@@ -295,39 +333,50 @@ function Editor({ code }: { code: string }) {
           title={course.title}
           subtitle={`${course.code} · ${course.trainer.name}`}
           actions={
-            readOnly ? undefined : (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={cn(ADMIN_BTN_PRIMARY, "aria-disabled:opacity-50")}
-                  // Not `disabled`, which would drop focus while it saves.
-                  aria-disabled={busy || !dirty}
-                  onClick={() => {
-                    if (dirty)
-                      void run(async () => {
-                        if (await save()) setNotice("saved");
-                      });
-                  }}
-                >
-                  {t(busy ? "saving" : "save")}
-                </Button>
-                <Button
-                  ref={sendButton}
-                  type="button"
-                  className={ADMIN_BTN_RED}
-                  aria-disabled={busy}
-                  onClick={() => {
-                    if (busy || !check(draft)) return;
-                    sent.current = false;
-                    setError(undefined);
-                    setDialogOpen(true);
-                  }}
-                >
-                  {t("send.open")}
-                </Button>
-              </>
-            )
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className={cn(ADMIN_BTN_OUTLINE, "h-11")}
+                aria-disabled={busy}
+                onClick={() => void preview()}
+              >
+                {t("preview")}
+              </Button>
+              {readOnly ? null : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={cn(ADMIN_BTN_PRIMARY, "aria-disabled:opacity-50")}
+                    // Not `disabled`, which would drop focus while it saves.
+                    aria-disabled={busy || !dirty}
+                    onClick={() => {
+                      if (dirty)
+                        void run(async () => {
+                          if (await save()) setNotice("saved");
+                        });
+                    }}
+                  >
+                    {t(busy ? "saving" : "save")}
+                  </Button>
+                  <Button
+                    ref={sendButton}
+                    type="button"
+                    className={ADMIN_BTN_RED}
+                    aria-disabled={busy}
+                    onClick={() => {
+                      if (busy || !check(draft)) return;
+                      sent.current = false;
+                      setError(undefined);
+                      setDialogOpen(true);
+                    }}
+                  >
+                    {t("send.open")}
+                  </Button>
+                </>
+              )}
+            </>
           }
         />
         <p role="status" className="mt-2 text-base">
@@ -408,7 +457,9 @@ function Editor({ code }: { code: string }) {
           openId={openModule ?? draft.modules[0]?.id ?? ""}
           onOpen={setOpenModule}
           onChange={change}
+          code={code}
           onAddVideo={addLesson}
+          onAddFile={addLessonFile}
         />
       ) : tab === "quiz" ? (
         <QuizTab

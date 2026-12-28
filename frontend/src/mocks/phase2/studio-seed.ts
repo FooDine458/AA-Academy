@@ -6,7 +6,7 @@ import type {
 } from "@/features/admin/online-courses/api";
 import { catalog, type CatalogCourse } from "@/features/learning/data";
 
-import { defaultRules } from "./published";
+import { catalogFiles, defaultRules } from "./published";
 import { questionsOf } from "./quiz-questions";
 
 // What the course studio has on top of the catalog, as in the LMS design.
@@ -44,6 +44,7 @@ function seedStep(course: CatalogCourse, step: CatalogCourse["syllabus"][number]
         : { status: "ready" as const, percent: 100 }
       : null,
     missingCaptions: [],
+    files: catalogFiles[step.id] ?? [],
   };
 }
 

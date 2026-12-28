@@ -400,7 +400,7 @@ PDF WBS P3.1.
 - [ ] **P3.1-04 Signed playback** (BE). An endpoint returns a short-lived playback token only if `canAccess` passes (P3.2-01). No permanent video URL appears in any API response or page source. Depends: D39.
 - [ ] **P3.1-05 Materials** (BE). Attach slides and files to a lesson or course in private storage; downloads use signed URLs and an entitlement check.
 - [ ] **P3.1-06 Publish rules** (BE). A course can publish only with at least one published lesson whose video is ready. Unpublishing never removes existing entitlements. Tests.
-- [ ] **P3.1-07 Course builder UI** (FE). Module and lesson tree, reorder, add lesson, upload with progress and encoding status, attach materials, "preview as student".
+- [ ] **P3.1-07 Course builder UI** (FE). Module and lesson tree, reorder, add lesson, upload with progress and encoding status, attach materials, "preview as student". Built on mocks (2026-12-28), except captions and the real uploads, which need the video host and storage.
 - [ ] **P3.1-08 Online catalog and course page** (FE). Filter by online delivery; syllabus with durations; free-preview lessons; price, access period, buy and pass options.
 - [ ] **P3.1-09 Integration** (BOTH). Upload a sample, play it through a signed token in three browsers and one phone, confirm the token expires.
 

@@ -17,7 +17,7 @@ import { creditPlayed, playedSeconds, TOP_SPEED, type Played } from "@/features/
 
 import { accessChanges, accessId } from "./access-changes";
 import { grantsOf } from "./access-grants";
-import { pdf } from "./certificate-pdf";
+import { sampleFile } from "./sample-file";
 import { certificateStore, finishOnline } from "./certificates";
 import {
   boughtBy,
@@ -504,18 +504,6 @@ const lessonTexts: Record<string, string> = {
   "reviewing-before-you-send":
     "A five-minute check that catches wrong numbers, invented sources and crowded slides before your deck goes out.",
 };
-const lessonFiles: Record<string, OnlineLesson["files"]> = {
-  "building-the-slides": [
-    { id: "slide-prompts", title: "Slide prompt template", format: "word", sizeBytes: 40_000 },
-    {
-      id: "example-deck",
-      title: "Example deck, before and after",
-      format: "powerpoint",
-      sizeBytes: 2_100_000,
-    },
-    { id: "transcript", title: "Lesson transcript", format: "pdf", sizeBytes: 180_000 },
-  ],
-};
 
 /** The lesson this student may watch, or the error to return. Every lesson endpoint asks this. */
 async function openLesson(
@@ -709,7 +697,7 @@ export const learningHandlers: RequestHandler[] = [
       positionSeconds: position >= step.durationSeconds ? 0 : position,
       watchedSeconds: Math.floor(playedSeconds(saved?.played ?? [])),
       requiredSeconds: required(course, step.durationSeconds),
-      files: state === "free" ? [] : (lessonFiles[step.id] ?? []),
+      files: state === "free" ? [] : (course.files[step.id] ?? []),
       syllabus,
     } satisfies OnlineLesson);
   }),
@@ -773,16 +761,9 @@ export const learningHandlers: RequestHandler[] = [
       const found = await openLesson(cookies, params);
       if (found instanceof Response) return found;
       if (found.state === "free") return problem(403, "no_access");
-      const file = lessonFiles[found.step.id]?.find((f) => f.id === params.fileId);
+      const file = found.course.files[found.step.id]?.find((f) => f.id === params.fileId);
       if (!file) return problem(404, "file_not_found");
-      // Every sample is a one-page PDF, whatever format the list shows.
-      return new HttpResponse(pdf(["SAMPLE FILE (mock data)", file.title, found.course.title]), {
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="${file.id}.pdf"`,
-          "Cache-Control": "private, no-store",
-        },
-      });
+      return sampleFile(file, found.course.title);
     },
   ),
 

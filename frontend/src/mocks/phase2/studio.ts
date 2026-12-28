@@ -2,11 +2,13 @@ import { http, HttpResponse, type RequestHandler } from "msw";
 import { z } from "zod";
 
 import type { CourseResults, StudioCourseDetail } from "@/features/admin/online-courses/api";
+import { formatOf, MAX_FILE_BYTES, MAX_FILES } from "@/features/admin/online-courses/editor/schema";
 import { catalog } from "@/features/learning/data";
 import { can } from "@/lib/auth/permissions";
 
 import { readTrainers } from "../trainers-store";
 import { publish, publishedVersion } from "./published";
+import { sampleFile } from "./sample-file";
 import { fieldErrors, mockStore, problem, recordAudit, requirePermission } from "./store";
 import { changesBetween } from "./studio-changes";
 import { numbers, originals, seedStudio, type StoredCourse, type StoredStep } from "./studio-seed";
@@ -82,6 +84,7 @@ function detail(me: Me, stored: StoredCourse): StudioCourseDetail {
     })),
     quizzes: stored.quizzes,
     rules: stored.rules,
+    captions: course.captions,
     sale: {
       priceCents: course.priceCents,
       accessPeriod: course.accessPeriod,
@@ -119,7 +122,11 @@ const id = z.string().min(1);
 const draftBody = z.object({
   version: z.number(),
   modules: z.array(
-    z.object({ id, title: z.string(), steps: z.array(z.object({ id, title: z.string() })) }),
+    z.object({
+      id,
+      title: z.string(),
+      steps: z.array(z.object({ id, title: z.string(), files: z.array(z.object({ id })) })),
+    }),
   ),
   quizzes: z.record(
     id,
@@ -170,7 +177,13 @@ function draftErrors(course: StoredCourse, draft: z.infer<typeof draftBody>) {
   else if (sent.at(-1) !== steps.find((s) => s.final)?.id) add("modules", "finalNotLast");
   draft.modules.forEach((m, i) => add(`modules.${i}.title`, textKey(m.title, 120, "title")));
   draft.modules.forEach((m, i) =>
-    m.steps.forEach((s, j) => add(`modules.${i}.steps.${j}.title`, textKey(s.title, 120, "title"))),
+    m.steps.forEach((s, j) => {
+      add(`modules.${i}.steps.${j}.title`, textKey(s.title, 120, "title"));
+      const files = steps.find((old) => old.id === s.id)?.files ?? [];
+      const sentFiles = s.files.map((f) => f.id);
+      if (!unique(sentFiles) || sentFiles.some((f) => !files.some((old) => old.id === f)))
+        add(`modules.${i}.steps.${j}.files`, "filesInvalid");
+    }),
   );
 
   // A new step without a video is a quiz.
@@ -339,6 +352,7 @@ export const studioHandlers: RequestHandler[] = [
         final: false,
         video: null,
         missingCaptions: [],
+        files: [],
       };
       return save(me, all, {
         ...course,
@@ -347,10 +361,14 @@ export const studioHandlers: RequestHandler[] = [
         modules: modules.map((m) => ({
           id: m.id.startsWith("new-") ? `mod-${crypto.randomUUID()}` : m.id,
           title: m.title.trim(),
-          steps: m.steps.map((s) => ({
-            ...(steps.get(s.id) ?? { ...newQuiz, id: ids.get(s.id)! }),
-            title: s.title.trim(),
-          })),
+          steps: m.steps.map((s) => {
+            const step = steps.get(s.id) ?? { ...newQuiz, id: ids.get(s.id)! };
+            return {
+              ...step,
+              title: s.title.trim(),
+              files: step.files.filter((f) => s.files.some((kept) => kept.id === f.id)),
+            };
+          }),
         })),
         quizzes: Object.fromEntries(
           Object.entries(quizzes).map(([q, questions]) => [ids.get(q)!, questions]),
@@ -389,6 +407,7 @@ export const studioHandlers: RequestHandler[] = [
         final: false,
         video: { status: "processing", percent: 0 },
         missingCaptions: [...courseOf(course.code).captions],
+        files: [],
         addedAt: new Date().toISOString(),
       };
       // The final quiz stays last, also when the video goes into a module after it.
@@ -411,6 +430,58 @@ export const studioHandlers: RequestHandler[] = [
       );
     }),
   ),
+
+  http.post("/api/admin/online-courses/:code/files", ({ cookies, params, request }) =>
+    oneAtATime(async () => {
+      const ctx = await found(cookies, params.code, "online.edit");
+      if (ctx instanceof Response) return ctx;
+      const { me, all, course } = ctx;
+      const body = await json(request);
+      const conflict = locked(course, body.version);
+      if (conflict) return conflict;
+      const lesson = course.modules
+        .flatMap((m) => m.steps)
+        .find((s) => s.kind === "lesson" && s.id === body.lessonId);
+      if (!lesson) return problem(404, "lesson_not_found");
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const format = formatOf(String(body.fileName ?? ""));
+      const size = Number(body.size);
+      const errors: Record<string, string> = {};
+      const titleError = textKey(title, 120, "title");
+      if (titleError) errors.title = titleError;
+      if (!format) errors.file = "fileType";
+      else if (!(size > 0 && size <= MAX_FILE_BYTES)) errors.file = "fileSize";
+      else if (lesson.files.length >= MAX_FILES) errors.file = "fileLimit";
+      if (Object.keys(errors).length) return fieldErrors(errors);
+
+      const file = { id: `file-${crypto.randomUUID()}`, title, format: format!, sizeBytes: size };
+      const next: StoredCourse = {
+        ...course,
+        state: "editing",
+        version: course.version + 1,
+        modules: course.modules.map((m) => ({
+          ...m,
+          steps: m.steps.map((s) => (s === lesson ? { ...s, files: [...s.files, file] } : s)),
+        })),
+      };
+      await studioStore.write(all.map((c) => (c.code === next.code ? next : c)));
+      return HttpResponse.json(
+        { course: detail(me, next), uploadUrl: `https://upload.example.com/${file.id}` },
+        { status: 201 },
+      );
+    }),
+  ),
+
+  http.get("/api/admin/online-courses/:code/files/:fileId", async ({ cookies, params }) => {
+    const ctx = await found(cookies, params.code, "online.edit");
+    if (ctx instanceof Response) return ctx;
+    const file = ctx.course.modules
+      .flatMap((m) => m.steps.flatMap((s) => s.files))
+      .find((f) => f.id === params.fileId);
+    return file
+      ? sampleFile(file, courseOf(ctx.course.code).title)
+      : problem(404, "file_not_found");
+  }),
 
   http.post("/api/admin/online-courses/:code/submit", ({ cookies, params, request }) =>
     oneAtATime(async () => {

@@ -70,3 +70,12 @@ export const tryNumber = (quiz: Pick<OnlineQuiz, "attempt" | "triesPerDay" | "tr
   quiz.triesPerDay === null || quiz.triesLeft === null
     ? 0
     : quiz.triesPerDay - quiz.triesLeft + (quiz.attempt ? 1 : 0);
+
+export const FILE_FORMAT_NAMES = {
+  pdf: "PDF",
+  word: "Word",
+  powerpoint: "PowerPoint",
+  excel: "Excel",
+};
+export const fileSize = (bytes: number) =>
+  bytes < 1_000_000 ? `${Math.ceil(bytes / 1000)} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;

@@ -22,7 +22,15 @@ const question = z
 
 type TextError = `${"title" | "text" | "option"}${"Required" | "TooLong"}`;
 export type FieldError =
-  TextError | "optionsCount" | "rightRequired" | "rightOne" | "videoType" | "videoSize";
+  | TextError
+  | "optionsCount"
+  | "rightRequired"
+  | "rightOne"
+  | "videoType"
+  | "videoSize"
+  | "fileType"
+  | "fileSize"
+  | "fileLimit";
 
 export const draftSchema = z.object({
   modules: z.array(
@@ -32,6 +40,31 @@ export const draftSchema = z.object({
     }),
   ),
   quizzes: z.record(z.string(), z.array(question)),
+});
+
+/** By file name: a browser often does not know the type of an Office file. No macro files. */
+export const FILE_FORMATS = {
+  pdf: "pdf",
+  docx: "word",
+  pptx: "powerpoint",
+  xlsx: "excel",
+} as const;
+export const FILE_ACCEPT = Object.keys(FILE_FORMATS)
+  .map((extension) => `.${extension}`)
+  .join(",");
+export const formatOf = (fileName: string) => {
+  const extension = /\.([a-z]+)$/i.exec(fileName)?.[1]?.toLowerCase() ?? "";
+  return Object.hasOwn(FILE_FORMATS, extension)
+    ? FILE_FORMATS[extension as keyof typeof FILE_FORMATS]
+    : null;
+};
+export const MAX_FILE_BYTES = 50 * 1024 ** 2;
+export const MAX_FILES = 10;
+export const fileSchema = z.object({
+  file: z
+    .custom<File>((f) => f instanceof File && formatOf(f.name) !== null, "fileType")
+    .refine((f) => f.size > 0 && f.size <= MAX_FILE_BYTES, "fileSize"),
+  title: text(120, "title"),
 });
 
 export const MAX_VIDEO_BYTES = 4 * 1024 ** 3;

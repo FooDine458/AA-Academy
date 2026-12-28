@@ -11,7 +11,7 @@ import { fetchFile, saveFile } from "@/lib/api/documents";
 import { cn } from "@/lib/utils";
 
 import { lessonFilePath, type OnlineLesson } from "../api";
-import { clock } from "../format";
+import { clock, FILE_FORMAT_NAMES, fileSize } from "../format";
 import { stepHref } from "../steps";
 import { usePlayback } from "../usePlayback";
 import { TOP_SPEED } from "../watch";
@@ -156,7 +156,7 @@ export function LessonPlayer({
   );
 }
 
-function Video({
+export function Video({
   playback: { lesson, position, playing, speed, setSpeed, seek, toggle },
   moduleTitle,
   quality,
@@ -314,11 +314,16 @@ function Progress({ lesson, unsaved }: { lesson: OnlineLesson; unsaved: boolean 
   );
 }
 
-const FORMATS = { pdf: "PDF", word: "Word", powerpoint: "PowerPoint", excel: "Excel" };
-const fileSize = (bytes: number) =>
-  bytes < 1_000_000 ? `${Math.ceil(bytes / 1000)} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
-
-function Files({ lesson, className }: { lesson: OnlineLesson; className: string }) {
+export function Files({
+  lesson,
+  className,
+  pathOf = (fileId) => lessonFilePath(lesson, fileId),
+}: {
+  lesson: OnlineLesson;
+  className: string;
+  /** Where the API gives a file. */
+  pathOf?: (fileId: string) => string;
+}) {
   const t = useTranslations("Learn.lesson");
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -328,7 +333,7 @@ function Files({ lesson, className }: { lesson: OnlineLesson; className: string 
     setFailed(false);
     setBusy(fileId);
     try {
-      const { blob, name } = await fetchFile(lessonFilePath(lesson, fileId));
+      const { blob, name } = await fetchFile(pathOf(fileId));
       saveFile(blob, name ?? fileId);
     } catch {
       setFailed(true);
@@ -360,16 +365,11 @@ function Files({ lesson, className }: { lesson: OnlineLesson; className: string 
               >
                 <span className="block text-base font-bold">{title}</span>
                 <span className="text-[14px] text-lms-muted">
-                  {FORMATS[format]}, {fileSize(sizeBytes)}
+                  {FILE_FORMAT_NAMES[format]}, {fileSize(sizeBytes)}
                 </span>
               </button>
               {format === "pdf" ? (
-                <PdfView
-                  path={lessonFilePath(lesson, id)}
-                  fileId={id}
-                  title={title}
-                  className={FOCUS}
-                />
+                <PdfView path={pathOf(id)} fileId={id} title={title} className={FOCUS} />
               ) : null}
             </li>
           ))}
@@ -392,7 +392,16 @@ function Files({ lesson, className }: { lesson: OnlineLesson; className: string 
   );
 }
 
-function Lessons({ lesson, className }: { lesson: OnlineLesson; className: string }) {
+export function Lessons({
+  lesson,
+  className,
+  onOpen,
+}: {
+  lesson: OnlineLesson;
+  className: string;
+  /** Opens a step in place instead of going to its page. */
+  onOpen?: (stepId: string) => void;
+}) {
   const t = useTranslations("Learn.lesson");
   const tCourse = useTranslations("Learn.course");
   return (
@@ -443,6 +452,19 @@ function Lessons({ lesson, className }: { lesson: OnlineLesson; className: strin
                   <li key={step.id}>
                     {step.state === "locked" ? (
                       <span className={cn(row, "text-lms-muted")}>{content}</span>
+                    ) : onOpen ? (
+                      <button
+                        type="button"
+                        aria-current={current ? "page" : undefined}
+                        onClick={() => onOpen(step.id)}
+                        className={cn(
+                          row,
+                          "w-full cursor-pointer text-left hover:bg-lms-bg",
+                          FOCUS,
+                        )}
+                      >
+                        {content}
+                      </button>
                     ) : (
                       <Link
                         href={stepHref(lesson.code, step)}

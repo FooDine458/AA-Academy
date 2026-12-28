@@ -10,7 +10,7 @@ type Version = {
   modules: {
     id: string;
     title: string;
-    steps: Pick<DraftStep, "id" | "kind" | "title" | "missingCaptions">[];
+    steps: Pick<DraftStep, "id" | "kind" | "title" | "missingCaptions" | "files">[];
   }[];
 } & Pick<StudioCourseDetail, "quizzes" | "rules">;
 type Item = { id: string; title: string; what: "module" | "lesson" | "quiz"; module: string };
@@ -45,6 +45,16 @@ export function changesBetween(live: Version, draft: Version): CourseChange[] {
   const order = (list: Item[]) =>
     list.filter((i) => old.has(i.id) && kept.has(i.id)).map((i) => [i.id, i.module]);
   if (!same(order(before), order(after))) changes.push({ kind: "order" });
+
+  const filesOf = (v: Version, id: string) =>
+    v.modules.flatMap((m) => m.steps).find((s) => s.id === id)?.files ?? [];
+  for (const { id, title: lesson } of after) {
+    const [was, now] = [filesOf(live, id), filesOf(draft, id)];
+    for (const { title } of was.filter((f) => !now.some((n) => n.id === f.id)))
+      changes.push({ kind: "file", change: "removed", lesson, title });
+    for (const { title } of now.filter((f) => !was.some((w) => w.id === f.id)))
+      changes.push({ kind: "file", change: "added", lesson, title });
+  }
 
   const gaps = (v: Version) =>
     new Map(v.modules.flatMap((m) => m.steps.map((s) => [s.id, s.missingCaptions] as const)));

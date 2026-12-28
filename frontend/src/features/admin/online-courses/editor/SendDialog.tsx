@@ -13,6 +13,9 @@ export type SendError =
   | "nothing_to_review"
   | "videoType"
   | "videoSize"
+  | "fileType"
+  | "fileSize"
+  | "fileLimit"
   | "invalid"
   | "forbidden"
   | "generic";

@@ -171,3 +171,49 @@ test("the reviewer sees every change, also one the note does not name", async ({
     "Certificates will be issued without approval by the Academic Team.",
   ]);
 });
+
+test("a trainer adds a file to a lesson and previews the course as a student", async ({ page }) => {
+  await open(page, "trainer@example.com", "/admin/online-courses", "Online courses");
+  await page.getByRole("link", { name: /^Edit / }).click();
+  await page.getByRole("button", { name: "0 files for Writing a clear prompt" }).press("Enter");
+  const dialog = page.getByRole("dialog");
+  const file = dialog.getByLabel(/^File/);
+  await file.setInputFiles({ name: "a.docm", mimeType: "", buffer: Buffer.from("x") });
+  await dialog.getByLabel(/^Name learners see/).fill("Prompt checklist");
+  await dialog.getByRole("button", { name: "Add file" }).click();
+  await expect(dialog.getByText(/^Choose a PDF, Word/)).toBeVisible();
+  await file.setInputFiles({
+    name: "a.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("x"),
+  });
+  await dialog.getByRole("button", { name: "Add file" }).click();
+  await expect(dialog.getByText("Prompt checklist", { exact: true })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download Prompt checklist" }).click();
+  await download;
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "1 file for Writing a clear prompt" }),
+  ).toBeFocused();
+
+  // Unsaved edits are saved before the preview opens.
+  await page.getByLabel("Name of step 2").fill("Clear prompts");
+  await page.getByRole("button", { name: "Preview as student" }).click();
+  await expect(page.getByText(/^Preview of the saved draft/)).toBeVisible();
+  const student: string[] = [];
+  page.on("request", (r) => r.url().includes("/api/me/online-courses") && student.push(r.url()));
+  await page.getByRole("button", { name: /^Clear prompts/ }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clear prompts");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Prompt checklist/ })).toBeVisible();
+  await page.getByRole("button", { name: "Play" }).first().click();
+  await expect(page.getByText(/^0:0[1-9] \//)).toBeVisible();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+
+  await page.getByRole("button", { name: /^Quiz: prompting/ }).click();
+  await page.getByRole("radio").first().check();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Question 2 of 5")).toBeVisible();
+  expect(student).toEqual([]);
+});

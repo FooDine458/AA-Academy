@@ -24,6 +24,7 @@ const step = (id: string, extra: Partial<DraftStep> = {}): DraftStep => ({
   free: false,
   video: { status: "ready", percent: 100 },
   missingCaptions: [],
+  files: [],
   ...extra,
 });
 const question = {

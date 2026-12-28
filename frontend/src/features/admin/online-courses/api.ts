@@ -1,4 +1,4 @@
-import type { LearningCourse, OnlineCourse } from "@/features/learning/api";
+import type { LearningCourse, LessonFile, OnlineCourse } from "@/features/learning/api";
 import { apiFetch } from "@/lib/api/client";
 
 // Course studio (Phase 3 draft in docs/api-contract.md). Learners see the live version; every edit
@@ -45,6 +45,8 @@ export type DraftStep = {
   video: { status: "ready" | "processing" | "failed"; percent: number } | null;
   /** Languages the lesson has no captions for, though the course promises them. */
   missingCaptions: ("km" | "en")[];
+  /** What learners can download with a lesson. Empty for a quiz. */
+  files: LessonFile[];
 };
 export type DraftModule = { id: string; title: string; steps: DraftStep[] };
 export type CourseRules = {
@@ -65,6 +67,7 @@ export type CourseChange =
   /** Another answer counts as right now. Comes on top of `question` when the text changed too. */
   | { kind: "right_answer"; quiz: string; text: string; from: string[]; to: string[] }
   | { kind: "question_order"; quiz: string }
+  | { kind: "file"; change: "added" | "removed"; lesson: string; title: string }
   /** Languages this lesson has no captions for, though learners have them now or were promised them. */
   | { kind: "captions_missing"; title: string; languages: DraftStep["missingCaptions"] }
   | {
@@ -77,6 +80,8 @@ export type StudioCourseDetail = StudioCourse & {
   /** By step id. */
   quizzes: Record<string, DraftQuestion[]>;
   rules: CourseRules;
+  /** Languages the course promises captions in. */
+  captions: OnlineCourse["captions"];
   /** Read-only here: only an Administrator sets these. */
   sale: {
     priceCents: number;
@@ -87,11 +92,15 @@ export type StudioCourseDetail = StudioCourse & {
 };
 /**
  * Everything a trainer can change. An id that starts with `new-` is a new module or a new quiz. A
- * lesson or quiz that is left out is removed.
+ * lesson or quiz that is left out is removed, and so is a file. A new file has its own request.
  */
 export type CourseDraft = {
   version: number;
-  modules: { id: string; title: string; steps: { id: string; title: string }[] }[];
+  modules: {
+    id: string;
+    title: string;
+    steps: { id: string; title: string; files: { id: string }[] }[];
+  }[];
   quizzes: StudioCourseDetail["quizzes"];
   rules: CourseRules;
 };
@@ -149,5 +158,19 @@ export const addVideo = (
     size: number;
   },
 ) => send<Answer & { uploadUrl: string }>(`${path(code)}/videos`, "POST", body);
+/** Adds a file to a lesson and gives the address the browser uploads it to (P3.1-05). */
+export const addFile = (
+  code: string,
+  body: {
+    version: number;
+    lessonId: string;
+    title: string;
+    fileName: string;
+    size: number;
+  },
+) => send<Answer & { uploadUrl: string }>(`${path(code)}/files`, "POST", body);
+/** A file of the draft, for staff who may open the course. */
+export const draftFilePath = (code: string, fileId: string) =>
+  `${path(code)}/files/${encodeURIComponent(fileId)}`;
 export const getCourseResults = (code: string) =>
   apiFetch<{ results: CourseResults }>(`${path(code)}/results`);

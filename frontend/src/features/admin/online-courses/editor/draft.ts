@@ -20,7 +20,11 @@ export const toRequest = (draft: Draft, version: number): CourseDraft => ({
   modules: draft.modules.map((m) => ({
     id: m.id,
     title: m.title,
-    steps: m.steps.map(({ id, title }) => ({ id, title })),
+    steps: m.steps.map(({ id, title, files }) => ({
+      id,
+      title,
+      files: files.map((f) => ({ id: f.id })),
+    })),
   })),
   quizzes: draft.quizzes,
   rules: draft.rules,
@@ -72,6 +76,7 @@ export function addQuiz(draft: Draft, moduleId: string, id: string): Draft {
     free: false,
     video: null,
     missingCaptions: [],
+    files: [],
   };
   const final = draft.modules.flatMap((m) => m.steps).find((s) => s.final);
   const from = draft.modules.findIndex((m) => m.steps.some((s) => s.final));

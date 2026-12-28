@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | Lesson files and "Preview as student" in the course editor (rest of P3.1-07, screens for P3.1-05) | done on mocks
+
+- Branch: main.
+- Done: a paperclip on each lesson opens its files: add, download, remove (PDF, Word, PowerPoint, Excel, at most 50 MB and 10 a lesson, no macro files). Files go through the draft and the review, and the reviewer's list names each one. "Preview as student" shows the saved draft in the student's own lesson and quiz parts, with every step open. It calls no student endpoint and saves nothing. Each step in the editor now has two lines, so names are not cut off.
+- Not done: the real upload (needs storage), captions (needs the video host, D33), a description for each lesson.
+- Next step: ask the user about the video host; most of what is left needs it.
+- Files touched: frontend/src/features/admin/online-courses, frontend/src/app/admin/online-courses/[code]/preview, frontend/src/features/learning (parts shared with the preview), frontend/src/mocks/phase2, frontend/src/messages/en.json, frontend/e2e/online-staff.spec.ts, docs/api-contract.md, docs/guides.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (813 passed), learning, staff, certificate, search and journey browser tests ✓ (39 passed), builds with the LMS flag on and off ✓, editor and preview looked at in 1280 and 375 px, axe ✓. Advisor: one test and one contract gap, both fixed.
+- Blockers / questions: none new. 50 MB and 10 files are proposed limits.
+- Requests for backend: review "Course studio" in the contract: `POST` and `GET .../files`, `files` in each step, `captions` in the detail, `kind: "file"` in `changes`. A file must be uploaded before the draft can be sent, and its content must never change after that.
+
 ## 2026-12-28 | Reviewer sees what changes in an online course (part of P3.5-01) | done on mocks
 
 - Branch: main.
