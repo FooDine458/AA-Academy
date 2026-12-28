@@ -312,7 +312,7 @@ test("a student downloads, copies and checks their online certificate", async ({
   test.skip((await page.getByRole("navigation", { name: "Learning" }).count()) === 0, "LMS is off");
 
   await expect(title).toHaveText("Certificates");
-  await expect(page.getByRole("img", { name: "Sample verification code" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code to check this certificate" })).toBeVisible();
   await expect(
     page.getByText("Certificate CERT-2026-00012 for Cybersecurity Basics for Every Employee"),
   ).toBeAttached();

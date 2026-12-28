@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { encode } from "uqr";
 
 import { Button } from "@/components/ui/button";
 import { getCertificatePdf } from "@/features/admin/certificates/api";
@@ -24,26 +25,6 @@ import { CATEGORY_BG } from "./StepTrack";
 
 const LINK =
   "inline-flex min-h-11 items-center rounded text-[15px] font-bold text-lms-red-deep underline outline-none hover:text-lms-red focus-visible:ring-3 focus-visible:ring-ring";
-
-// Decorative sample only, as on the canvas: it encodes nothing.
-const SAMPLE_QR = (() => {
-  let d = "";
-  const eye = (x: number, y: number) => {
-    for (let i = 0; i < 7; i++)
-      for (let j = 0; j < 7; j++)
-        if (i === 0 || i === 6 || j === 0 || j === 6 || (i > 1 && i < 5 && j > 1 && j < 5))
-          d += `M${x + i} ${y + j}h1v1h-1z`;
-  };
-  eye(0, 0);
-  eye(18, 0);
-  eye(0, 18);
-  for (let x = 0; x < 25; x++)
-    for (let y = 0; y < 25; y++) {
-      if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) continue;
-      if ((x * 5 + y * 11 + x * y * 2) % 7 < 3) d += `M${x} ${y}h1v1h-1z`;
-    }
-  return d;
-})();
 
 // LMS design screen 8 (P3.4-06 / P3.0-07h): the certificates earned by online courses.
 export function CertificatesPage() {
@@ -120,6 +101,8 @@ function CertificateView({ certificate }: { certificate: LearningCertificate }) 
     }
   }
 
+  // The certificate is white with wide margins, so the code needs no border of its own.
+  const qr = encode(certificate.verificationUrl, { ecc: "M", border: 0 });
   const headingId = `certificate-${certificate.number}`;
   return (
     <article aria-labelledby={headingId} className="flex flex-wrap items-start gap-x-12 gap-y-10">
@@ -184,11 +167,16 @@ function CertificateView({ certificate }: { certificate: LearningCertificate }) 
               <svg
                 role="img"
                 aria-label={t("qr")}
-                viewBox="0 0 25 25"
+                viewBox={`0 0 ${qr.size} ${qr.size}`}
                 shapeRendering="crispEdges"
                 className="size-[11cqw] shrink-0"
               >
-                <path d={SAMPLE_QR} fill="#252422" />
+                <path
+                  d={qr.data
+                    .flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : "")))
+                    .join("")}
+                  fill="#252422"
+                />
               </svg>
             </div>
           </div>

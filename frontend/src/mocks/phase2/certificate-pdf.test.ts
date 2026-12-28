@@ -10,6 +10,7 @@ const certificate = {
   completedAt: "2026-12-01T18:00:00Z",
   issuedAt: "2026-12-03T03:00:00Z",
   revoked: false,
+  verificationUrl: "http://localhost/verify/demo",
   online: {
     email: "student@example.com",
     category: "IT" as const,

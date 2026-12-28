@@ -1,4 +1,5 @@
 import { createTranslator } from "next-intl";
+import { encode } from "uqr";
 
 import messages from "@/messages/en.json";
 
@@ -68,8 +69,7 @@ function wrap(text: string, max: number) {
 
 /**
  * The online course certificate (P3.4-08), A4 landscape: the same parts as CertificatesPage.tsx.
- * shortcut: built-in fonts show "?" for Khmer and the QR box is empty; the backend's PDF embeds a
- * Khmer font and draws the real code (P2.5-08, P2.5-09).
+ * shortcut: built-in fonts show "?" for Khmer; the backend's PDF embeds a Khmer font (P2.5-08).
  */
 export function onlineCertificatePdf(certificate: {
   number: string;
@@ -79,6 +79,7 @@ export function onlineCertificatePdf(certificate: {
   completedAt: string;
   issuedAt: string;
   revoked: boolean;
+  verificationUrl: string;
   online: OnlineSnapshot;
 }) {
   const { online, studentName, revoked } = certificate;
@@ -94,6 +95,8 @@ export function onlineCertificatePdf(certificate: {
     strong: (chunks) => chunks,
   });
   const date = (iso: string) => longDate.format(new Date(iso));
+  const qr = encode(certificate.verificationUrl, { ecc: "M", border: 0 });
+  const dot = 100 / qr.size;
   const bar = (i: number) => 450 - i * 52 - (i > 2 ? 10 : 0) - (i > 5 ? 10 : 0);
 
   return onePage(
@@ -112,8 +115,16 @@ export function onlineCertificatePdf(certificate: {
       text(172, 48, 14, certificate.number, "F3"),
       `${MUTED} RG 1 w 440 70 m 630 70 l S`,
       text(440, 52, 13, t("signature"), "F1", MUTED),
-      `${MUTED} RG 696 42 100 100 re S`,
-      text(717, 88, 13, "QR code", "F1", MUTED),
+      `${INK} rg`,
+      // PDF counts upwards from the bottom, the code downwards from the top.
+      ...qr.data.flatMap((row, y) =>
+        row.flatMap((dark, x) =>
+          dark
+            ? `${(696 + x * dot).toFixed(3)} ${(142 - (y + 1) * dot).toFixed(3)} ${dot.toFixed(3)} ${dot.toFixed(3)} re`
+            : [],
+        ),
+      ),
+      "f",
       text(172, 18, 9, "Sample data. Not a real certificate.", "F1", MUTED),
       ...(revoked ? [text(560, 535, 40, "REVOKED", "F2", "0.722 0.078 0.106")] : []),
     ].join("\n"),

@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | Working QR code on online certificates | done on mocks
+
+- Branch: main.
+- Done: the QR code on `/learn/certificates` and in the sample PDF is now real and opens the check page. New package, approved by the user: `uqr` (MIT, no dependencies), because the page and the PDF both need the grid of a QR code.
+- Not done: a QR code in the sample PDF of batch certificates (the real PDF is backend, P2.5-08).
+- Next step: ask the user.
+- Files touched: frontend/package.json, frontend/pnpm-lock.yaml, frontend/src/features/learning/components/CertificatesPage.tsx, frontend/src/mocks/phase2/{certificate-pdf,certificates}.ts, frontend/src/messages, frontend/e2e/learning.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (756), learning and certificate browser tests ✓ (23), builds with the LMS flag on and off ✓. The codes on the desktop page, the phone page and in the PDF were read by a QR reader program and gave the right link. Not checked: a real phone or a printed page. Advisor: push.
+- Blockers / questions: none.
+- Requests for backend: `verificationUrl` must use the public site address, because a printed code cannot be corrected.
+
 ## 2026-12-28 | P3.4-08 Online certificate template | proposed on mocks
 
 - Branch: main.

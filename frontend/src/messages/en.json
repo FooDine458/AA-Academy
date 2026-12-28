@@ -5247,7 +5247,7 @@
       "loading": "Loading your certificates…",
       "award": "finished {lessons, plural, =1 {the lesson} other {all # lessons}} and passed {quizzes, plural, =1 {the quiz} =2 {both quizzes} other {all # quizzes}} in the online course <strong>{title}</strong> ({code}), taught by {trainer}.",
       "caption": "Certificate {number} for {title}",
-      "qr": "Sample verification code",
+      "qr": "QR code to check this certificate",
       "completion": "Certificate of completion, online course",
       "statusLabel": "Status",
       "status": {

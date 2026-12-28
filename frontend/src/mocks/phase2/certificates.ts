@@ -32,7 +32,7 @@ import {
 import { attendanceRate, attendanceTally, loadBatches, view } from "./batches-store";
 
 // Certificates (P2.5-06 to P2.5-14 draft). Fake people only. Each certificate is stored with its
-// verification token; only GET /api/me/certificates may hand it out, inside verificationUrl.
+// verification token, which leaves only in the student's own verificationUrl and the PDF's QR code.
 // shortcut: besides the live batch data, fixed sample completions fill the screens with people who
 // have no registration; drop them when the batch seeds hold enough completed enrollments.
 type StoredCertificate = AdminCertificate & { token: string; online?: OnlineSnapshot };
@@ -517,7 +517,7 @@ export const certificatesHandlers: RequestHandler[] = [
     });
   }),
 
-  http.get("/api/certificates/:number/pdf", async ({ cookies, params }) => {
+  http.get("/api/certificates/:number/pdf", async ({ cookies, params, request }) => {
     if (!(await hasActiveSession(cookies))) return unauthorized();
     const me = await mockUser(sessionEmail(cookies));
     if (me.role !== "student" && me.role !== "coordinator" && me.role !== "admin")
@@ -540,6 +540,7 @@ export const certificatesHandlers: RequestHandler[] = [
           completedAt: found.completedAt!,
           online: found.online,
           revoked,
+          verificationUrl: `${new URL(request.url).origin}/verify/${found.token}`,
         })
       : pdf([
           "SAMPLE CERTIFICATE (mock data)",
