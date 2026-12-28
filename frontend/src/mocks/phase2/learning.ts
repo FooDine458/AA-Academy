@@ -17,7 +17,8 @@ import { creditPlayed, playedSeconds, TOP_SPEED, type Played } from "@/features/
 
 import { accessChanges, accessId } from "./access-changes";
 import { grantsOf } from "./access-grants";
-import { certificateStore, finishOnline, pdf } from "./certificates";
+import { pdf } from "./certificate-pdf";
+import { certificateStore, finishOnline } from "./certificates";
 import {
   boughtBy,
   learningOrder,

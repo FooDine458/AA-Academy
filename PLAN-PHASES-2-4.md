@@ -444,7 +444,7 @@ PDF WBS P3.4. Depends: D40, D41.
 - [ ] **P3.4-05 Completion criteria** (BE). Per course: required lessons at the watched threshold and required quizzes passed (D41). Compute completion; a completed course stays completed once a certificate is issued, even if lessons are added later.
 - [ ] **P3.4-06 Completion UI** (FE). Progress toward completion and a checklist of what is missing.
 - [ ] **P3.4-07 Certificate trigger** (BOTH). On completion create an eligible record; auto-issue or send to the Admin approval queue per D41, using the Phase 2 certificate service. Done when: finishing a seeded course produces a certificate whose QR verifies. Frontend done on mocks (2026-12-28); the backend part is open.
-- [ ] **P3.4-08 Online certificate template** (BE + BIZ). Adapt the Phase 2 template: completion date, "online course", no venue. Academic Team approves.
+- [ ] **P3.4-08 Online certificate template** (BE + BIZ). Adapt the Phase 2 template: completion date, "online course", no venue. Academic Team approves. Template proposed on mocks (2026-12-28), on the page and as a sample PDF; the real PDF (backend), the signer (D27) and the approval are open.
 - [ ] **P3.4-09 Quiz statistics** (BOTH). Attempts, average score, hardest questions per quiz (feeds P3.5-03).
 
 ## P3.5 Trainer publishing, analytics and UAT (Weeks 6 to 10)

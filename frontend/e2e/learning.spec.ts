@@ -323,6 +323,11 @@ test("a student downloads, copies and checks their online certificate", async ({
   await expect(page.getByText("2 Dec 2026", { exact: true })).toBeVisible();
   await expect(page.getByText("CERT-2026-00012", { exact: true }).last()).toBeVisible();
 
+  const template = page.getByRole("figure");
+  await expect(template).toContainText("Certificate of completion, online course");
+  await expect(template).toContainText("(IT2601-201), taught by Mr. SOK Vannak.");
+  await expect(template).toContainText("Finished 2 December 2026");
+
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: /^Download PDF/ }).press("Enter");
   expect((await download).suggestedFilename()).toBe("CERT-2026-00012.pdf");

@@ -152,7 +152,13 @@ function CertificateView({ certificate }: { certificate: LearningCertificate }) 
           <div className="flex min-w-0 flex-1 flex-col px-[5.5cqw] py-[5cqw]">
             <div className="text-[2.1cqw] leading-[1.2] font-bold">{tFooter("academyName")}</div>
             <div className="mt-[7cqw] text-[1.9cqw] text-lms-muted">{t("completion")}</div>
-            <div className="mt-[1cqw] text-[7cqw] leading-[1.05] font-bold tracking-[-0.03em]">
+            {/* Long names get smaller, so the dates and the QR code stay on the certificate. */}
+            <div
+              style={{
+                fontSize: `${Math.max(3, Math.min(7, 110 / certificate.studentName.length))}cqw`,
+              }}
+              className="mt-[1cqw] leading-[1.05] font-bold tracking-[-0.03em] break-words"
+            >
               {certificate.studentName}
             </div>
             <div className="mt-[2.4cqw] max-w-[52cqw] text-[2cqw] leading-[1.5]">
@@ -160,14 +166,20 @@ function CertificateView({ certificate }: { certificate: LearningCertificate }) 
                 lessons: certificate.lessons,
                 quizzes: certificate.quizzes,
                 title: certificate.courseTitle,
+                code: certificate.courseCode,
                 trainer: certificate.trainerName,
                 strong: (chunks) => <strong>{chunks}</strong>,
               })}
             </div>
             <div className="mt-auto flex items-end justify-between gap-[3cqw]">
               <div className="text-[1.7cqw] leading-[1.6]">
-                <div>{longDate(certificate.completedAt)}</div>
+                <div>{t("finishedOn", { date: longDate(certificate.completedAt) })}</div>
+                <div>{t("issuedOn", { date: longDate(certificate.issuedAt) })}</div>
                 <div className="font-mono font-semibold">{certificate.number}</div>
+              </div>
+              {/* Empty until the Academic Team names the signer (D27). */}
+              <div className="ml-auto w-[22cqw] border-t border-lms-muted pt-[0.8cqw] text-[1.6cqw] leading-[1.2] text-lms-muted">
+                {t("signature")}
               </div>
               <svg
                 role="img"

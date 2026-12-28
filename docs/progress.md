@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | P3.4-08 Online certificate template | proposed on mocks
+
+- Branch: main.
+- Done: the online certificate on `/learn/certificates` now says it is for an online course and shows the course code, the finish date, the issue date and a line for the signature. "Download PDF" gives a sample PDF with the same layout, marked as sample data; staff get REVOKED on a revoked one. Long names get smaller so nothing is cut off.
+- Not done: the real PDF with a Khmer font and a working QR code (backend), the signature, and the approval by the Academic Team. The QR code on the page is still a drawing; a real one needs a new package or an image from the API.
+- Next step: ask the user.
+- Files touched: frontend/src/mocks/phase2/{certificate-pdf.ts,certificate-pdf.test.ts,certificates.ts,learning.ts}, frontend/src/features/learning/components/CertificatesPage.tsx, frontend/src/messages, frontend/e2e/learning.spec.ts, docs/api-contract.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (756), learning and certificate browser tests ✓ (23), builds with the LMS flag on and off ✓, page looked at on 375 and 1280 px, PDF looked at. The long-name fix came after the full run; lint, typecheck and the certificate browser test ran again. Advisor: no security, access or date fault.
+- Blockers / questions: who signs (D27)? Does the Academic Team approve this layout?
+- Requests for backend: review the online part of `GET /api/certificates/:number/pdf`.
+
 ## 2026-12-28 | Khmer switched off for now (user request) | done
 
 - Branch: main.

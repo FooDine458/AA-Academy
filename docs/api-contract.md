@@ -824,6 +824,7 @@ Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for staf
 Status: draft
 Auth: student (own certificates only), coordinator, admin
 Response: `200` with `Content-Type: application/pdf`, `Content-Disposition: attachment` and `Cache-Control: private, no-store`. Read from private storage; there is no public file URL. Shows the student name, course title and code, dates, issue date, signature and QR code.
+For `kind: "online"` (P3.4-08, proposed): A4 landscape with the category band, "Certificate of completion, online course", student name, lessons and quizzes, course title and code, trainer, finish date, issue date, number, signature and QR code. No venue and no class dates. All from the snapshot, in Cambodia time. The layout is the one on `/learn/certificates`.
 Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for trainer and finance; `404 { "code": "certificate_not_found" }` (unknown, or another student's); `409 { "code": "certificate_revoked" }`.
 
 ### GET /api/verify/:token

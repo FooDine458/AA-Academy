@@ -10,6 +10,7 @@ import { issueSchema, revokeSchema } from "@/features/admin/certificates/schema"
 import type { AssessmentResult, CompletionRules } from "@/lib/api/phase2";
 import { features } from "@/lib/features";
 
+import { onlineCertificatePdf, pdf } from "./certificate-pdf";
 import { certificatesOf } from "./learning";
 import { oneCertificateAtATime } from "./checkout-store";
 import {
@@ -339,32 +340,6 @@ const endOf = (c: Completion) => (c.endsAt ?? c.completedAt)!;
 const hasValid = (certificates: StoredCertificate[], reference: string) =>
   certificates.some((c) => c.reference === reference && c.status === "valid");
 
-/** A one-page PDF with a few lines of ASCII text. */
-export function pdf(lines: string[]) {
-  const text = lines
-    .map((line) => `(${line.replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, "\\$&")}) Tj T*`)
-    .join(" ");
-  const stream = `BT /F1 18 Tf 28 TL 60 760 Td ${text} ET`;
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-  ];
-  let body = "%PDF-1.4\n";
-  const offsets = objects.map((object, i) => {
-    const offset = body.length;
-    body += `${i + 1} 0 obj\n${object}\nendobj\n`;
-    return String(offset).padStart(10, "0");
-  });
-  const xref = body.length;
-  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  body += offsets.map((offset) => `${offset} 00000 n \n`).join("");
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return body;
-}
-
 const noStore = { "Cache-Control": "no-store" };
 const answer = (body: object, status = 200) =>
   HttpResponse.json(body, { status, headers: noStore });
@@ -559,17 +534,22 @@ export const certificatesHandlers: RequestHandler[] = [
     // Staff may still open a revoked certificate, marked as such; the student may not.
     const revoked = found.status === "revoked";
     if (revoked && me.role === "student") return problem(409, "certificate_revoked");
-    const body = pdf([
-      "SAMPLE CERTIFICATE (mock data)",
-      ...(revoked ? ["REVOKED"] : []),
-      found.number,
-      found.studentName,
-      `${found.courseCode} ${found.courseTitle}`,
-      found.kind === "batch"
-        ? `${day(found.startsAt!)} to ${day(found.endsAt!)}`
-        : `Online course, finished ${day(found.completedAt!)}`,
-      `Issued ${day(found.issuedAt)}`,
-    ]);
+    const body = found.online
+      ? onlineCertificatePdf({
+          ...found,
+          completedAt: found.completedAt!,
+          online: found.online,
+          revoked,
+        })
+      : pdf([
+          "SAMPLE CERTIFICATE (mock data)",
+          ...(revoked ? ["REVOKED"] : []),
+          found.number,
+          found.studentName,
+          `${found.courseCode} ${found.courseTitle}`,
+          `${day(found.startsAt!)} to ${day(found.endsAt!)}`,
+          `Issued ${day(found.issuedAt)}`,
+        ]);
     return new HttpResponse(body, {
       headers: {
         "Content-Type": "application/pdf",

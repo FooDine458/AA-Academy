@@ -5245,10 +5245,10 @@
       "title": "Certificates",
       "lead": "Your online course certificates, ready to download and share for checking.",
       "loading": "Loading your certificates…",
-      "award": "finished all {lessons} lessons and passed {quizzes, plural, =2 {both quizzes} other {all # quizzes}} in <strong>{title}</strong>, taught by {trainer}.",
+      "award": "finished {lessons, plural, =1 {the lesson} other {all # lessons}} and passed {quizzes, plural, =1 {the quiz} =2 {both quizzes} other {all # quizzes}} in the online course <strong>{title}</strong> ({code}), taught by {trainer}.",
       "caption": "Certificate {number} for {title}",
       "qr": "Sample verification code",
-      "completion": "Certificate of completion",
+      "completion": "Certificate of completion, online course",
       "statusLabel": "Status",
       "status": {
         "valid": "Valid",
@@ -5281,7 +5281,10 @@
         "quizzes": "Pass the module quizzes",
         "final": "Pass the final quiz",
         "approval": "Academic Team approval"
-      }
+      },
+      "finishedOn": "Finished {date}",
+      "issuedOn": "Issued {date}",
+      "signature": "Authorised signature"
     },
     "pay": {
       "lead": "Pay with Bakong KHQR or by bank transfer.",
