@@ -1,10 +1,14 @@
 import { http, HttpResponse, type RequestHandler } from "msw";
 
 import type { CourseAccess } from "@/features/admin/course-access/api";
-import { reasonSchema } from "@/features/admin/course-access/schema";
+import { giveSchema, reasonSchema } from "@/features/admin/course-access/schema";
+import { studentsFromRegistrations } from "@/features/admin/students/rules";
 import { catalog } from "@/features/learning/data";
 
+import { readRegistrations } from "../registrations-store";
+import { invalid } from "../session";
 import { accessChanges, accessId } from "./access-changes";
+import { accessGrants } from "./access-grants";
 import { settleAndClose } from "./checkout";
 import { inReview, isAttemptOf, oneAtATime, ordersStore, paymentsStore } from "./checkout-store";
 import { boughtBy, extend, passAfter } from "./learning-orders";
@@ -99,9 +103,26 @@ async function boughtRows(): Promise<Row[]> {
   return rows.filter((r) => r !== null);
 }
 
+/** One row for each course given by hand, newest first. */
+const givenRows = async () =>
+  (await accessGrants.read())
+    .toReversed()
+    .map(({ id, studentId, studentName, courseCode, until }): Row => ({
+      id,
+      studentId,
+      studentName,
+      courseCode,
+      title: course(courseCode).title,
+      until,
+      paidBy: null,
+      open: until === null || Date.parse(until) > Date.now(),
+      waiting: false,
+      paymentId: null,
+    }));
+
 async function accessRows() {
   const changes = await accessChanges.read();
-  return [...(await boughtRows()), ...seedRows()].map(
+  return [...(await givenRows()), ...(await boughtRows()), ...seedRows()].map(
     ({ open, waiting, refunded, paymentId, ...row }) => {
       const change = changes[row.id];
       let { until } = row;
@@ -163,6 +184,9 @@ const change = (action: "extend" | "remove") =>
           return problem(409, "invalid_status");
 
         if (action === "remove") await closeOrders(id);
+        // A longer gift opens the course again, so nobody should pay for it.
+        const gift = (await accessGrants.read()).find((g) => g.id === id);
+        if (action === "extend" && gift) await closeOrders(accessId(gift.email, gift.courseCode));
         const now = new Date().toISOString();
         const changes = await accessChanges.read();
         const extensions = changes[id]?.extensions ?? [];
@@ -196,6 +220,56 @@ export const courseAccessHandlers: RequestHandler[] = [
     if (me instanceof Response) return me;
     const { items, ...page } = pageOf(await accessList(), new URL(request.url).searchParams);
     return HttpResponse.json({ access: items, ...page });
+  }),
+  http.post("/api/admin/course-access", async ({ cookies, request }) => {
+    const me = await requirePermission(cookies, "access.manage");
+    if (me instanceof Response) return me;
+    const errors = await invalid(giveSchema, request.clone());
+    if (errors) return errors;
+    const input = giveSchema.parse(await request.json());
+    return oneAtATime(async () => {
+      const student = studentsFromRegistrations(await readRegistrations()).find(
+        (s) => s.studentId === input.studentId,
+      );
+      if (!student) return problem(404, "student_not_found");
+      if (!catalog.some((c) => c.code === input.courseCode))
+        return problem(404, "course_not_found");
+      const { email, studentId, name: studentName } = student;
+      const boughtId = accessId(email, input.courseCode);
+      // shortcut: every sample student account shares one student id, so a purchase by any of them
+      // counts here for STU-2026-00003. Real accounts have their own ids.
+      const has = async () =>
+        (await accessList()).some(
+          (a) =>
+            (a.id === boughtId || a.studentId === studentId) &&
+            a.courseCode === input.courseCode &&
+            (a.status === "active" || a.status === "waiting"),
+        );
+      if (await has()) return problem(409, "already_owned");
+      // Nobody should pay for what they were given. Money that just arrived makes it theirs.
+      await closeOrders(boughtId);
+      if (await has()) return problem(409, "already_owned");
+
+      const grant = {
+        id: `grant-${crypto.randomUUID()}`,
+        email,
+        studentId,
+        studentName,
+        courseCode: input.courseCode,
+        // To the end of that day in Cambodia.
+        until: input.until && new Date(`${input.until}T23:59:59+07:00`).toISOString(),
+      };
+      await accessGrants.write([...(await accessGrants.read()), grant]);
+      await recordAudit(me, {
+        action: "access.given",
+        objectType: "course_access",
+        objectId: grant.id,
+        changes: [{ field: "until", from: null, to: grant.until }],
+        reason: input.reason,
+      });
+      const access = (await accessList()).find((a) => a.id === grant.id)!;
+      return HttpResponse.json({ access }, { status: 201 });
+    });
   }),
   change("extend"),
   change("remove"),

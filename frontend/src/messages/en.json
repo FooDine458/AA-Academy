@@ -3225,6 +3225,7 @@
         "mismatch_resolved": "Resolved mismatch",
         "online_course_approved": "Approved online course",
         "online_course_sent_back": "Sent back online course",
+        "access_given": "Gave course access",
         "access_extended": "Extended course access",
         "access_removed": "Removed course access"
       },
@@ -4450,11 +4451,35 @@
         "confirm": "Remove access",
         "close": "Close"
       },
+      "give": {
+        "open": "Give access",
+        "title": "Give access to a course",
+        "description": "The student can watch the course at once, without paying.",
+        "studentId": "Student",
+        "studentHint": "Type a name or student ID, then choose from the list.",
+        "courseCode": "Course",
+        "chooseCourse": "Choose a course",
+        "loading": "Loading...",
+        "until": "Last day",
+        "noEnd": "No end date",
+        "reason": "Reason, kept in the log",
+        "reasonPlaceholder": "For example: scholarship",
+        "confirm": "Give access",
+        "loadError": "The students and courses could not be loaded.",
+        "done": "{name} can now watch {title}, with no end date.",
+        "doneUntil": "{name} can now watch {title} until {date}."
+      },
       "extended": "{name}: {title} extended to {date}.",
       "removed": "{name}: access to {title} removed on {date}.",
       "errors": {
         "reasonRequired": "Enter a reason.",
         "reasonTooLong": "Use 300 characters or fewer.",
+        "studentRequired": "Choose a student from the list.",
+        "studentUnknown": "No student has this ID. Choose one from the list.",
+        "courseRequired": "Choose a course.",
+        "alreadyOwned": "This student already has the course, or Finance is checking their payment for it.",
+        "untilRequired": "Enter the last day, or tick No end date.",
+        "untilPast": "Choose today or a later day.",
         "changed": "This access changed meanwhile. The list was loaded again. Check it and try again.",
         "forbidden": "Only the Administrator can change course access.",
         "generic": "The change could not be saved. Try again."

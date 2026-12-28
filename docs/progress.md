@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | P3.2-09 Give a course by hand | frontend done on mocks
+
+- Branch: main.
+- Done: "Give access" on `/admin/course-access`. The Administrator chooses a student, a course, a last day (or ticks "No end date") and a reason, which goes to the audit log. The course opens for the student at once. A gift is its own row: extending or removing it changes nothing the student paid for, and after it ends the student can buy the course. Giving closes unpaid orders for the course.
+- Not done: giving the learning pass by hand; an email to the student.
+- Next step: ask the user. All 14 screens of D58 and this task are built; the rest of Phase 3 needs a decision, the video host (D33) or the backend.
+- Files touched: frontend/src/features/admin/course-access, frontend/src/mocks/phase2/{access-grants,course-access,learning}.ts, frontend/src/messages/en.json, frontend/e2e/online-staff.spec.ts, docs/api-contract.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (746), learning and staff browser tests ✓ (23), builds with the LMS on and off ✓, looked at in 375, 768 and 1280 px. Advisor review: three small faults found and fixed (pay link after extending a gift, two gifts at once, a note on sample accounts). Not checked: a screen reader.
+- Blockers / questions: may the pass be given by hand too?
+- Requests for backend: review `POST /api/admin/course-access` in "Course access".
+
 ## 2026-12-28 | P3.0-07e, j follow-up: approved changes reach learners, free courses open | done on mocks
 
 - Branch: main.

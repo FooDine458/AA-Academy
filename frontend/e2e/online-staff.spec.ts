@@ -84,6 +84,38 @@ test("the Administrator extends and removes access with a reason", async ({ page
   await expect(page.getByRole("button", { name: "Extend by 30 days" })).toHaveCount(0);
 });
 
+test("the Administrator gives a student a course by hand", async ({ page }) => {
+  await open(page, "admin@example.com", "/admin/course-access", "Course access");
+  await page.getByRole("button", { name: "Give access" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Give access to a course" });
+  const confirm = dialog.getByRole("button", { name: "Give access" });
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(dialog.getByText("Choose a student from the list.")).toBeVisible();
+  // Without a date it is an error, not access for ever.
+  await expect(dialog.getByText("Enter the last day, or tick No end date.")).toBeVisible();
+
+  await dialog.getByLabel("Student").fill("CHAN Sopheak (STU-2026-00004)");
+  await dialog.getByLabel("Course").selectOption({ label: "Tax Compliance Fundamentals for SMEs" });
+  await dialog.getByLabel("No end date").check();
+  await expect(dialog.getByLabel("Last day")).toBeDisabled();
+  await dialog.getByLabel(/^Reason/).fill("Scholarship");
+  await confirm.press("Enter");
+  await expect(
+    page.getByText(/^CHAN Sopheak can now watch Tax Compliance .+, with no end date\.$/),
+  ).toBeFocused();
+  await page.getByRole("button", { name: /^Manage CHAN Sopheak/ }).press("Enter");
+  await expect(page.getByText("Given by the Academy")).toBeVisible();
+
+  await page.getByRole("button", { name: "Give access" }).click();
+  await dialog.getByLabel("Student").fill("STU-2026-00004");
+  await dialog.getByLabel("Course").selectOption({ label: "Tax Compliance Fundamentals for SMEs" });
+  await dialog.getByLabel("No end date").check();
+  await dialog.getByLabel(/^Reason/).fill("Again");
+  await confirm.click();
+  await expect(dialog.getByText(/^This student already has the course/)).toBeVisible();
+});
+
 test("the Accountant cannot open the online course pages", async ({ page }) => {
   await login(page, "finance@example.com", { next: "/admin/payments" });
   for (const path of ["/admin/online-courses", "/admin/course-access"]) {

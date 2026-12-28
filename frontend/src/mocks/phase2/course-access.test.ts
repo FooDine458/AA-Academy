@@ -304,3 +304,124 @@ describe("the student page and the staff list agree", () => {
     expect((await row(passId))!.status).toBe("removed");
   }, 20_000);
 });
+
+describe("giving a course by hand", () => {
+  const TAX = "/me/online-courses/TAX2601-101";
+  // CHAN Sopheak
+  const give = (over: object = {}, as = "admin") =>
+    admin(
+      "POST",
+      "",
+      {
+        studentId: "STU-2026-00004",
+        courseCode: "TAX2601-101",
+        until: "2027-01-31",
+        reason: "Scholarship",
+        ...over,
+      },
+      as,
+    );
+  const student = async <T>(method: string, path: string) =>
+    callApi<T>("student", method, path, undefined, {
+      cookie: "aa_access=1; aa_refresh=sopheak.chan%40example.com",
+    });
+  type Course = { access: { source: string; expiresAt: string | null }[]; locked: string | null };
+  const tax = async () => (await student<Course>("GET", TAX)).body;
+  const listed = async () =>
+    (await student<{ courses: { code: string }[] }>("GET", "/me/learning")).body.courses.some(
+      (c) => c.code === "TAX2601-101",
+    );
+
+  it("checks who gives, and every field", async () => {
+    for (const as of ["trainer", "coordinator", "finance"])
+      expect((await give({}, as)).status).toBe(403);
+    expect((await give({ studentId: "Sopheak", courseCode: "", reason: " " })).body.errors).toEqual(
+      { studentId: "studentRequired", courseCode: "courseRequired", reason: "reasonRequired" },
+    );
+    expect((await give({ until: "" })).body.errors!.until).toBe("untilRequired");
+    expect((await give({ until: undefined })).body.errors!.until).toBe("untilRequired");
+    expect((await give({ until: "2026-12-27" })).body.errors!.until).toBe("untilPast");
+    expect((await give({ studentId: "STU-2026-99999" })).body.code).toBe("student_not_found");
+    expect((await give({ courseCode: "TAX0000-000" })).body.code).toBe("course_not_found");
+    expect(await tax()).toMatchObject({ access: [] });
+  });
+
+  it("opens the course until the end of the last day, and can be extended", async () => {
+    const { status, body } = await give();
+    const until = "2027-01-31T16:59:59.000Z";
+    expect(status).toBe(201);
+    expect(body.access).toMatchObject({ status: "active", paidBy: null, until });
+    expect(body.access.id).not.toContain("@");
+    expect((await tax()).access).toEqual([{ source: "grant", expiresAt: until }]);
+    expect(await listed()).toBe(true);
+    expect((await auditStore.read())[0]).toMatchObject({
+      action: "access.given",
+      reason: "Scholarship",
+    });
+    expect((await give()).body.code).toBe("already_owned");
+    expect((await student<Body>("POST", `${TAX}/order`)).body.code).toBe("already_owned");
+
+    const longer = (await extend(body.access.id)).body.access.until;
+    expect(Date.parse(longer!)).toBe(Date.parse(until) + 30 * DAY);
+    expect((await tax()).access).toEqual([{ source: "grant", expiresAt: longer }]);
+    vi.setSystemTime(Date.parse(longer!) + 1000);
+    expect(await tax()).toMatchObject({ access: [], locked: "expired" });
+    expect((await row(body.access.id)).status).toBe("ended");
+    expect((await give({ until: null })).body.access).toMatchObject({
+      until: null,
+      canExtend: false,
+      canRemove: true,
+    });
+    expect((await tax()).access).toEqual([{ source: "grant", expiresAt: null }]);
+  }, 20_000);
+
+  it("closes the pay link when an ended gift is extended, and shows the longest gift", async () => {
+    const first = (await give()).body.access;
+    vi.setSystemTime(Date.parse("2027-02-10T10:00:00+07:00"));
+    const { payToken } = (await student<{ payToken: string }>("POST", `${TAX}/order`)).body;
+    expect((await extend(first.id)).body.access.status).toBe("active");
+    const paid = await callApi(null, "POST", "/payments", { payToken, method: "khqr" });
+    expect(paid.status).toBe(409);
+    expect((await student<Body>("POST", `${TAX}/order`)).body.code).toBe("already_owned");
+
+    vi.setSystemTime(Date.parse("2027-04-01T10:00:00+07:00"));
+    expect((await give({ until: null })).status).toBe(201);
+    await extend(first.id);
+    expect((await tax()).access).toEqual([{ source: "grant", expiresAt: null }]);
+  }, 20_000);
+
+  it("takes a gift back, and the student can still buy the course", async () => {
+    const { payToken } = (await student<{ payToken: string }>("POST", `${TAX}/order`)).body;
+    const { access } = (await give()).body;
+    // The open pay link is closed: nobody pays for a gift.
+    const paid = await callApi(null, "POST", "/payments", { payToken, method: "khqr" });
+    expect(paid.status).toBe(409);
+    await remove(access.id);
+    expect((await tax()).access).toEqual([]);
+    expect(await listed()).toBe(false);
+    expect((await student("POST", `${TAX}/order`)).status).toBe(201);
+  }, 20_000);
+
+  it("refuses while Finance checks a transfer, and leaves a bought course alone", async () => {
+    const { payToken } = (await student<{ payToken: string }>("POST", `${TAX}/order`)).body;
+    const { body } = await callApi<{ order: { payment: { id: string } } }>(
+      null,
+      "POST",
+      "/payments",
+      { payToken, method: "bank_transfer" },
+    );
+    await callApi(null, "POST", "/payments/transfer", { payToken, transferReference: "TRF-9" });
+    expect((await give()).body.code).toBe("already_owned");
+    await callApi("finance", "POST", `/admin/payments/${body.order.payment.id}/verify`, {
+      decision: "approve",
+    });
+    expect((await give()).body.code).toBe("already_owned");
+    expect((await tax()).access).toMatchObject([{ source: "purchase" }]);
+    // Removed and given again: open, through the gift only.
+    await remove("sopheak.chan@example.com:TAX2601-101");
+    const { access } = (await give()).body;
+    expect((await tax()).access).toMatchObject([{ source: "grant" }]);
+    await remove(access.id);
+    expect(await tax()).toMatchObject({ access: [], locked: "revoked" });
+  }, 20_000);
+});

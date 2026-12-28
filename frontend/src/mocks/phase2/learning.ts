@@ -16,6 +16,7 @@ import { catalog } from "@/features/learning/data";
 import { creditPlayed, playedSeconds, TOP_SPEED, type Played } from "@/features/learning/watch";
 
 import { accessChanges, accessId } from "./access-changes";
+import { grantsOf } from "./access-grants";
 import { pdf } from "./certificates";
 import { lmsCertificates } from "./lms-certificates";
 import {
@@ -210,6 +211,7 @@ async function studentOf(email: string, settled = false) {
     : email === "gracepass@example.com"
       ? gracePass(bought.pass.months[0] && Date.parse(bought.pass.months[0].sentAt))
       : (passes[email] ?? activePass);
+  const grants = await grantsOf(email);
   const changes = await accessChanges.read();
   const changeOf = (code: string | null) => changes[accessId(email, code)];
   const passRemoved = Boolean(changeOf(null)?.removedAt);
@@ -230,10 +232,11 @@ async function studentOf(email: string, settled = false) {
   // Passing the final quiz completes the course: it only opens after everything else. Then an Admin
   // approves the certificate (D41).
   // shortcut: also when the course does not ask for approval; nothing here issues one yet (P3.4-07).
-  // A bought course is listed before its first lesson.
-  const unopened = bought.courses
-    .filter(({ code }) => ![...watched, ...quizOnly, ...seeds].some((c) => c.code === code))
-    .map(({ code }): Progress => ({ code, done: 0, status: "not_ready" }));
+  // A bought or given course is listed before its first lesson. One given by mistake disappears again.
+  const got = [...bought.courses, ...grants.filter((g) => !g.removed)].map((c) => c.code);
+  const unopened = [...new Set(got)]
+    .filter((code) => ![...watched, ...quizOnly, ...seeds].some((c) => c.code === code))
+    .map((code): Progress => ({ code, done: 0, status: "not_ready" }));
   const withQuizzes = (p: Progress): Progress => {
     const course = live.find((c) => c.code === p.code)!;
     const passed = course.syllabus
@@ -273,6 +276,11 @@ async function studentOf(email: string, settled = false) {
       ways.push({ source: "purchase", expiresAt: at("2027-03-16") });
     if (paid?.expiresAt && !paid.lost && !removed(course))
       ways.push({ source: "purchase", expiresAt: paid.expiresAt });
+    // Two gifts can be open after an ended one was extended: the longest counts, null has no end.
+    const given = grants
+      .filter((g) => g.code === course.code && g.open)
+      .sort((a, b) => (b.until ?? "9").localeCompare(a.until ?? "9"))[0];
+    if (given) ways.push({ source: "grant", expiresAt: given.until });
     if (mine && email === "granted@example.com") ways.push({ source: "grant", expiresAt: null });
     if (pass && course.passEligible) ways.push({ source: "pass", expiresAt: null });
     return ways;
@@ -282,7 +290,10 @@ async function studentOf(email: string, settled = false) {
       ? null
       : removed(course)
         ? "revoked"
-        : (bought.courses.find((b) => b.code === course.code)?.lost ?? lost[email] ?? "pass_ended");
+        : (bought.courses.find((b) => b.code === course.code)?.lost ??
+          lost[email] ??
+          // Also after a gift was taken back: the student may still buy the course.
+          (grants.some((g) => g.code === course.code) ? "expired" : "pass_ended"));
   return { live, pass, passRemoved, access, locked, removed, done };
 }
 

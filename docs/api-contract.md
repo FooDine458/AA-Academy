@@ -1598,7 +1598,8 @@ Auth: `access.manage`: Administrator only
 
 | Endpoint | Request | Response |
 |---|---|---|
-| `GET /api/admin/course-access` | `page`, `pageSize` | `200` paged `{ "access": CourseAccess[] }`, one row for each student and course or pass |
+| `GET /api/admin/course-access` | `page`, `pageSize` | `200` paged `{ "access": CourseAccess[] }`, one row for each student and course or pass, and one for each course given by hand |
+| `POST /api/admin/course-access` | `{ "studentId", "courseCode", "until": "YYYY-MM-DD"|null, "reason" }` | `201 { "access" }`, open at once without a payment |
 | `POST /api/admin/course-access/:id/extend` | `{ "reason" }` | `200 { "access" }`, 30 days added to the later of now and the current end |
 | `POST /api/admin/course-access/:id/remove` | `{ "reason" }` | `200 { "access" }`, `status: "removed"`, closed at once |
 
@@ -1606,7 +1607,9 @@ Auth: `access.manage`: Administrator only
 Rules: the reason is required, at most 300 characters, and goes to the audit log (`objectType: "course_access"`). Removing access refunds nothing: a refund is made in Payments. An extension belongs to the payment it was given on: a full refund of that payment ends it, and refunded access cannot be extended. Paid months and extensions of the pass count in the order they came, so a renewal approved after an extension adds to it. Removing access also closes the open orders for it, after asking Bakong a last time; a transfer already sent goes to Finance to be returned. A removed course still opens through an active pass. A removed course answers `access_revoked` to a new order, a removed pass `pass_unavailable`. `canAccess` follows both decisions on the next request.
 Errors: `400 { "errors": { "reason": "reasonRequired"|"reasonTooLong" } }`, `403 { "code": "forbidden" }`, `404 { "code": "access_not_found" }`, `409 { "code": "invalid_status" }` when `canExtend` or `canRemove` is false.
 - `id` is opaque and must hold no personal data, because it is in the page address and the audit log. The mock uses the email of a sample account.
-Open: giving access by hand (P3.2-09); an `Idempotency-Key` for `extend`, so a repeated request does not add 60 days.
+- Giving by hand (P3.2-09): courses only, not the pass. `until` is the last day, to its end in Asia/Phnom_Penh; null has no end and must be sent on purpose. A gift is its own row (`paidBy: null`), so extending or removing it changes nothing the student paid for. The student sees `source: "grant"`. Giving, and extending a gift, closes the open unpaid orders for the course, after asking Bakong a last time. After a gift ends or is removed the student can buy the course (`locked: "expired"`); a course removed from a purchase opens again through a gift. Audit action: `access.given`.
+- Errors when giving: `400 { "errors": { "studentId": "studentRequired", "courseCode": "courseRequired", "until": "untilRequired"|"untilPast", "reason" } }`, `404 { "code": "student_not_found"|"course_not_found" }`, `409 { "code": "already_owned" }` while a purchase or a gift is open or Finance checks a transfer. Access through the pass does not count.
+Open: an `Idempotency-Key` for `extend`, so a repeated request does not add 60 days.
 
 ### Changes to GET /api/courses (online courses in the public catalog)
 

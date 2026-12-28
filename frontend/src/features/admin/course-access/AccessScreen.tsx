@@ -44,6 +44,7 @@ import {
   type AccessStatus,
   type CourseAccess,
 } from "./api";
+import { GiveAccessDialog } from "./GiveAccessDialog";
 import { reasonSchema, type ReasonInput } from "./schema";
 
 type Notice = { failed: boolean; text: string };
@@ -79,6 +80,7 @@ export function AccessScreen() {
   const openId = params.get("open") ?? "";
   const { data, error, retry, refresh, set } = useLoad("access", getCourseAccess);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [giving, setGiving] = useState(false);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const selected = data?.find((a) => a.id === openId);
@@ -119,12 +121,21 @@ export function AccessScreen() {
         title={tNav("course-access")}
         subtitle={t("subtitle")}
         actions={
-          <SearchBox
-            value={search}
-            onSearch={(q) => setQuery({ q })}
-            label={t("searchLabel")}
-            placeholder={t("searchPlaceholder")}
-          />
+          <>
+            <SearchBox
+              value={search}
+              onSearch={(q) => setQuery({ q })}
+              label={t("searchLabel")}
+              placeholder={t("searchPlaceholder")}
+            />
+            <Button
+              type="button"
+              className={cn("h-11", ADMIN_BTN_PRIMARY)}
+              onClick={() => setGiving(true)}
+            >
+              {t("give.open")}
+            </Button>
+          </>
         }
       />
       {notice ? (
@@ -270,6 +281,23 @@ export function AccessScreen() {
           </div>
         </>
       )}
+      {giving ? (
+        <GiveAccessDialog
+          noticeRef={noticeRef}
+          onClose={() => setGiving(false)}
+          onGiven={(access) => {
+            set((all) => [access, ...all]);
+            setNotice({
+              failed: false,
+              text: t(access.until ? "give.doneUntil" : "give.done", {
+                name: access.studentName,
+                title: access.title,
+                date: formatCourseDate(access.until ?? ""),
+              }),
+            });
+          }}
+        />
+      ) : null}
     </section>
   );
 }

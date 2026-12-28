@@ -85,6 +85,7 @@ const rules: [endpoint: string, allowed: Caller[]][] = [
   ["GET /api/admin/online-courses/:code/results", marking],
   ["POST /api/admin/online-courses/:code/review", operations],
   ["GET /api/admin/course-access", admin],
+  ["POST /api/admin/course-access", admin],
   ["POST /api/admin/course-access/:id/extend", admin],
   ["POST /api/admin/course-access/:id/remove", admin],
 

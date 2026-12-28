@@ -416,7 +416,7 @@ PDF WBS P3.2. This is the core of Phase 3. Everything that serves protected cont
 - [ ] **P3.2-06 Online pricing and promotions** (BOTH). Extend the pricing engine to online courses per D35; add rows to the P2.4-09 matrix.
 - [ ] **P3.2-07 Purchase UI** (FE). "Buy this course" versus "Join the pass"; reuse checkout; success goes to "Start learning".
 - [ ] **P3.2-08 My learning** (FE). Courses the student can open with progress, expiry badges ("expires in 5 days"), pass status; locked courses show why.
-- [ ] **P3.2-09 Admin entitlements** (BOTH). Search a student, see all access, grant or revoke with a reason (audited), extend.
+- [ ] **P3.2-09 Admin entitlements** (BOTH). Search a student, see all access, grant or revoke with a reason (audited), extend. Frontend done on mocks (2026-12-28); the backend part is open.
 - [ ] **P3.2-10 Expiry reminders** (BE). Email 7 days and 1 day before a course or pass expires.
 
 ## P3.3 Student player, learning progress and materials (Weeks 4 to 7)
