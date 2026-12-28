@@ -21,7 +21,13 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export type EnrollmentPaymentStatus = PaymentStatus | "not_required" | "grandfathered";
 export const PAYMENT_METHODS = ["khqr", "bank_transfer"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-export const PAYMENT_TYPES = ["enrollment", "group", "membership"] as const;
+export const PAYMENT_TYPES = [
+  "enrollment",
+  "group",
+  "membership",
+  "online_course",
+  "learning_pass",
+] as const;
 export type PaymentType = (typeof PAYMENT_TYPES)[number];
 
 export type QuoteLine = {
@@ -93,6 +99,7 @@ export const AUDIT_OBJECT_TYPES = [
   "attendance",
   "assessment",
   "certificate",
+  "course_access",
   "trainer",
   "event",
   "inquiry",

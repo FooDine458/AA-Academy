@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse, type RequestHandler } from "msw";
 
 import type { MyPayment } from "@/features/account/payments";
+import { PAYMENT_TYPES } from "@/lib/api/phase2";
 
 import { checkOrder } from "./checkout";
 import { oneAtATime, ordersStore, paymentsStore } from "./checkout-store";
@@ -44,7 +45,7 @@ export const myPaymentsHandlers: RequestHandler[] = [
     const params = new URL(request.url).searchParams;
     const type = params.get("type");
     const payments = saved
-      .filter((p) => !["enrollment", "group", "membership"].includes(type ?? "") || p.type === type)
+      .filter((p) => !(PAYMENT_TYPES as readonly string[]).includes(type ?? "") || p.type === type)
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     const { items, ...page } = pageOf(payments, params);
     return HttpResponse.json({ payments: items, ...page });

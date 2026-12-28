@@ -905,9 +905,9 @@ Confirmed plus held seats (`heldSeats` in the batch section) never exceed capaci
 
 `EnrollmentPaymentStatus`: `"not_required"|"grandfathered"|"pending"|"pending_verification"|"under_review"|"paid"|"failed"|"expired"|"partially_refunded"|"refunded"`. `not_required` is a free course; `grandfathered` is a Phase 1 enrollment in a paid course, with nothing due (proposed, D36).
 
-`Quote`: `{ kind: "enrollment"|"group"|"membership", currency: "USD", lines: QuoteLine[], subtotalCents, discountCents, totalCents, isMember, discounts: QuoteDiscount[], freeCourses: [{ code, title, startsAt, priceCents }] }`. `freeCourses` lists what the student may pick when Buy 1 Get 1 is available, otherwise `[]`.
+`Quote`: `{ kind: "enrollment"|"group"|"membership"|"online_course"|"learning_pass", currency: "USD", lines: QuoteLine[], subtotalCents, discountCents, totalCents, isMember, discounts: QuoteDiscount[], freeCourses: [{ code, title, startsAt, priceCents }] }`. `freeCourses` lists what the student may pick when Buy 1 Get 1 is available, otherwise `[]`.
 
-`QuoteLine`: `{ courseCode: string|null, title, quantity, unitPriceCents, discountCents, totalCents }`. `courseCode` is null for a membership. A free course is a line with `totalCents: 0`.
+`QuoteLine`: `{ courseCode: string|null, title, quantity, unitPriceCents, discountCents, totalCents }`. `courseCode` is null for a membership and a learning pass. A free course is a line with `totalCents: 0`.
 
 `QuoteDiscount`: `{ source: "member"|"early_bird"|"fifty_off"|"buy_one_get_one"|"group", promotionId: string|null, name, percentOff: number|null, amountCents, applied: boolean, reason: null|"lower_than_applied"|"not_member"|"course_not_eligible"|"too_few_attendees"|"free_course_not_chosen"|"free_course_not_eligible"|"limit_reached"|"outside_period" }`. One item for the member benefit and one for each running promotion that covers the course. `reason` says why a discount was not used and is null when `applied`. Only the highest eligible discount applies unless stacking is on (proposed, D17); the 10% member benefit is one of the candidates.
 
@@ -915,9 +915,9 @@ Confirmed plus held seats (`heldSeats` in the batch section) never exceed capaci
 
 ## Phase 2 checkout and payment endpoints (P2.3-02, P2.3-04 to P2.3-08, P2.4-08 draft)
 
-> Status: **draft**. A paid course enrollment, a group of 2 to 19 or a membership has one pay link: `/checkout/<payToken>`. Students and guests use the same link, so there is one checkout. `payToken` has at least 128 random bits, is not derived from any reference, and never appears in logs. Whoever holds the link can pay and see the order, nothing else. Bakong KHQR confirms by itself (D54). Bank transfer is a fallback that is still open (proposed, D22, D54); cards are not in this draft.
+> Status: **draft**. A paid course enrollment, a group of 2 to 19, a membership, an online course or a learning pass has one pay link: `/checkout/<payToken>`. Students and guests use the same link, so there is one checkout. `payToken` has at least 128 random bits, is not derived from any reference, and never appears in logs. Whoever holds the link can pay and see the order, nothing else. Bakong KHQR confirms by itself (D54). Bank transfer is a fallback that is still open (proposed, D22, D54); cards are not in this draft.
 
-`CheckoutOrder`: `{ type: "enrollment"|"group"|"membership", reference, title, courseCode: string|null, startsAt: string|null, quote: Quote, paymentStatus: EnrollmentPaymentStatus, payBy: string|null, methods: ("khqr"|"bank_transfer")[], payment: CheckoutPayment|null }`. `reference` is the `ENR-` reference, or the group or membership `id`. `quote` is the stored price: later price or promotion changes never alter it. `payBy` is the end of the seat hold, or the last day to pay for a membership; null once paid or closed. `methods` is empty when nothing can be paid. No email or phone is returned.
+`CheckoutOrder`: `{ type: "enrollment"|"group"|"membership"|"online_course"|"learning_pass", reference, title, courseCode: string|null, startsAt: string|null, quote: Quote, paymentStatus: EnrollmentPaymentStatus, payBy: string|null, methods: ("khqr"|"bank_transfer")[], payment: CheckoutPayment|null }`. `reference` is the `ENR-` reference, the group or membership `id`, or the `ONL-` or `PASS-` reference of an online order. `quote` is the stored price: later price or promotion changes never alter it. `payBy` is the end of the seat hold, or the last day to pay when there is no seat; null once paid or closed. `methods` is empty when nothing can be paid. No email or phone is returned.
 
 `CheckoutPayment` (the latest attempt): `{ id: "PAY-YYYY-NNNNNN", method: "khqr"|"bank_transfer", status: PaymentStatus, amountCents, currency, createdAt, khqr: { qrImage, merchantName, deeplink: string|null, expiresAt }|null, bankAccount: { bankName, accountName, accountNumber }|null }`. `qrImage` is a PNG data URL. `deeplink` opens a banking app on the same phone, if Bakong provides one. The student writes the `PAY-` ID in the transfer note.
 
@@ -977,7 +977,7 @@ Notes: if Bakong has no callback, this endpoint is dropped. A backend job and th
 
 `PaymentDocument`: `{ id, kind: "invoice"|"receipt"|"credit_note", number, issuedAt, amountCents }`. The credit note number format is not decided (D23).
 
-`MyPayment`: `{ id: "PAY-YYYY-NNNNNN", type: "enrollment"|"group"|"membership", reference, title, method, status: PaymentStatus, amountCents, refundedCents, currency, createdAt, paidAt: string|null, payToken: string|null, documents: PaymentDocument[] }`. `payToken` is set only while the order can still be paid.
+`MyPayment`: `{ id: "PAY-YYYY-NNNNNN", type: "enrollment"|"group"|"membership"|"online_course"|"learning_pass", reference, title, method, status: PaymentStatus, amountCents, refundedCents, currency, createdAt, paidAt: string|null, payToken: string|null, documents: PaymentDocument[] }`. `payToken` is set only while the order can still be paid.
 
 ### GET /api/me/payments
 
@@ -999,7 +999,7 @@ Errors: `404 { "code": "document_not_found" }` (also for another student's payme
 
 > Status: **draft**. Finance reads and acts; Admin only reads (D29). Coordinators and Trainers have no access.
 
-`AdminPayment`: `{ id: "PAY-YYYY-NNNNNN", type: "enrollment"|"group"|"membership", reference, title, courseCode: string|null, status: PaymentStatus, method, amountCents, refundedCents, currency, payerName, payerEmail, studentId: string|null, refundDue: boolean, createdAt, paidAt: string|null }`. `refundDue` is true when the payment is `paid` or `partially_refunded`, at least one of its enrollments is cancelled and `policyRefundCents` is above 0.
+`AdminPayment`: `{ id: "PAY-YYYY-NNNNNN", type: "enrollment"|"group"|"membership"|"online_course"|"learning_pass", reference, title, courseCode: string|null, status: PaymentStatus, method, amountCents, refundedCents, currency, payerName, payerEmail, studentId: string|null, refundDue: boolean, createdAt, paidAt: string|null }`. `refundDue` is true when the payment is `paid` or `partially_refunded`, at least one of its enrollments is cancelled and `policyRefundCents` is above 0.
 
 `AdminPaymentDetail`: `AdminPayment` plus `{ quote: Quote, enrollments: [{ reference, name, status }], providerReference: string|null, transferReference: string|null, proofUrl: string|null, received: { amount: string, currency }|null, refundableCents, policyRefundCents, providerRefundAvailable: boolean, documents: PaymentDocument[], refunds: Refund[], events: PaymentEvent[] }`. `received` is what the provider reported, for display. `proofUrl` is a signed link that expires in a few minutes. `refundableCents` is the most that can still be refunded; `policyRefundCents` is what the refund policy gives today (proposed, D16).
 
@@ -1466,6 +1466,24 @@ Response: `200 OnlineCourse`: every field of `LibraryCourse`, plus `{ descriptio
 Never included: video URLs, playback tokens, download links and quiz answers.
 Errors: `401`, `403 { "code": "forbidden" }` for staff, `404 { "code": "course_not_found" }` for an unknown course, and for an unpublished one this student cannot open: unpublishing never removes access (P3.1-06). Lessons and playback follow the same rule.
 
+### POST /api/me/online-courses/:code/order
+
+Status: draft
+Auth: student
+Request: none. The API sets the price: `yourPriceCents` at this moment, stored in the order.
+An open order that nobody started to pay is replaced when the price has changed.
+Response: `201 { "payToken" }` for a new order, `200 { "payToken" }` with the same link while an order for this course is open, or while Finance still checks its payment: a student never gets two at once. The student pays on `GET /api/pay/:payToken` and `POST /api/payments` like every other order, with `type: "online_course"`, `courseCode` set, `startsAt` null and no seat. `payBy` is 48 hours after the order (proposed, as D55).
+When the payment is verified the course opens for `accessPeriod`, counted from `paidAt`. While it is open it cannot be bought again, so extending it early (D37) has no endpoint yet. A full refund closes the course (`refunded`); a partial refund does not (proposed, D43). `CheckoutOrder.reference` is `ONL-YYYY-NNNNNN` (proposed).
+Errors: `401`; `403 { "code": "forbidden" }` for staff; `404 { "code": "course_not_found" }`, also for an unpublished course; `409 { "code": "already_owned" }` while a purchase or a grant is open (access through the pass does not count); `409 { "code": "access_revoked" }` after an Admin took the access away.
+
+### POST /api/me/learning-pass/order
+
+Status: draft
+Auth: student
+Request: none. One endpoint for a new pass and for the next month: the API knows which one it is.
+Response: as above, with `type: "learning_pass"`, `courseCode: null` and `reference` `PASS-YYYY-NNNNNN` (proposed). The price is `renewalPriceCents` for a student with a pass, else `passOffer.priceCents`; the member discount never applies (D35). `payBy` is 48 hours after the order, or `graceUntil` in the grace days. When the payment is verified the pass runs for one month from `paidAt`, or from the old `currentPeriodEnd` when it is paid before the grace days end. A bank transfer counts from the moment it was submitted, and the grace days last while Finance checks it, if it was sent before they ended. A later transfer opens nothing until it is approved. Three grace days, no automatic charge (proposed, D15, D55). A full refund takes back the month it paid for.
+Errors: `401`; `403 { "code": "forbidden" }` for staff; `409 { "code": "already_active" }` while there is nothing to renew; `409 { "code": "pass_unavailable" }` while the pass is not on sale.
+
 ### GET /api/me/online-courses/:code/lessons/:lessonId
 
 Status: draft
@@ -1541,6 +1559,51 @@ Rules:
 - A course can be published only when each quiz has a question, `1 <= passMark <= questionCount`, and each question has two or more options with a right one (exactly one for `single`).
 Errors: as for `PUT`.
 Open: timer and order shuffle (P3.4-01, P3.4-02) are not in this draft. Every try has the same questions.
+
+### Course studio: /api/admin/online-courses (P3.0-07i, j, k)
+
+Status: draft
+Auth: `online.edit`: trainer (own courses only), coordinator, admin. `POST .../review`: coordinator and admin only.
+Types: `frontend/src/features/admin/online-courses/api.ts`. Learners keep the live version; every edit goes to one draft per course until it is approved (D42).
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /api/admin/online-courses` | none | `200 { "courses": StudioCourse[] }` |
+| `GET /api/admin/online-courses/:code` | none | `200 { "course": StudioCourseDetail }` |
+| `PUT /api/admin/online-courses/:code/draft` | `CourseDraft`, the whole draft | `200 { "course" }`, `version` + 1, `state: "editing"` |
+| `POST /api/admin/online-courses/:code/submit` | `{ "version", "note" }`, note required, at most 500 | `200 { "course" }`, `state: "in_review"` |
+| `POST /api/admin/online-courses/:code/review` | `{ "version", "decision": "approve" }` or `{ "version", "decision": "send_back", "comment" }`, comment required, at most 500 | `200 { "course" }`. Approve publishes the draft; send back returns it to `editing` with `sentBack`. Audited |
+| `POST /api/admin/online-courses/:code/videos` | `{ "version", "moduleId", "title", "fileName", "contentType", "size" }` | `201 { "course", "uploadUrl" }`: a new last lesson of the module, before the final quiz, with its video `processing` |
+| `GET /api/admin/online-courses/:code/results` | none | `200 { "results": CourseResults }`: counts only, no student names |
+
+Rules:
+- `StudioCourseDetail` holds the right answers of every quiz. No student endpoint may return this type.
+- A save has every existing step exactly once, and the final quiz last. A module needs a title; an id that starts with `new-` is a new module and gets its id from the server. Titles have at most 120 characters, questions and `lookAgain` 500, options 200. A question has 2 to 6 options with text and at least one right one (exactly one for `single`).
+- MP4 or MOV, at most 4 GB. The API checks the type and size again after the upload.
+- `sale` (price, access period, pass, free preview) is read-only here; only an Administrator sets it.
+- Error fields are paths: `modules`, `modules.0.title`, `quizzes`, `quizzes.<stepId>.<i>.text`, `.options`, `.right`. Question and option ids are unique in their list; the server replaces those that start with `new-`.
+- A video added to a module after the final quiz moves that quiz to the end of the module.
+- The pass mark is `passPercent` of the questions, rounded up. `approveCertificates` is the opposite of `autoIssue` (D41).
+- An edit never changes a quiz try that already started, nor its result.
+Errors: `400 { "errors": { [field]: key } }`, `403 { "code": "forbidden" }`, `404 { "code": "course_not_found" }`, also for the course of another trainer, `409 { "code": "version_conflict" }` for an old `version`, also in `review`, `409 { "code": "in_review" }` for a change during a review, `409 { "code": "nothing_to_review" }`, `409 { "code": "not_ready" }` while a video is processing or failed, a module is empty or a quiz has no question, `409 { "code": "invalid_status" }` for a review of a draft that is not `in_review`.
+Open: creating a course (its code needs D34), uploading captions and files (P3.1-03, P3.1-05), replacing or deleting a lesson (needed after a failed upload, else the course can never be sent), how the browser uploads the file and reports the end of it, `triesPerDay` of null in the student quiz (`triesLeft` and `nextTryAt` have no value for it yet), and what approval does to learners who are in the middle of the course.
+
+### Course access: /api/admin/course-access (P3.0-07l)
+
+Status: draft
+Auth: `access.manage`: Administrator only
+
+| Endpoint | Request | Response |
+|---|---|---|
+| `GET /api/admin/course-access` | `page`, `pageSize` | `200` paged `{ "access": CourseAccess[] }`, one row for each student and course or pass |
+| `POST /api/admin/course-access/:id/extend` | `{ "reason" }` | `200 { "access" }`, 30 days added to the later of now and the current end |
+| `POST /api/admin/course-access/:id/remove` | `{ "reason" }` | `200 { "access" }`, `status: "removed"`, closed at once |
+
+`CourseAccess`: `{ id, studentId, studentName, kind: "course"|"pass", courseCode: string|null, title, status: "active"|"waiting"|"ended"|"removed", until: string|null, paidBy: PaymentMethod|null, canExtend, canRemove }`. `waiting` means Finance still checks the transfer. `paidBy` is null for access given by the Academy.
+Rules: the reason is required, at most 300 characters, and goes to the audit log (`objectType: "course_access"`). Removing access refunds nothing: a refund is made in Payments. An extension belongs to the payment it was given on: a full refund of that payment ends it, and refunded access cannot be extended. Paid months and extensions of the pass count in the order they came, so a renewal approved after an extension adds to it. Removing access also closes the open orders for it, after asking Bakong a last time; a transfer already sent goes to Finance to be returned. A removed course still opens through an active pass. A removed course answers `access_revoked` to a new order, a removed pass `pass_unavailable`. `canAccess` follows both decisions on the next request.
+Errors: `400 { "errors": { "reason": "reasonRequired"|"reasonTooLong" } }`, `403 { "code": "forbidden" }`, `404 { "code": "access_not_found" }`, `409 { "code": "invalid_status" }` when `canExtend` or `canRemove` is false.
+- `id` is opaque and must hold no personal data, because it is in the page address and the audit log. The mock uses the email of a sample account.
+Open: giving access by hand (P3.2-09); an `Idempotency-Key` for `extend`, so a repeated request does not add 60 days.
 
 ### Changes to GET /api/courses (online courses in the public catalog)
 

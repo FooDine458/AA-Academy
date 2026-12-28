@@ -102,6 +102,7 @@ function Price({ cents }: { cents: number }) {
 }
 
 function PayLink({ children }: { children: string }) {
+  if (!features.payments) return null;
   return (
     <Button
       asChild

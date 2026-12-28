@@ -2,6 +2,19 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | P3.0-07e, i, j, k, l: online payments, course studio and course access | done on mocks
+
+- Branch: main.
+- Payments (07e): `/learn/courses/[code]/checkout` and `/learn/pass/checkout`, KHQR and bank transfer, on the shared pay link. Access follows from the paid orders. After an advisor review: the method cannot change while a transfer is being sent, a renewal keeps its grace days while Finance checks it and counts from the day the transfer was sent, and an unpaid order gets a new price.
+- Staff side: `/admin/online-courses` (list, approve, send back), the course editor (lessons, quizzes, completion, price read-only), results, and `/admin/course-access` (extend by 30 days, remove, both with a reason in the audit log). The student pages follow both decisions, and a refund ends an extension too.
+- Differs from the canvas: the studio is in the admin portal, not behind its own green sidebar; no "I have paid" button (D54); no Undo after a decision; no "New course" (its code needs D34); no Preview link (staff cannot open the learner pages); the missing captions are English, as the catalog promises.
+- Mock limits: approving changes only the state, not what learners see; the video file is not sent anywhere (no video host, D33); a 100% member discount would open an order of $0.
+- Next step: giving access by hand (P3.2-09), or the next open Phase 3 task.
+- Files touched: frontend/src/features/{learning,checkout,admin/online-courses,admin/course-access}, frontend/src/app/admin/{online-courses,course-access}, frontend/src/app/[locale]/(learn)/learn/**/checkout, frontend/src/mocks/phase2, frontend/src/lib/{api/phase2,auth/permissions}.ts, frontend/src/messages, frontend/e2e/{learning,online-staff}.spec.ts, docs/{api-contract,sitemap}.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (735), full browser suite ✓ (89), then the 27 learning, staff, checkout and certificate tests again after the last access fixes ✓, builds with the LMS on and off ✓, staff pages looked at in 375/768/1280 px. Advisor review: four access faults found, fixed and confirmed. Not checked: a screen reader.
+- Blockers / questions: please confirm D15, D35, D37, D41, D42, D43 and D55, 48 hours to pay, and the `ONL-` and `PASS-` references. Khmer texts need a reader.
+- Requests for backend: review the order endpoints, "Course studio" and "Course access" in `docs/api-contract.md`. The suggested refund does not apply D43 (7 days, under 20% watched) yet.
+
 ## 2026-12-28 | P3.0-07g, P3.0-07h follow-up: advisor findings | done on mocks
 
 - Branch: main.

@@ -31,6 +31,8 @@ const rules: [endpoint: string, allowed: Caller[]][] = [
   ["POST /api/me/online-courses/:code/quizzes/:id/attempts", student],
   ["PUT /api/me/online-courses/:code/quizzes/:id/attempts/:attemptId", student],
   ["POST /api/me/online-courses/:code/quizzes/:id/attempts/:attemptId/submit", student],
+  ["POST /api/me/online-courses/:code/order", student],
+  ["POST /api/me/learning-pass/order", student],
   ["GET /api/me/membership", student],
   ["POST /api/me/membership", student],
   ["POST /api/me/membership/renew", student],
@@ -73,6 +75,18 @@ const rules: [endpoint: string, allowed: Caller[]][] = [
   ["GET /api/admin/reports/certificates", operations],
   ["POST /api/admin/certificates", admin],
   ["POST /api/admin/certificates/:number/revoke", admin],
+
+  // A trainer's own courses only: studio.test.ts.
+  ["GET /api/admin/online-courses", marking],
+  ["GET /api/admin/online-courses/:code", marking],
+  ["PUT /api/admin/online-courses/:code/draft", marking],
+  ["POST /api/admin/online-courses/:code/submit", marking],
+  ["POST /api/admin/online-courses/:code/videos", marking],
+  ["GET /api/admin/online-courses/:code/results", marking],
+  ["POST /api/admin/online-courses/:code/review", operations],
+  ["GET /api/admin/course-access", admin],
+  ["POST /api/admin/course-access/:id/extend", admin],
+  ["POST /api/admin/course-access/:id/remove", admin],
 
   ["GET /api/admin/memberships", admin],
   ["GET /api/admin/reports/memberships", admin],

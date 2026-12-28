@@ -278,3 +278,12 @@ export const submitQuiz = (quiz: QuizKey, attemptId: string, answers: QuizAnswer
     method: "POST",
     body: JSON.stringify({ answers }),
   });
+
+/** Opens the pay link of a course, or gives the one that is still open. The API sets the price. */
+export const orderCourse = (code: string) =>
+  apiFetch<{ payToken: string }>(`/me/online-courses/${encodeURIComponent(code)}/order`, {
+    method: "POST",
+  });
+/** The same for a new pass, or for its next month. */
+export const orderPass = () =>
+  apiFetch<{ payToken: string }>("/me/learning-pass/order", { method: "POST" });

@@ -44,11 +44,21 @@ describe("admin nav", () => {
   it.each([
     [
       "admin",
-      [...academy, "payments", "memberships", "promotions", "certificates", "users", "settings"],
+      [
+        ...academy,
+        "payments",
+        "memberships",
+        "promotions",
+        "certificates",
+        "online-courses",
+        "course-access",
+        "users",
+        "settings",
+      ],
     ],
-    ["coordinator", [...academy, "certificates"]],
+    ["coordinator", [...academy, "certificates", "online-courses"]],
     ["finance", ["payments"]],
-    ["trainer", ["my-batches"]],
+    ["trainer", ["my-batches", "online-courses"]],
   ] as const)("shows %s its sections with every flag on", (role, expected) => {
     expect(keys(role, on)).toEqual(expected);
   });

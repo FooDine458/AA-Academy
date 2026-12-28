@@ -1,0 +1,425 @@
+import { http, HttpResponse, type RequestHandler } from "msw";
+import { z } from "zod";
+
+import type { CourseResults, StudioCourseDetail } from "@/features/admin/online-courses/api";
+import { catalog } from "@/features/learning/data";
+import { can } from "@/lib/auth/permissions";
+
+import { readTrainers } from "../trainers-store";
+import { fieldErrors, mockStore, problem, recordAudit, requirePermission } from "./store";
+import { numbers, seedStudio, type StoredCourse, type StoredStep } from "./studio-seed";
+
+// Course studio (Phase 3 draft). Results come from the catalog, which is what learners see.
+// shortcut: a draft never changes what the student endpoints return and approving only changes the
+// state; the backend publishes the approved draft.
+const studioStore = mockStore("studio", seedStudio);
+
+let queue: Promise<unknown> = Promise.resolve();
+/** One write at a time, so two quick requests cannot both pass the version check. */
+function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const result = queue.then(task);
+  queue = result.catch(() => {});
+  return result;
+}
+
+const PROCESSING_MS = 20_000;
+const MAX_VIDEO_BYTES = 4 * 1024 ** 3;
+
+/** A new video is ready 20 seconds after it was added. The seeded one has no time and stays. */
+function liveStep({ addedAt, ...step }: StoredStep) {
+  if (!addedAt) return step;
+  const elapsed = Date.now() - Date.parse(addedAt);
+  return elapsed < PROCESSING_MS
+    ? {
+        ...step,
+        video: {
+          status: "processing" as const,
+          percent: Math.floor((elapsed / PROCESSING_MS) * 100),
+        },
+      }
+    : { ...step, durationSeconds: 480, video: { status: "ready" as const, percent: 100 } };
+}
+
+type Me = Exclude<Awaited<ReturnType<typeof requirePermission>>, Response>;
+type Cookies = Parameters<typeof requirePermission>[0];
+const courseOf = (code: string) => catalog.find((c) => c.code === code)!;
+
+/** A trainer account is linked to its TRN- profile by name, as in trainer.ts. */
+async function visibleTo(me: Me) {
+  const all = await studioStore.read();
+  if (me.role !== "trainer") return { all, mine: all };
+  const id = (await readTrainers()).find((t) => t.name === me.name)?.id;
+  return { all, mine: all.filter((c) => id && courseOf(c.code).trainer.id === id) };
+}
+
+function summary(me: Me, stored: StoredCourse) {
+  const { code, title, category, trainer } = courseOf(stored.code);
+  const { state, submitted, sentBack, version } = stored;
+  return {
+    code,
+    title,
+    category,
+    trainer,
+    state,
+    ...numbers[code]!,
+    submitted,
+    sentBack,
+    version,
+    canEdit: state !== "in_review",
+    canReview: state === "in_review" && can(me.role, "online.review"),
+  };
+}
+
+function detail(me: Me, stored: StoredCourse): StudioCourseDetail {
+  const course = courseOf(stored.code);
+  return {
+    ...summary(me, stored),
+    modules: stored.modules.map((m) => ({ ...m, steps: m.steps.map(liveStep) })),
+    quizzes: stored.quizzes,
+    rules: stored.rules,
+    sale: {
+      priceCents: course.priceCents,
+      accessPeriod: course.accessPeriod,
+      passEligible: course.passEligible,
+      freePreview: course.syllabus[0]!.steps[0]!.title,
+    },
+  };
+}
+
+/** Finds the course for this person, or returns the error. */
+async function found(cookies: Cookies, code: unknown, permission: "online.edit" | "online.review") {
+  const me = await requirePermission(cookies, permission);
+  if (me instanceof Response) return me;
+  const { all, mine } = await visibleTo(me);
+  const course = mine.find((c) => c.code === code);
+  return course ? { me, all, course } : problem(404, "course_not_found");
+}
+
+async function save(me: Me, all: StoredCourse[], next: StoredCourse, status = 200) {
+  await studioStore.write(all.map((c) => (c.code === next.code ? next : c)));
+  return HttpResponse.json({ course: detail(me, next) }, { status });
+}
+
+/** The 409 for a change to a course that is in review or was saved by someone else since. */
+const locked = (course: StoredCourse, version: unknown) =>
+  course.state === "in_review"
+    ? problem(409, "in_review")
+    : course.version !== version
+      ? problem(409, "version_conflict")
+      : null;
+
+const id = z.string().min(1);
+const draftBody = z.object({
+  version: z.number(),
+  modules: z.array(z.object({ id, title: z.string(), stepIds: z.array(id) })),
+  quizzes: z.record(
+    id,
+    z.array(
+      z.object({
+        id,
+        kind: z.enum(["single", "multiple"]),
+        text: z.string(),
+        options: z.array(z.object({ id, text: z.string() })),
+        right: z.array(id),
+        lookAgain: z.string().max(500).nullable(),
+      }),
+    ),
+  ),
+  rules: z.object({
+    watchedPercent: z.union([z.literal(80), z.literal(90), z.literal(100)]),
+    passPercent: z.union([z.literal(60), z.literal(70), z.literal(80)]),
+    triesPerDay: z.union([z.literal(1), z.literal(3), z.null()]),
+    approveCertificates: z.boolean(),
+  }),
+});
+
+const textKey = (value: string, max: number, field: "title" | "text" | "option") =>
+  !value.trim() ? `${field}Required` : value.trim().length > max ? `${field}TooLong` : null;
+const unique = (values: string[]) => new Set(values).size === values.length;
+
+function draftErrors(course: StoredCourse, draft: z.infer<typeof draftBody>) {
+  const errors: Record<string, string> = {};
+  const add = (field: string, key: string | null) => {
+    if (key) errors[field] ??= key;
+  };
+  const steps = course.modules.flatMap((m) => m.steps);
+  const sent = draft.modules.flatMap((m) => m.stepIds);
+  const ids = draft.modules.map((m) => m.id);
+  const known = new Set(course.modules.map((m) => m.id));
+  if (!unique(ids) || ids.some((i) => !i.startsWith("new-") && !known.has(i)))
+    add("modules", "modulesInvalid");
+  if (sent.length !== steps.length || !unique(sent) || steps.some((s) => !sent.includes(s.id)))
+    add("modules", "stepsInvalid");
+  else if (sent.at(-1) !== steps.find((s) => s.final)?.id) add("modules", "finalNotLast");
+  draft.modules.forEach((m, i) => add(`modules.${i}.title`, textKey(m.title, 120, "title")));
+
+  const quizIds = steps.filter((s) => s.kind === "quiz").map((s) => s.id);
+  const sentQuizzes = Object.keys(draft.quizzes);
+  // A quiz left out would lose its questions.
+  if (sentQuizzes.length !== quizIds.length || quizIds.some((q) => !draft.quizzes[q]))
+    add("quizzes", "quizzesInvalid");
+  for (const [quiz, questions] of Object.entries(draft.quizzes)) {
+    questions.forEach((q, i) => {
+      const at = `quizzes.${quiz}.${i}`;
+      const options = q.options.map((o) => o.id);
+      add(`${at}.text`, textKey(q.text, 500, "text"));
+      if (options.length < 2 || options.length > 6 || !unique(options))
+        add(`${at}.options`, "optionsCount");
+      q.options.forEach((o) => add(`${at}.options`, textKey(o.text, 200, "option")));
+      if (!q.right.length || !unique(q.right) || q.right.some((r) => !options.includes(r)))
+        add(`${at}.right`, "rightRequired");
+      else if (q.kind === "single" && q.right.length !== 1) add(`${at}.right`, "rightOne");
+    });
+  }
+  return errors;
+}
+
+function results(code: string): CourseResults {
+  const course = courseOf(code);
+  const { learners, finished } = numbers[code]!;
+  const ai = code === "AI2601-201" ? aiResults : null;
+  const all = course.syllabus.flatMap((m) => m.steps);
+  // One number for each step, falling evenly to the people who finished the course.
+  const done =
+    ai?.done ??
+    all.map((_, i) => Math.round(learners - ((learners - finished) * (i + 1)) / all.length));
+  const count = new Map(all.map((s, i) => [s.id, done[i]!]));
+
+  const quizzes = all.flatMap((step, i) => {
+    if (step.kind !== "quiz") return [];
+    const n = all.slice(0, i).filter((s) => s.kind === "quiz").length;
+    return [
+      {
+        id: step.id,
+        title: step.title,
+        took: ai?.took[n] ?? done[i - 1]!,
+        passedFirstTry: ai?.passedFirstTry[n] ?? Math.round(done[i]! * 0.8),
+        passed: done[i]!,
+        mostMissed: ai?.mostMissed[n] ?? seedQuestion(code, step.id),
+      },
+    ];
+  });
+  const took = quizzes.reduce((sum, q) => sum + q.took, 0);
+
+  let biggestDrop: CourseResults["biggestDrop"] = null;
+  for (let i = 1; i < all.length; i++) {
+    const [before, after] = [done[i - 1]!, done[i]!];
+    if (before - after > (biggestDrop ? biggestDrop.before - biggestDrop.after : 0))
+      biggestDrop = { stepId: all[i]!.id, before, after };
+  }
+
+  return {
+    code,
+    title: course.title,
+    learners,
+    finished,
+    asOf: "2026-12-25T09:00:00+07:00",
+    activeLast30Days: ai ? 38 : Math.round(learners * 0.6),
+    lessonsFinished: all.reduce((sum, s, i) => sum + (s.kind === "lesson" ? done[i]! : 0), 0),
+    quizPassPercent: took
+      ? Math.round((quizzes.reduce((sum, q) => sum + q.passed, 0) / took) * 100)
+      : null,
+    modules: course.syllabus.map((m) => ({
+      title: m.title,
+      steps: m.steps.map(({ id, kind, title, durationSeconds }) => ({
+        id,
+        kind,
+        title,
+        durationSeconds,
+        finished: count.get(id)!,
+      })),
+    })),
+    biggestDrop,
+    quizzes,
+  };
+}
+
+const seedQuestion = (code: string, quiz: string) =>
+  seedStudio.find((c) => c.code === code)!.quizzes[quiz]?.[0]?.text ?? null;
+
+// The numbers of the design, in course order.
+const aiResults = {
+  done: [61, 58, 55, 52, 50, 48, 46, 43, 41, 33, 31, 28, 26, 24, 22, 17],
+  took: [55, 46, 31, 22],
+  passedFirstTry: [46, 37, 19, 14],
+  mostMissed: [
+    "Which prompt gives enough context?",
+    "How do you check a quoted source?",
+    "Which headline is the most useful?",
+    "When should you share raw responses?",
+  ],
+};
+
+type VideoBody = {
+  version?: number;
+  moduleId?: string;
+  title?: string;
+  fileName?: string;
+  contentType?: string;
+  size?: number;
+};
+const json = async (request: Request) =>
+  ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+
+export const studioHandlers: RequestHandler[] = [
+  http.get("/api/admin/online-courses", async ({ cookies }) => {
+    const me = await requirePermission(cookies, "online.edit");
+    if (me instanceof Response) return me;
+    const { mine } = await visibleTo(me);
+    return HttpResponse.json({ courses: mine.map((c) => summary(me, c)) });
+  }),
+
+  http.get("/api/admin/online-courses/:code", async ({ cookies, params }) => {
+    const ctx = await found(cookies, params.code, "online.edit");
+    if (ctx instanceof Response) return ctx;
+    return HttpResponse.json({ course: detail(ctx.me, ctx.course) });
+  }),
+
+  http.get("/api/admin/online-courses/:code/results", async ({ cookies, params }) => {
+    const ctx = await found(cookies, params.code, "online.edit");
+    if (ctx instanceof Response) return ctx;
+    return HttpResponse.json({ results: results(ctx.course.code) });
+  }),
+
+  http.put("/api/admin/online-courses/:code/draft", ({ cookies, params, request }) =>
+    oneAtATime(async () => {
+      const ctx = await found(cookies, params.code, "online.edit");
+      if (ctx instanceof Response) return ctx;
+      const { me, all, course } = ctx;
+      const body = await json(request);
+      const conflict = locked(course, body.version);
+      if (conflict) return conflict;
+      const parsed = draftBody.safeParse(body);
+      if (!parsed.success)
+        return fieldErrors({ [String(parsed.error.issues[0]!.path[0] ?? "body")]: "invalid" });
+      const errors = draftErrors(course, parsed.data);
+      if (Object.keys(errors).length) return fieldErrors(errors);
+
+      const steps = new Map(course.modules.flatMap((m) => m.steps).map((s) => [s.id, s]));
+      const { modules, quizzes, rules } = parsed.data;
+      return save(me, all, {
+        ...course,
+        state: "editing",
+        version: course.version + 1,
+        modules: modules.map((m) => ({
+          id: m.id.startsWith("new-") ? `mod-${crypto.randomUUID()}` : m.id,
+          title: m.title.trim(),
+          steps: m.stepIds.map((s) => steps.get(s)!),
+        })),
+        quizzes,
+        rules,
+      });
+    }),
+  ),
+
+  http.post("/api/admin/online-courses/:code/videos", ({ cookies, params, request }) =>
+    oneAtATime(async () => {
+      const ctx = await found(cookies, params.code, "online.edit");
+      if (ctx instanceof Response) return ctx;
+      const { me, all, course } = ctx;
+      const body = (await json(request)) as VideoBody;
+      const conflict = locked(course, body.version);
+      if (conflict) return conflict;
+
+      const errors: Record<string, string> = {};
+      const titleError = textKey(String(body.title ?? ""), 120, "title");
+      if (titleError) errors.title = titleError;
+      const size = Number(body.size);
+      if (!["video/mp4", "video/quicktime"].includes(body.contentType ?? ""))
+        errors.file = "videoType";
+      else if (!(size > 0 && size <= MAX_VIDEO_BYTES)) errors.file = "videoSize";
+      if (Object.keys(errors).length) return fieldErrors(errors);
+
+      const modules = structuredClone(course.modules);
+      const target = modules.find((m) => m.id === body.moduleId);
+      if (!target) return fieldErrors({ moduleId: "invalid" });
+      const step: StoredStep = {
+        id: `video-${crypto.randomUUID()}`,
+        kind: "lesson",
+        title: body.title!.trim(),
+        durationSeconds: 0,
+        final: false,
+        video: { status: "processing", percent: 0 },
+        missingCaptions: [...courseOf(course.code).captions],
+        addedAt: new Date().toISOString(),
+      };
+      // The final quiz stays last, also when the video goes into a module after it.
+      const holder = modules.find((m) => m.steps.some((s) => s.final))!;
+      const at = holder.steps.findIndex((s) => s.final);
+      if (holder === target) target.steps.splice(at, 0, step);
+      else if (modules.indexOf(target) < modules.indexOf(holder)) target.steps.push(step);
+      else target.steps.push(step, ...holder.steps.splice(at, 1));
+
+      const next: StoredCourse = {
+        ...course,
+        state: "editing",
+        version: course.version + 1,
+        modules,
+      };
+      await studioStore.write(all.map((c) => (c.code === next.code ? next : c)));
+      return HttpResponse.json(
+        { course: detail(me, next), uploadUrl: `https://upload.example.com/${step.id}` },
+        { status: 201 },
+      );
+    }),
+  ),
+
+  http.post("/api/admin/online-courses/:code/submit", ({ cookies, params, request }) =>
+    oneAtATime(async () => {
+      const ctx = await found(cookies, params.code, "online.edit");
+      if (ctx instanceof Response) return ctx;
+      const { me, all, course } = ctx;
+      const body = await json(request);
+      const note = typeof body.note === "string" ? body.note.trim() : "";
+      if (!note || note.length > 500)
+        return fieldErrors({ note: note ? "noteTooLong" : "noteRequired" });
+      if (course.version !== body.version) return problem(409, "version_conflict");
+      if (course.state !== "editing") return problem(409, "nothing_to_review");
+      const notReady = course.modules.some(
+        (m) =>
+          !m.steps.length ||
+          m.steps.map(liveStep).some((s) => s.video && s.video.status !== "ready"),
+      );
+      const noQuestions = Object.values(course.quizzes).some((questions) => !questions.length);
+      if (notReady || noQuestions) return problem(409, "not_ready");
+      return save(me, all, {
+        ...course,
+        state: "in_review",
+        submitted: { at: new Date().toISOString(), by: me.name, note },
+        sentBack: null,
+      });
+    }),
+  ),
+
+  http.post("/api/admin/online-courses/:code/review", ({ cookies, params, request }) =>
+    oneAtATime(async () => {
+      const ctx = await found(cookies, params.code, "online.review");
+      if (ctx instanceof Response) return ctx;
+      const { me, all, course } = ctx;
+      const body = await json(request);
+      const comment = typeof body.comment === "string" ? body.comment.trim() : "";
+      const approve = body.decision === "approve";
+      if (!approve && body.decision !== "send_back") return fieldErrors({ decision: "invalid" });
+      if (!approve && (!comment || comment.length > 500))
+        return fieldErrors({ comment: comment ? "commentTooLong" : "commentRequired" });
+      if (course.state !== "in_review") return problem(409, "invalid_status");
+      // Sent back and handed in again since the reviewer read it.
+      if (course.version !== body.version) return problem(409, "version_conflict");
+      const state = approve ? "live" : "editing";
+      const response = await save(me, all, {
+        ...course,
+        state,
+        submitted: null,
+        sentBack: approve ? null : { at: new Date().toISOString(), by: me.name, comment },
+      });
+      await recordAudit(me, {
+        action: approve ? "online_course.approved" : "online_course.sent_back",
+        objectType: "course",
+        objectId: course.code,
+        changes: [{ field: "state", from: course.state, to: state }],
+        ...(approve ? {} : { reason: comment }),
+      });
+      return response;
+    }),
+  ),
+];

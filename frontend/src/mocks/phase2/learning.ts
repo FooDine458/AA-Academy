@@ -15,8 +15,18 @@ import type {
 import { catalog, type CatalogCourse } from "@/features/learning/data";
 import { creditPlayed, playedSeconds, TOP_SPEED, type Played } from "@/features/learning/watch";
 
+import { accessChanges, accessId } from "./access-changes";
 import { pdf } from "./certificates";
 import { lmsCertificates } from "./lms-certificates";
+import {
+  boughtBy,
+  learningOrder,
+  PASS_GRACE_MS,
+  passAfter,
+  settleLearning,
+  type BoughtPass,
+  type Purchase,
+} from "./learning-orders";
 import { isMember } from "./memberships";
 import { percentOf } from "./promotions-pricing";
 import {
@@ -115,14 +125,18 @@ const activePass: LearningPass = {
   courseCount: passOffer.courseCount,
   renewalPriceCents: null,
 };
-const passes: Record<string, LearningPass> = {
-  "gracepass@example.com": {
+/** Ended the day before it is paid, so it can be renewed on whatever day the mocks run. */
+const gracePass = (paidAt = Date.now()): LearningPass => {
+  const end = paidAt - 86_400_000;
+  return {
     ...activePass,
     status: "grace",
-    currentPeriodEnd: at("2026-12-24"),
-    graceUntil: at("2026-12-27"),
+    currentPeriodEnd: new Date(end).toISOString(),
+    graceUntil: new Date(end + PASS_GRACE_MS).toISOString(),
     renewalPriceCents: 1000,
-  },
+  };
+};
+const passes: Record<string, LearningPass> = {
   "cancelledpass@example.com": { ...activePass, status: "cancelled" },
 };
 const offerTo = (email: string) => (email === "nopasssale@example.com" ? null : passOffer);
@@ -143,8 +157,29 @@ const lost: Record<string, "revoked" | "refunded"> = {
   "refunded@example.com": "refunded",
 };
 
-/** What this account may open and has done. */
-async function studentOf(email: string) {
+/** The pass after the months paid here. Null when the last one is over. */
+function paidPass(before: LearningPass | null, bought: BoughtPass): LearningPass | null {
+  const paid = passAfter(before?.currentPeriodEnd ?? null, bought);
+  if (!paid) return before;
+  if (!paid.open) return null;
+  const { end } = paid;
+  const grace = Date.parse(end) <= Date.now();
+  return {
+    ...activePass,
+    status: grace ? "grace" : "active",
+    currentPeriodEnd: end,
+    graceUntil: grace ? new Date(Date.parse(end) + PASS_GRACE_MS).toISOString() : null,
+    renewalPriceCents: grace ? passOffer.priceCents : null,
+  };
+}
+
+/** What this account may open and has done. Settles its open payments, unless that was just done. */
+async function studentOf(email: string, settled = false) {
+  if (!settled) await settleLearning(email);
+  const bought = await boughtBy(
+    email,
+    (code) => catalog.find((c) => c.code === code)!.accessPeriod,
+  );
   const noPass = [
     "empty",
     "phan.sreyneang",
@@ -154,9 +189,16 @@ async function studentOf(email: string) {
     "refunded",
     "nopasssale",
   ];
-  const pass = noPass.includes(email.replace("@example.com", ""))
+  const seedPass = noPass.includes(email.replace("@example.com", ""))
     ? null
-    : (passes[email] ?? activePass);
+    : email === "gracepass@example.com"
+      ? gracePass(bought.pass.months[0] && Date.parse(bought.pass.months[0].sentAt))
+      : (passes[email] ?? activePass);
+  const changes = await accessChanges.read();
+  const changeOf = (code: string | null) => changes[accessId(email, code)];
+  const passRemoved = Boolean(changeOf(null)?.removedAt);
+  const pass = passRemoved ? null : paidPass(seedPass, bought.pass);
+  const removed = (course: CatalogCourse) => Boolean(changeOf(course.code)?.removedAt);
   const { courses: watched } = await watchStore(email).read();
   const seeds = progress
     .filter(({ code }) => only[email]?.includes(code) ?? true)
@@ -171,6 +213,10 @@ async function studentOf(email: string) {
     .map((code) => ({ code, last: undefined, lessons: {} }));
   // Passing the final quiz completes the course: it only opens after everything else. Then an Admin
   // approves the certificate (D41).
+  // A bought course is listed before its first lesson.
+  const unopened = bought.courses
+    .filter(({ code }) => ![...watched, ...quizOnly, ...seeds].some((c) => c.code === code))
+    .map(({ code }): Progress => ({ code, done: 0, status: "not_ready" }));
   const withQuizzes = (p: Progress): Progress => {
     const course = catalog.find((c) => c.code === p.code)!;
     const passed = course.syllabus
@@ -196,16 +242,20 @@ async function studentOf(email: string) {
         lessons: { ...seed?.lessons, ...lessons },
       };
     }),
+    ...unopened,
     ...seeds.filter((p) => ![...watched, ...quizOnly].some((w) => w.code === p.code)),
   ]
     .map(withQuizzes)
     .sort((a, b) => Number(Boolean(a.completedAt)) - Number(Boolean(b.completedAt)));
 
   const access = (course: CatalogCourse): LearningCourse["access"] => {
-    const mine = done.some((p) => p.code === course.code);
+    const mine = seeds.some((p) => p.code === course.code);
+    const paid = bought.courses.find((b) => b.code === course.code);
     const ways: LearningCourse["access"] = [];
     if (mine && course.code === "AI2601-201" && !lost[email])
       ways.push({ source: "purchase", expiresAt: at("2027-03-16") });
+    if (paid?.expiresAt && !paid.lost && !removed(course))
+      ways.push({ source: "purchase", expiresAt: paid.expiresAt });
     if (mine && email === "granted@example.com") ways.push({ source: "grant", expiresAt: null });
     if (pass && course.passEligible) ways.push({ source: "pass", expiresAt: null });
     return ways;
@@ -213,8 +263,10 @@ async function studentOf(email: string) {
   const locked = (course: CatalogCourse): LearningCourse["locked"] =>
     access(course).length > 0 || !done.some((p) => p.code === course.code)
       ? null
-      : (lost[email] ?? "pass_ended");
-  return { pass, access, locked, done };
+      : removed(course)
+        ? "revoked"
+        : (bought.courses.find((b) => b.code === course.code)?.lost ?? lost[email] ?? "pass_ended");
+  return { pass, passRemoved, access, locked, removed, done };
 }
 
 type Student = Awaited<ReturnType<typeof studentOf>>;
@@ -354,7 +406,7 @@ async function libraryOf(email: string): Promise<Library> {
   const percent = await memberPercent(email);
   return {
     pass: student.pass,
-    passOffer: offerTo(email),
+    passOffer: student.passRemoved ? null : offerTo(email),
     courses: catalog.map((course) => libraryCourse(course, student, percent)),
   };
 }
@@ -396,7 +448,7 @@ async function onlineCourse(course: CatalogCourse, email: string): Promise<Onlin
       }),
     })),
     pass: student.pass,
-    passOffer: offerTo(email),
+    passOffer: student.passRemoved ? null : offerTo(email),
     passCategories: catalog.filter((c) => c.passEligible).map((c) => c.category),
   };
 }
@@ -483,6 +535,13 @@ const answersSchema = z.object({ answers: z.record(z.string(), z.array(z.string(
 const ALLOWANCE_SECONDS = 5;
 const CARRY_MS = 10_000;
 
+/** D55, proposed: the time to pay, as for joining the membership. */
+const twoDays = () => new Date(Date.now() + 2 * 86_400_000).toISOString();
+const orderAnswer = (order: Awaited<ReturnType<typeof learningOrder>>) =>
+  order instanceof Response
+    ? order
+    : HttpResponse.json({ payToken: order.payToken }, { status: order.created ? 201 : 200 });
+
 export const learningHandlers: RequestHandler[] = [
   http.get("/api/me/learning", async ({ cookies }) => {
     const me = await requirePermission(cookies, "own.records");
@@ -518,6 +577,58 @@ export const learningHandlers: RequestHandler[] = [
     const course = catalog.find((c) => c.code === params.code);
     if (!course) return problem(404, "course_not_found");
     return HttpResponse.json(await onlineCourse(course, me.email));
+  }),
+
+  http.post("/api/me/online-courses/:code/order", async ({ cookies, params }) => {
+    const me = await requirePermission(cookies, "own.records");
+    if (me instanceof Response) return me;
+    await delay(300);
+    if (me.email === "profilefail@example.com") return problem(500, "server_error");
+    const course = catalog.find((c) => c.code === params.code);
+    if (!course) return problem(404, "course_not_found");
+    const percent = await memberPercent(me.email);
+    return orderAnswer(
+      await learningOrder(me, "online_course", course.code, async () => {
+        const student = await studentOf(me.email, true);
+        if (student.removed(course) || student.locked(course) === "revoked")
+          return problem(409, "access_revoked");
+        if (student.access(course).some((a) => a.source !== "pass"))
+          return problem(409, "already_owned");
+        return {
+          kind: "online_course",
+          courseCode: course.code,
+          title: course.title,
+          priceCents: course.priceCents,
+          member: percent ? { percent, amountCents: percentOf(course.priceCents, percent) } : null,
+          payBy: twoDays(),
+        } satisfies Purchase;
+      }),
+    );
+  }),
+
+  http.post("/api/me/learning-pass/order", async ({ cookies }) => {
+    const me = await requirePermission(cookies, "own.records");
+    if (me instanceof Response) return me;
+    await delay(300);
+    if (me.email === "profilefail@example.com") return problem(500, "server_error");
+    return orderAnswer(
+      await learningOrder(me, "learning_pass", null, async () => {
+        const { pass, passRemoved } = await studentOf(me.email, true);
+        if (passRemoved) return problem(409, "pass_unavailable");
+        const priceCents = pass ? pass.renewalPriceCents : offerTo(me.email)?.priceCents;
+        if (pass && priceCents === null) return problem(409, "already_active");
+        if (priceCents == null) return problem(409, "pass_unavailable");
+        return {
+          kind: "learning_pass",
+          courseCode: null,
+          title: "Learning pass",
+          priceCents,
+          // D35: the member discount never applies to the pass.
+          member: null,
+          payBy: pass?.graceUntil ?? twoDays(),
+        } satisfies Purchase;
+      }),
+    );
   }),
 
   http.get("/api/me/online-courses/:code/lessons/:id", async ({ cookies, params }) => {

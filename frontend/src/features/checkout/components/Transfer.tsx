@@ -21,11 +21,14 @@ export function Transfer({
   order,
   onOrder,
   headingRef,
+  onSending,
 }: {
   payToken: string;
   order: CheckoutOrder;
   onOrder: (order: CheckoutOrder) => void;
   headingRef: HeadingRef;
+  /** For a page with its own method buttons: changing the method now would drop this transfer. */
+  onSending?: (sending: boolean) => void;
 }) {
   const t = useTranslations("Checkout");
   const payment = order.payment!;
@@ -73,6 +76,7 @@ export function Transfer({
   async function send({ transferReference, proof }: TransferForm) {
     if (sending.current) return;
     sending.current = true;
+    onSending?.(true);
     setProblem(null);
     const file = proof?.[0];
     let proofKey: string | undefined;
@@ -80,6 +84,7 @@ export function Transfer({
       if (file) proofKey = await uploadPaymentProof(payToken, file);
     } catch (e) {
       sending.current = false;
+      onSending?.(false);
       if (e instanceof ApiError && (e.body as { code?: string } | null)?.code === "proof_invalid")
         setError("proof", { message: "proofInvalid" }, { shouldFocus: true });
       else if (!(await refresh(e))) setProblem("upload");
@@ -98,6 +103,7 @@ export function Transfer({
       else if (!(await refresh(e))) setProblem("generic");
     }
     sending.current = false;
+    onSending?.(false);
   }
 
   const rows = [
@@ -115,9 +121,9 @@ export function Transfer({
         <Deadline
           at={order.payBy}
           message={(time) =>
-            order.type === "membership"
-              ? t("start.payBy", { time })
-              : t("transfer.heldUntil", { time })
+            order.type === "enrollment" || order.type === "group"
+              ? t("transfer.heldUntil", { time })
+              : t("start.payBy", { time })
           }
         />
       ) : null}

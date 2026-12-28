@@ -381,14 +381,14 @@ Tick a screen when it is built on mocks. The P3 tasks named with it stay open un
 - [x] **P3.0-07b** Video course library (screen 2; P3.1-08)
 - [x] **P3.0-07c** Course page (screen 3; P3.1-08)
 - [x] **P3.0-07d** Learning pass (screen 4; P3.2-07)
-- [ ] **P3.0-07e** Pay for a course and for the pass (screens 5 and 5b; P3.2-07)
+- [x] **P3.0-07e** Pay for a course and for the pass (screens 5 and 5b; P3.2-07)
 - [x] **P3.0-07f** Lesson player, desktop and phone (screens 6 and 9; P3.3-01, 04, 05)
 - [x] **P3.0-07g** Module quiz (screen 7; P3.4-04)
 - [x] **P3.0-07h** Certificates (screen 8; P3.4-06)
-- [ ] **P3.0-07i** Studio sidebar, all courses and review (screen 10; P3.5-01)
-- [ ] **P3.0-07j** Trainer: edit a course (screen 11; P3.1-07, P3.4-03). Trainers write every question themselves: no "generate quiz" feature (user, 2026-12-25).
-- [ ] **P3.0-07k** Trainer: results (screen 12; P3.5-02, 03)
-- [ ] **P3.0-07l** Administrator: course access (screen 13; P3.2-09)
+- [x] **P3.0-07i** Studio sidebar, all courses and review (screen 10; P3.5-01)
+- [x] **P3.0-07j** Trainer: edit a course (screen 11; P3.1-07, P3.4-03). Trainers write every question themselves: no "generate quiz" feature (user, 2026-12-25).
+- [x] **P3.0-07k** Trainer: results (screen 12; P3.5-02, 03)
+- [x] **P3.0-07l** Administrator: course access (screen 13; P3.2-09)
 
 ## P3.1 Course modules, video hosting and lesson management (Weeks 2 to 4)
 

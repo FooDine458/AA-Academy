@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import { getOnlineCourse, type OnlineCourse } from "../api";
@@ -194,7 +195,7 @@ export function Offer({ course }: { course: OnlineCourse }) {
   ].filter((line) => line !== null);
   const [href, action] = next
     ? [stepHref(course.code, next), tLibrary(isStarted(course) ? "resume" : "start")]
-    : !open && locked !== "revoked"
+    : !open && locked !== "revoked" && features.payments
       ? [`/learn/courses/${course.code}/checkout`, t(locked === "expired" ? "buyAgain" : "buy")]
       : [];
 

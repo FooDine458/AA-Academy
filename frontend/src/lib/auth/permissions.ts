@@ -25,6 +25,10 @@ const permissions = {
   "finance.manage": ["finance"],
   "certificates.view": ["coordinator", "admin"],
   "certificates.manage": ["admin"],
+  // Phase 3 (D42, proposed). A trainer only edits their own courses (API).
+  "online.edit": ["trainer", "coordinator", "admin"],
+  "online.review": ["coordinator", "admin"],
+  "access.manage": ["admin"],
   "accounts.manage": ["admin"],
   "system.manage": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;

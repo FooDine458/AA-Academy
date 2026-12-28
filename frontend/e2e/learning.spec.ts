@@ -88,7 +88,7 @@ test("a student compares the learning pass, and a pass holder is not asked to bu
   await page.getByRole("link", { name: "See what your pass covers" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Your learning pass" })).toBeVisible();
   await expect(
-    page.getByText("Payment is due. Access ends 27 Dec 2026.", { exact: true }),
+    page.getByText(/^Payment is due\. Access ends \d{1,2} \w{3,4} \d{4}\.$/),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Renew the pass" })).toBeVisible();
   await expect(page.getByRole("row", { name: /^You pay/ })).toContainText("$10 every month");
@@ -237,7 +237,8 @@ test("a student takes a module quiz, fails it, tries again and passes", async ({
       await expect(page.getByText(`Question ${n + 1} of 5.`)).toBeVisible();
       const answer = n < 2 && wrong ? page.getByRole("radio").nth(1 - n) : null;
       await (answer ?? page.getByRole("radio", { name: RIGHT[n] })).press("Space");
-      if (n < RIGHT.length - 1) await page.getByRole("button", { name: "Next", exact: true }).press("Enter");
+      if (n < RIGHT.length - 1)
+        await page.getByRole("button", { name: "Next", exact: true }).press("Enter");
     }
     await page.getByRole("button", { name: "Finish quiz" }).press("Enter");
     await page.getByRole("dialog").getByRole("button", { name: "Hand in" }).press("Enter");
@@ -375,4 +376,54 @@ test("a course waiting for approval and a student with no certificates", async (
     "href",
     "/en/learn/library",
   );
+});
+
+// P3.0-07e. The mock Bakong pays 10 seconds after the QR code is made.
+test("a student buys a video course by KHQR and starts it", async ({ page }) => {
+  const restore = keepMockData(page);
+  await login(page, "empty@example.com", { next: "/en/learn/courses/TAX2601-101" });
+  try {
+    await page.getByRole("link", { name: "Buy this course" }).click();
+    await expect(page.getByRole("heading", { name: "Pay for your course" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Your order" })).toContainText("$22");
+    await page.getByRole("button", { name: "Show QR code" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Scan with your banking app" })).toBeFocused();
+    await expect(page.getByRole("heading", { name: "The course is yours" })).toBeFocused({
+      timeout: 25_000,
+    });
+    await expect(page.getByText(/You can watch it until/)).toBeVisible();
+    // Coming back does not open a second order.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "The course is yours" })).toBeVisible();
+    await page.getByRole("link", { name: "Start learning" }).click();
+    await expect(page).toHaveURL(/\/learn\/courses\/TAX2601-101\/lessons\//);
+  } finally {
+    await restore();
+  }
+});
+
+test("a student sends a bank transfer for the learning pass and waits", async ({ page }) => {
+  const restore = keepMockData(page);
+  await login(page, "empty@example.com", { next: "/en/learn/pass" });
+  try {
+    await page.getByRole("link", { name: "Get the pass" }).click();
+    await expect(page.getByRole("heading", { name: "Pay for your learning pass" })).toBeVisible();
+    await page.getByRole("button", { name: /^Bank transfer/ }).press("Enter");
+    await page.getByRole("button", { name: "Show bank details" }).click();
+    await page.locator("#transfer-reference").fill("TRF-E2E-PASS");
+    await page.getByRole("button", { name: "Send for checking" }).click();
+    const checking = page.getByRole("heading", { name: "We are checking your transfer" });
+    await expect(checking).toBeFocused({ timeout: 15_000 });
+    await page.reload();
+    await expect(checking).toBeVisible();
+    await page.goto("/en/learn/pass");
+    await expect(page.getByRole("link", { name: "Get the pass" })).toBeVisible();
+  } finally {
+    await restore();
+  }
+});
+
+test("a course that is already open, or was taken away, is not sold", async ({ page }) => {
+  await login(page, "revoked@example.com", { next: "/en/learn/courses/AI2601-201/checkout" });
+  await expect(page.getByRole("heading", { name: "You cannot buy this course" })).toBeVisible();
 });

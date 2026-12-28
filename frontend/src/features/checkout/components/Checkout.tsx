@@ -275,7 +275,7 @@ function Scan({
 }
 
 /** For display only: the API decides when a code has expired. */
-function Countdown({ until }: { until: string }) {
+export function Countdown({ until }: { until: string }) {
   const t = useTranslations("Checkout.scan");
   const secondsLeft = () => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 1000));
   const [left, setLeft] = useState(secondsLeft);
@@ -330,8 +330,17 @@ function Result({
         ? "transferSent"
         : step;
 
-  const next =
-    step === "paid" && user?.role === "student" && type !== "group"
+  const online =
+    type === "online_course"
+      ? { closed: `/learn/courses/${courseCode}`, label: t("next.videoCourse") }
+      : type === "learning_pass"
+        ? { closed: "/learn/pass", label: t("next.pass") }
+        : null;
+  const next = online
+    ? step === "paid"
+      ? { href: "/learn", label: t("next.learning") }
+      : { href: online.closed, label: online.label }
+    : step === "paid" && user?.role === "student" && type !== "group"
       ? type === "membership"
         ? { href: "/account/membership", label: t("next.membership") }
         : { href: "/account/enrollments", label: t("next.enrollments") }

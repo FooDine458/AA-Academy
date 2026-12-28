@@ -1,0 +1,95 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { keepMockData, login } from "./helpers";
+
+// Phase 3, on mocks (D58). Skipped unless NEXT_PUBLIC_FEATURE_LMS is on.
+let restore: () => Promise<void>;
+test.beforeEach(({ page }) => {
+  restore = keepMockData(page);
+});
+test.afterEach(() => restore());
+
+async function open(page: Page, email: string, path: string, heading: string) {
+  await login(page, email, { next: path });
+  const menu = page.getByRole("link", { name: "Online courses", exact: true });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  test.skip((await menu.count()) === 0, "LMS is off");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+}
+
+test("a trainer edits a quiz question, saves it and still has it after a reload", async ({
+  page,
+}) => {
+  await open(page, "trainer@example.com", "/admin/online-courses", "Online courses");
+  await expect(page.getByRole("link", { name: /^Edit / })).toHaveCount(1);
+  await page.getByRole("link", { name: /^Edit / }).click();
+  await page.getByRole("button", { name: "Quiz", exact: true }).press("Enter");
+  await expect(page).toHaveURL(/tab=quiz/);
+
+  const question = page.getByRole("textbox", { name: "Question", exact: true });
+  await question.fill("");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Enter the question.")).toBeVisible();
+  await expect(question).toBeFocused();
+  await question.fill("What makes a prompt clear?");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await page.reload();
+  await expect(question).toHaveValue("What makes a prompt clear?");
+
+  // The seeded video is still processing.
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await page.getByLabel(/What changed/).fill("A clearer question");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("not ready");
+});
+
+test("Trainer Management sends a change back with a comment", async ({ page }) => {
+  await open(page, "coordinator@example.com", "/admin/online-courses", "Online courses");
+  await page.getByRole("button", { name: /^Send back/ }).press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Send back" }).click();
+  await expect(dialog.getByText("Write a comment.")).toBeVisible();
+  await dialog.getByLabel(/Comment/).fill("Please check the dates");
+  await dialog.getByRole("button", { name: "Send back" }).click();
+  await expect(page.getByText(/was sent back\.$/)).toBeFocused();
+  await expect(page.getByText("Sent back: Please check the dates")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Send back/ })).toHaveCount(0);
+});
+
+test("staff read where learners stop", async ({ page }) => {
+  await open(page, "admin@example.com", "/admin/online-courses/AI2601-201/results", "Results");
+  await expect(
+    page.getByRole("heading", { name: /^More people stop at .+ than anywhere else$/ }),
+  ).toBeVisible();
+  await page.getByText("Show as a table").press("Enter");
+  await expect(page.getByRole("table", { name: "Quizzes" }).getByRole("row")).toHaveCount(5);
+});
+
+test("the Administrator extends and removes access with a reason", async ({ page }) => {
+  await open(page, "admin@example.com", "/admin/course-access", "Course access");
+  await page.getByRole("button", { name: /^Manage Tep Borey/ }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Tep Borey" })).toBeFocused();
+  await page.getByRole("button", { name: "Extend by 30 days" }).click();
+  await expect(page.getByText("Enter a reason.")).toBeVisible();
+  await page.getByLabel(/Reason, kept in the log/).fill("Was ill for a month");
+  await page.getByRole("button", { name: "Extend by 30 days" }).click();
+  await expect(page.getByText(/^Tep Borey: .+ extended to/)).toBeFocused();
+
+  await page.getByLabel(/Reason, kept in the log/).fill("Refund approved");
+  await page.getByRole("button", { name: "Remove access" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove access" }).click();
+  await expect(page.getByText(/^Tep Borey: access to .+ removed on/)).toBeFocused();
+  await expect(page.getByRole("button", { name: "Extend by 30 days" })).toHaveCount(0);
+});
+
+test("the Accountant cannot open the online course pages", async ({ page }) => {
+  await login(page, "finance@example.com", { next: "/admin/payments" });
+  for (const path of ["/admin/online-courses", "/admin/course-access"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(
+      /Online courses|Course access/,
+    );
+  }
+});

@@ -14,6 +14,8 @@ import {
   LayoutDashboardIcon,
   PresentationIcon,
   SettingsIcon,
+  TvMinimalPlayIcon,
+  KeyRoundIcon,
   UserCogIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +40,8 @@ export type AdminNavKey =
   | "memberships"
   | "promotions"
   | "certificates"
+  | "online-courses"
+  | "course-access"
   | "users"
   | "settings";
 
@@ -130,6 +134,20 @@ export const adminNav: readonly AdminNavItem[] = [
     Icon: AwardIcon,
     permission: "certificates.view",
     feature: "certificates",
+  },
+  {
+    key: "online-courses",
+    href: "/admin/online-courses",
+    Icon: TvMinimalPlayIcon,
+    permission: "online.edit",
+    feature: "lms",
+  },
+  {
+    key: "course-access",
+    href: "/admin/course-access",
+    Icon: KeyRoundIcon,
+    permission: "access.manage",
+    feature: "lms",
   },
   { key: "users", href: "/admin/users", Icon: UserCogIcon, permission: "accounts.manage" },
   {

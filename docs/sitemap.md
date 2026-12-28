@@ -60,6 +60,8 @@ The site header with its own menu (My learning, Library, Certificates), no foote
 | Video course | `/learn/courses/[code]` | Student | `GET /api/me/online-courses/:code` |
 | Lesson player | `/learn/courses/[code]/lessons/[id]` | Student | `GET /api/me/online-courses/:code/lessons/:lessonId`, `PUT .../progress`, `GET .../files/:fileId`, `GET /api/me/online-courses/:code` (when locked) |
 | Module and final quiz | `/learn/courses/[code]/quizzes/[id]` | Student | `GET /api/me/online-courses/:code/quizzes/:quizId`, `POST .../attempts`, `PUT .../attempts/:attemptId`, `POST .../attempts/:attemptId/submit`, `GET /api/me/online-courses/:code` (when closed) |
+| Pay for a video course | `/learn/courses/[code]/checkout` (`PAYMENTS` flag too) | Student | `GET /api/me/online-courses/:code`, `POST /api/me/online-courses/:code/order`, `GET /api/pay/:payToken`, `POST /api/payments`, `POST /api/payments/transfer`, `POST /api/uploads/payment-proof` |
+| Pay for the learning pass | `/learn/pass/checkout` (`PAYMENTS` flag too) | Student | `GET /api/me/online-courses`, `POST /api/me/learning-pass/order`, and the payment endpoints above |
 | Learning pass | `/learn/pass` | Student | `GET /api/me/online-courses`, `GET /api/membership/plan` (`MEMBERSHIP` flag) |
 | Certificates | `/learn/certificates` | Student | `GET /api/me/learning/certificates`, `GET /api/certificates/:number/pdf`, `GET /api/verify/:token` (check link) |
 
@@ -101,6 +103,8 @@ Built on mocks. Each needs its flag (`frontend/src/lib/features.ts`) and role (`
 | Automatic promotions | `/admin/promotions/automatic`, `/admin/promotions/new`, `/admin/promotions/[id]` | Admin | `PROMOTIONS` |
 | Group registrations | `/admin/promotions/groups`, `/admin/promotions/groups/[id]` | Admin | `PROMOTIONS` |
 | Certificates | `/admin/certificates` | Admin, Coordinator (read-only) | `CERTIFICATES` |
+| Online courses | `/admin/online-courses` (`?status`), `/admin/online-courses/[code]` (`?tab=lessons, quiz, completion, access`), `/admin/online-courses/[code]/results` | Trainer (own courses), Coordinator, Admin | `LMS` |
+| Course access | `/admin/course-access` (`?q, status, open`) | Admin | `LMS` |
 | Settings and audit log | `/admin/settings` (`?tab=general, roles, pricing, notifications, audit`) | Admin | `SYSTEM` |
 
 ## Developer pages (`/dev/..., development only)

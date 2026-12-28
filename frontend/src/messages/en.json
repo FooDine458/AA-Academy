@@ -1353,7 +1353,9 @@
       "type": {
         "enrollment": "Course",
         "group": "Group registration",
-        "membership": "Membership"
+        "membership": "Membership",
+        "online_course": "Video course",
+        "learning_pass": "Learning pass"
       },
       "payment": "Payment",
       "reference": "Reference",
@@ -1464,7 +1466,9 @@
       "promotions": "Promotions",
       "certificates": "Certificates",
       "users": "Users",
-      "settings": "Settings"
+      "settings": "Settings",
+      "online-courses": "Online courses",
+      "course-access": "Course access"
     },
     "sections": {
       "dashboard": "Today’s numbers, latest registrations and courses closing soon.",
@@ -1483,7 +1487,9 @@
       "certificates": "Issue, search and revoke certificates",
       "settings": "Rules that apply to the whole system",
       "audit-log": "Who changed what, and when",
-      "users": "Create staff accounts and assign roles."
+      "users": "Create staff accounts and assign roles.",
+      "online-courses": "Edit, review and follow the online courses.",
+      "course-access": "Who may watch which course, and until when."
     },
     "comingSoon": "Coming soon",
     "comingSoonText": "This section is being built and will appear here soon.",
@@ -3165,7 +3171,8 @@
         "event": "Event",
         "inquiry": "Inquiry",
         "user": "User",
-        "settings": "Settings"
+        "settings": "Settings",
+        "course_access": "Course access"
       },
       "pages": "Audit log pages",
       "previous": "Previous",
@@ -3215,7 +3222,11 @@
         "event_updated": "Updated event",
         "inquiry_closed": "Closed inquiry",
         "reconciliation_uploaded": "Uploaded bank statement",
-        "mismatch_resolved": "Resolved mismatch"
+        "mismatch_resolved": "Resolved mismatch",
+        "online_course_approved": "Approved online course",
+        "online_course_sent_back": "Sent back online course",
+        "access_extended": "Extended course access",
+        "access_removed": "Removed course access"
       },
       "exporting": "Exporting…",
       "exportError": "The export could not be made. Try again.",
@@ -3455,7 +3466,9 @@
         "type": {
           "enrollment": "Enrollment",
           "group": "Group",
-          "membership": "Membership"
+          "membership": "Membership",
+          "online_course": "Video course",
+          "learning_pass": "Learning pass"
         },
         "source": {
           "member": "Member",
@@ -3859,7 +3872,9 @@
       "type": {
         "enrollment": "Enrollment",
         "group": "Group",
-        "membership": "Membership"
+        "membership": "Membership",
+        "online_course": "Video course",
+        "learning_pass": "Learning pass"
       },
       "enrollmentStatus": {
         "pending": "Pending",
@@ -4266,6 +4281,328 @@
         "rate": "Rate",
         "ratePercent": "Rate (%)"
       }
+    },
+    "onlineCourses": {
+      "title": "Online courses",
+      "subtitle": "Learners see the live version until a change is approved.",
+      "searchPlaceholder": "Search course or trainer",
+      "filter": "Status",
+      "filters": {
+        "all": "All",
+        "live": "Live",
+        "in_review": "In review",
+        "editing": "Editing"
+      },
+      "columns": {
+        "course": "Course",
+        "status": "Status",
+        "learners": "Learners",
+        "finished": "Finished",
+        "open": "Open"
+      },
+      "state": {
+        "live": "Live",
+        "editing": "Live, being edited",
+        "in_review": "Live, update in review"
+      },
+      "sentBackComment": "Sent back: {comment}",
+      "edit": "Edit",
+      "editLabel": "Edit {course}",
+      "results": "Results",
+      "resultsLabel": "Results for {course}",
+      "empty": "No online courses yet.",
+      "emptyFiltered": "No courses with this status.",
+      "loadErrorTitle": "The courses could not be loaded",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "close": "Close",
+      "review": {
+        "title": "{course} is waiting for your review",
+        "sentBy": "Sent by {name} on {date}",
+        "oldVersion": "Learners still see the old version.",
+        "sendBack": "Send back",
+        "sendBackLabel": "Send back {course}",
+        "approve": "Approve and go live",
+        "approveLabel": "Approve and go live: {course}"
+      },
+      "dialog": {
+        "approve": {
+          "title": "Approve and go live?",
+          "text": "Learners of {course} see the new version at once. This cannot be undone.",
+          "confirm": "Approve and go live"
+        },
+        "send_back": {
+          "title": "Send back the change?",
+          "text": "{course} stays as it is for learners. The trainer sees your comment.",
+          "confirm": "Send back"
+        },
+        "comment": "Comment",
+        "commentHint": "What should be changed? Up to 500 characters.",
+        "commentRequired": "Write a comment.",
+        "commentTooLong": "Use 500 characters or fewer.",
+        "cancel": "Cancel",
+        "saving": "Saving...",
+        "forbidden": "You are not allowed to review this course.",
+        "generic": "The decision could not be saved. Try again."
+      },
+      "notice": {
+        "approved": "Approved. Learners of {course} now see the new version.",
+        "sentBack": "{course} was sent back.",
+        "decided": "The change to {course} was already decided. The list has been updated."
+      }
+    },
+    "onlineResults": {
+      "title": "Results",
+      "subtitle": "{course}, all learners to {date}",
+      "back": "All courses",
+      "edit": "Edit course",
+      "loading": "Loading results...",
+      "loadError": "The results could not be loaded.",
+      "retry": "Try again",
+      "notFoundTitle": "Course not found",
+      "notFoundText": "It does not exist or you do not have access to it.",
+      "emptyTitle": "No learners yet",
+      "emptyText": "Results show here after the first learner joins.",
+      "stats": {
+        "active": "Active in the last 30 days",
+        "ofLearners": "of {count, plural, one {# learner} other {# learners}}",
+        "lessons": "Lessons finished",
+        "quizPass": "Passed a quiz they took",
+        "finished": "Finished the course"
+      },
+      "stepsTitle": "Learners who finished each step",
+      "drop": {
+        "title": "More people stop at {step} than anywhere else",
+        "text": "{before, plural, one {# learner} other {# learners}} finished the step before it. {after} finished this one."
+      },
+      "chart": {
+        "label": "Chart of learners who finished each step",
+        "tooltip": "{step}: {count}",
+        "quizMark": "Q",
+        "caption": "Learners who finished each step, by module. Q marks a quiz.",
+        "captionDrop": "Learners who finished each step, by module. Q marks a quiz. The arrow and outline mark the biggest drop.",
+        "showTable": "Show as a table",
+        "tableLabel": "Learners who finished each step",
+        "module": "Module",
+        "step": "Step",
+        "finished": "Finished",
+        "moduleNumber": "{number}. {title}",
+        "quizStep": "Quiz: {title}",
+        "biggestDrop": "(biggest drop)"
+      },
+      "quizzes": {
+        "title": "Quizzes",
+        "empty": "This course has no quizzes.",
+        "quiz": "Quiz",
+        "took": "Took it",
+        "firstTry": "Passed first try",
+        "passed": "Passed",
+        "mostMissed": "Most missed question"
+      }
+    },
+    "courseAccess": {
+      "subtitle": "Who can watch which online course, and until when",
+      "searchLabel": "Search students",
+      "searchPlaceholder": "Search name or student ID",
+      "filter": "Status",
+      "all": "All",
+      "status": {
+        "active": "Active",
+        "waiting": "Waiting",
+        "ended": "Ended",
+        "removed": "Removed"
+      },
+      "caption": "Course access",
+      "columns": {
+        "student": "Student",
+        "watch": "Can watch",
+        "until": "Until",
+        "status": "Status",
+        "open": "Open"
+      },
+      "manage": "Manage",
+      "manageLabel": "Manage {name}, {title}",
+      "noEnd": "No end date",
+      "notOpen": "Not open yet",
+      "loading": "Loading course access...",
+      "empty": "No one has course access yet.",
+      "emptyFiltered": "No students match. Clear the search or choose another status.",
+      "loadErrorTitle": "Course access could not be loaded",
+      "loadErrorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "panel": {
+        "close": "Close",
+        "status": "Status",
+        "until": "Until",
+        "paidBy": "Paid by",
+        "granted": "Given by the Academy",
+        "waiting": "Finance is checking the transfer. It opens by itself when the payment is confirmed.",
+        "reason": "Reason, kept in the log",
+        "reasonPlaceholder": "For example: refund approved",
+        "extend": "Extend by {days} days",
+        "remove": "Remove access",
+        "saving": "Saving..."
+      },
+      "confirm": {
+        "title": "Remove access?",
+        "description": "{name} will no longer be able to watch {title}. This cannot be undone.",
+        "cancel": "Cancel",
+        "confirm": "Remove access",
+        "close": "Close"
+      },
+      "extended": "{name}: {title} extended to {date}.",
+      "removed": "{name}: access to {title} removed on {date}.",
+      "errors": {
+        "reasonRequired": "Enter a reason.",
+        "reasonTooLong": "Use 300 characters or fewer.",
+        "changed": "This access changed meanwhile. The list was loaded again. Check it and try again.",
+        "forbidden": "Only the Administrator can change course access.",
+        "generic": "The change could not be saved. Try again."
+      }
+    },
+    "courseEditor": {
+      "back": "All courses",
+      "loading": "Loading the course...",
+      "notFound": "This course was not found.",
+      "loadError": "The course could not be loaded.",
+      "retry": "Try again",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "unsaved": "Unsaved changes",
+      "leave": "You have unsaved changes. Leave without saving?",
+      "loadNewer": "Load the newer version",
+      "tabsLabel": "Course settings",
+      "inReview": "This course is in review, so it cannot be changed until the review is done.",
+      "noEdit": "You can read this course but not change it.",
+      "sentBack": "Sent back by {by} on {date}",
+      "status": {
+        "live": "Live. Learners see this version.",
+        "editing": "Live, with saved edits that learners do not see yet.",
+        "in_review": "In review. Learners keep the current version until the change is approved."
+      },
+      "notice": {
+        "saved": "Changes saved.",
+        "sent": "Sent to the Academic Team. Learners keep the current version until it is approved.",
+        "videoAdded": "Lesson added. The video is processing."
+      },
+      "tabs": {
+        "lessons": "Lessons",
+        "quiz": "Quiz",
+        "completion": "Completion",
+        "access": "Price and access"
+      },
+      "lessons": {
+        "untitled": "Module {number} (no name)",
+        "toFix": "{count, plural, one {# thing to fix} other {# things to fix}}",
+        "allReady": "{count} ready",
+        "moduleName": "Module name",
+        "emptyModule": "No steps yet. Add a lesson video to this module.",
+        "up": "Move {title} up",
+        "down": "Move {title} down",
+        "moved": "{title} is now step {position} of {total}.",
+        "questions": "{count, plural, one {# question} other {# questions}}",
+        "addModule": "Add module",
+        "removeModule": "Remove this module"
+      },
+      "state": {
+        "ready": "Ready",
+        "failed": "Upload failed",
+        "noQuestions": "No questions",
+        "quizFix": "Questions need fixing",
+        "processing": "Processing {percent}%",
+        "captionsKm": "Khmer captions missing",
+        "captionsEn": "English captions missing"
+      },
+      "video": {
+        "title": "Add a lesson video",
+        "file": "Video file",
+        "fileHint": "MP4 or MOV, up to 4 GB",
+        "lessonTitle": "Lesson title",
+        "module": "Module",
+        "sample": "Sample upload: the lesson is created, but the video file is not sent anywhere yet. Unsaved changes are saved first.",
+        "add": "Add video",
+        "readOnly": "Videos cannot be added while the course is read-only.",
+        "progress": "Processing {title}",
+        "processed": "{percent}% processed. The old version stays live until this one is approved."
+      },
+      "quiz": {
+        "none": "This course has no quiz.",
+        "choose": "Quiz",
+        "numbers": "Question",
+        "number": "Question {number}",
+        "addQuestion": "Add question",
+        "empty": "This quiz has no questions yet.",
+        "question": "Question",
+        "kind": "Kind of question",
+        "single": "One right answer",
+        "multiple": "More than one right answer",
+        "answers": "Answers. Mark the right one.",
+        "right": "Answer {number} is right",
+        "answer": "Answer {number}",
+        "removeAnswer": "Remove answer {number}",
+        "addAnswer": "Add answer",
+        "lookAgain": "What to look at again",
+        "lookAgainHint": "Shown to a learner after a wrong answer. Optional.",
+        "removeQuestion": "Remove question {number}"
+      },
+      "completion": {
+        "title": "When is the course finished?",
+        "watched": "A lesson counts at",
+        "watchedOption": "{percent}% watched",
+        "pass": "Pass mark for quizzes",
+        "tries": "Tries per day",
+        "noLimit": "No limit",
+        "sentence": "At {percent}%, learners need {need} of {total} in a module quiz and {finalNeed} of {finalTotal} in the final quiz.",
+        "listIntro": "At {percent}%, learners need:",
+        "listItem": "{title}: {need} of {total}",
+        "approve": "Academic Team approves each certificate before it is issued"
+      },
+      "sale": {
+        "title": "Who can watch?",
+        "adminOnly": "Only an administrator can change these.",
+        "price": "Price for one course",
+        "access": "Access after buying",
+        "day": "{count, plural, one {# day} other {# days}}",
+        "month": "{count, plural, one {# month} other {# months}}",
+        "pass": "Learning pass",
+        "included": "Included",
+        "notIncluded": "Not included",
+        "preview": "Free preview",
+        "none": "None"
+      },
+      "send": {
+        "open": "Send for review",
+        "title": "Send for review",
+        "text": "Unsaved changes are saved first. You cannot edit while the Academic Team reviews.",
+        "note": "What changed?",
+        "noteHint": "Up to 500 characters.",
+        "cancel": "Cancel",
+        "confirm": "Send",
+        "sending": "Sending...",
+        "close": "Close"
+      },
+      "errors": {
+        "titleRequired": "Enter a name.",
+        "titleTooLong": "Use at most 120 characters.",
+        "textRequired": "Enter the question.",
+        "textTooLong": "Use at most 500 characters.",
+        "optionRequired": "Enter the answer or remove it.",
+        "optionTooLong": "Use at most 200 characters.",
+        "optionsCount": "Give 2 to 6 answers.",
+        "rightRequired": "Mark the right answer.",
+        "rightOne": "Mark only one right answer.",
+        "videoType": "Choose an MP4 or MOV video.",
+        "videoSize": "The video must be larger than 0 and at most 4 GB.",
+        "noteRequired": "Say what changed.",
+        "noteTooLong": "Use at most 500 characters.",
+        "invalid": "Some fields need fixing before this can be saved.",
+        "version_conflict": "Someone else saved a newer version. Your text is still here. Loading the newer version loses your unsaved changes.",
+        "in_review": "This course is now in review and cannot be changed.",
+        "not_ready": "This course is not ready. A video is still processing or failed, a module has no lessons, or a quiz has no questions.",
+        "nothing_to_review": "There is nothing to review: no changes were saved since the live version.",
+        "forbidden": "You are not allowed to do this.",
+        "generic": "That did not work. Try again."
+      }
     }
   },
   "Search": {
@@ -4355,7 +4692,9 @@
         "title": "Payment received",
         "enrollment": "We received your payment for this course. We sent the details to your email.",
         "group": "We received the payment for your group. We sent the details to your email.",
-        "membership": "We received your membership payment. My membership shows its current status."
+        "membership": "We received your membership payment. My membership shows its current status.",
+        "online_course": "We received your payment for this video course. My learning shows it.",
+        "learning_pass": "We received your payment for the learning pass. My learning shows it."
       },
       "checking": {
         "title": "We are checking your payment",
@@ -4383,7 +4722,10 @@
       "enrollments": "My enrollments",
       "join": "See membership",
       "enroll": "Enroll again",
-      "courses": "Browse courses"
+      "courses": "Browse courses",
+      "learning": "My learning",
+      "videoCourse": "See the video course",
+      "pass": "See the learning pass"
     },
     "summary": {
       "title": "Order summary",
@@ -4903,6 +5245,53 @@
         "quizzes": "Pass the module quizzes",
         "final": "Pass the final quiz",
         "approval": "Academic Team approval"
+      }
+    },
+    "pay": {
+      "lead": "Pay with Bakong KHQR or by bank transfer.",
+      "loading": "Loading your order…",
+      "method": "Payment method",
+      "summary": "Your order",
+      "methods": {
+        "khqr": {
+          "name": "KHQR",
+          "note": "Opens within a minute"
+        },
+        "bank_transfer": {
+          "name": "Bank transfer",
+          "note": "Checked by our finance team"
+        }
+      },
+      "normal": "Normal price",
+      "member": "Member discount",
+      "reference": "Reference",
+      "scanTitle": "Scan with your banking app",
+      "switchHint": "If you already paid or sent the transfer, do not change the payment method.",
+      "receipt": "We sent the receipt to your email.",
+      "startLearning": "Start learning",
+      "toLearning": "Go to My learning",
+      "startAgain": "Start again",
+      "contact": "Contact us",
+      "notForSale": "You cannot buy this course",
+      "rejected": "We closed this order. The reason is in the email we sent you. If money left your account, do not pay again: contact us with the reference and payment ID.",
+      "course": {
+        "title": "Pay for your course",
+        "due": "Total",
+        "scanText": "The amount is already filled in: <b>{amount}</b>. Your course opens as soon as the bank confirms, usually within a minute.",
+        "notYet": "The course opens once the payment is confirmed.",
+        "done": "The course is yours",
+        "until": "You can watch it until {date}."
+      },
+      "pass": {
+        "title": "Pay for your learning pass",
+        "tile": "Pass",
+        "name": "Learning pass",
+        "terms": "One month. Opens {categories}. You pay each month yourself, and nothing is charged automatically.",
+        "due": "Due today",
+        "scanText": "The amount is already filled in: <b>{amount}</b>. Your learning pass opens as soon as the bank confirms, usually within a minute.",
+        "notYet": "The pass opens once the payment is confirmed.",
+        "done": "Your pass is active",
+        "until": "{categories} are open until {date}."
       }
     }
   }
