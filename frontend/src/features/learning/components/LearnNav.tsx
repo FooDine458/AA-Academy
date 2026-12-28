@@ -12,7 +12,7 @@ const ITEMS = [
   { href: "/learn/certificates", key: "certificates" },
 ] as const;
 
-/** The pages of the online LMS: in the site header, and as a row under it below lg. */
+/** The pages of the online LMS: in the site header, and as a row under it below xl. */
 export function LearnNav({ className }: { className?: string }) {
   const t = useTranslations("Learn.header");
   const pathname = usePathname();
@@ -24,13 +24,13 @@ export function LearnNav({ className }: { className?: string }) {
             pathname === href ||
             (key === "library" && /^\/learn\/(?:courses|pass)(?:\/|$)/.test(pathname));
           return (
-            <li key={key} className="max-lg:flex-1">
+            <li key={key} className="max-xl:flex-1">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   navItemClass,
-                  "max-lg:h-11 max-lg:w-full max-lg:justify-center max-lg:px-2 max-lg:whitespace-nowrap",
+                  "max-xl:h-11 max-xl:w-full max-xl:justify-center max-xl:px-2 max-xl:whitespace-nowrap",
                   active && navActiveClass,
                 )}
               >

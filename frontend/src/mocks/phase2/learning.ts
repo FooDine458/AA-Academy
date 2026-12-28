@@ -2,6 +2,7 @@ import { delay, http, HttpResponse, type RequestHandler } from "msw";
 import { z } from "zod";
 
 import type {
+  LearningCertificates,
   LearningCourse,
   LearningPass,
   LearningStep,
@@ -15,8 +16,20 @@ import { catalog, type CatalogCourse } from "@/features/learning/data";
 import { creditPlayed, playedSeconds, TOP_SPEED, type Played } from "@/features/learning/watch";
 
 import { pdf } from "./certificates";
+import { lmsCertificates } from "./lms-certificates";
 import { isMember } from "./memberships";
 import { percentOf } from "./promotions-pricing";
+import {
+  answersFit,
+  newTry,
+  oneAtATime,
+  openTry,
+  passedTry,
+  quizView,
+  sameAnswers,
+  triesLeft,
+  triesStore,
+} from "./quizzes";
 import { mockStore, problem, requirePermission } from "./store";
 import { readSettings } from "./system";
 
@@ -42,6 +55,8 @@ type Watching = {
   lessons: Record<string, { position: number; played: Played[] }>;
 };
 type Progress = Partial<Watching> & {
+  /** Ids of the quizzes passed since. */
+  passed?: string[];
   code: string;
   done: number;
   completedAt?: string;
@@ -85,6 +100,7 @@ function doneSteps(course: CatalogCourse, mine: Progress | undefined) {
       .filter(
         (s, i) =>
           i < (mine?.done ?? 0) ||
+          mine?.passed?.includes(s.id) ||
           (s.kind === "lesson" &&
             playedSeconds(mine?.lessons?.[s.id]?.played ?? []) >= required(s.durationSeconds)),
       )
@@ -145,19 +161,45 @@ async function studentOf(email: string) {
   const seeds = progress
     .filter(({ code }) => only[email]?.includes(code) ?? true)
     .map((p) =>
-      email === "waiting@example.com" ? { ...p, status: "awaiting_approval" as const } : p,
+      email === "waiting@example.com"
+        ? { ...p, status: "awaiting_approval" as const, completedAt: at("2026-12-24") }
+        : p,
     );
+  const tries = await triesStore(email).read();
+  const quizOnly = [...new Set(Object.keys(tries).map((key) => key.split("/")[0]!))]
+    .filter((code) => !watched.some((w) => w.code === code))
+    .map((code) => ({ code, last: undefined, lessons: {} }));
+  // Passing the final quiz completes the course: it only opens after everything else. Then an Admin
+  // approves the certificate (D41).
+  const withQuizzes = (p: Progress): Progress => {
+    const course = catalog.find((c) => c.code === p.code)!;
+    const passed = course.syllabus
+      .flatMap((m) => m.steps)
+      .filter((s) => passedTry(tries[`${p.code}/${s.id}`]))
+      .map((s) => s.id);
+    const final = passedTry(tries[`${p.code}/${course.syllabus.at(-1)!.steps.at(-1)!.id}`]);
+    return {
+      ...p,
+      passed,
+      ...(final && !p.completedAt
+        ? { completedAt: final.submittedAt!, status: "awaiting_approval" as const }
+        : {}),
+    };
+  };
   const done: Progress[] = [
-    ...watched.map(({ code, last, lessons }) => {
+    // shortcut: a try does not become the step opened last; the backend keeps one order for both.
+    ...[...watched, ...quizOnly].map(({ code, last, lessons }) => {
       const seed = seeds.find((p) => p.code === code);
       return {
         ...(seed ?? { code, done: 0, status: "not_ready" as const }),
-        last,
+        last: last ?? seed?.last,
         lessons: { ...seed?.lessons, ...lessons },
       };
     }),
-    ...seeds.filter((p) => !watched.some((w) => w.code === p.code)),
-  ].sort((a, b) => Number(Boolean(a.completedAt)) - Number(Boolean(b.completedAt)));
+    ...seeds.filter((p) => ![...watched, ...quizOnly].some((w) => w.code === p.code)),
+  ]
+    .map(withQuizzes)
+    .sort((a, b) => Number(Boolean(a.completedAt)) - Number(Boolean(b.completedAt)));
 
   const access = (course: CatalogCourse): LearningCourse["access"] => {
     const mine = done.some((p) => p.code === course.code);
@@ -250,6 +292,34 @@ async function learningOf(email: string): Promise<MyLearning> {
       const course = catalog.find((c) => c.code === mine.code)!;
       return { ...progressOf(course, student), certificate: certificateOf(course, mine) };
     }),
+  };
+}
+
+async function certificatesOf(email: string, origin: string): Promise<LearningCertificates> {
+  const { courses } = await learningOf(email);
+  const issued = new Set(
+    courses.filter((c) => c.certificate.status === "issued").map((c) => c.code),
+  );
+  return {
+    certificates: lmsCertificates
+      .filter((c) => issued.has(c.courseCode))
+      .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt) || b.number.localeCompare(a.number))
+      .map((c) => ({
+        number: c.number,
+        status: c.status,
+        courseCode: c.courseCode,
+        courseTitle: c.courseTitle,
+        category: c.category,
+        studentName: c.studentName,
+        trainerName: c.trainerName,
+        completedAt: c.completedAt,
+        issuedAt: c.issuedAt,
+        revokedAt: c.revokedAt,
+        lessons: c.lessons,
+        quizzes: c.quizzes,
+        verificationUrl: `${origin}/verify/${c.token}`,
+      })),
+    next: courses.find((c) => c.certificate.status !== "issued") ?? null,
   };
 }
 
@@ -366,6 +436,44 @@ async function openLesson(
   return { me, course, syllabus, moduleNumber: moduleIndex + 1, step, state };
 }
 
+/** The quiz this student may take, or the error to return. Every quiz endpoint asks this. */
+async function openQuiz(
+  cookies: Parameters<typeof requirePermission>[0],
+  params: Record<string, string | readonly string[] | undefined>,
+) {
+  const me = await requirePermission(cookies, "own.records");
+  if (me instanceof Response) return me;
+  if (me.email === "profilefail@example.com") return problem(500, "server_error");
+  const course = catalog.find((c) => c.code === params.code);
+  if (!course) return problem(404, "course_not_found");
+  const { syllabus, access } = await onlineCourse(course, me.email);
+  const step = syllabus
+    .flatMap((m) => m.steps)
+    .find((s) => s.kind === "quiz" && s.id === params.id);
+  if (!step) return problem(404, "quiz_not_found");
+  if (access.length === 0) return problem(403, "no_access");
+  if (step.state === "locked") return problem(403, "quiz_locked");
+  const store = triesStore(me.email);
+  const all = await store.read();
+  const key = `${course.code}/${step.id}`;
+  const tries = all[key] ?? [];
+  return {
+    tries,
+    step,
+    done: step.state === "done",
+    save: (next: typeof tries) => store.write({ ...all, [key]: next }),
+    /** Read again after a write: a pass changes the course. */
+    view: async (attemptId?: string) => {
+      const now = (await store.read())[key] ?? [];
+      const { syllabus } = await onlineCourse(course, me.email);
+      const { state } = syllabus.flatMap((m) => m.steps).find((s) => s.id === step.id)!;
+      const shown = now.find((a) => a.id === attemptId);
+      return HttpResponse.json(quizView(course, syllabus, step, state === "done", now, shown));
+    },
+  };
+}
+const answersSchema = z.object({ answers: z.record(z.string(), z.array(z.string()).max(50)) });
+
 // One allowance for a slow connection, and how much unused time a later save may still use.
 const ALLOWANCE_SECONDS = 5;
 const CARRY_MS = 10_000;
@@ -377,6 +485,16 @@ export const learningHandlers: RequestHandler[] = [
     await delay(300);
     if (me.email === "profilefail@example.com") return problem(500, "server_error");
     return HttpResponse.json(await learningOf(me.email));
+  }),
+
+  http.get("/api/me/learning/certificates", async ({ cookies, request }) => {
+    const me = await requirePermission(cookies, "own.records");
+    if (me instanceof Response) return me;
+    await delay(300);
+    if (me.email === "profilefail@example.com") return problem(500, "server_error");
+    return HttpResponse.json(await certificatesOf(me.email, new URL(request.url).origin), {
+      headers: { "Cache-Control": "no-store" },
+    });
   }),
 
   http.get("/api/me/online-courses", async ({ cookies }) => {
@@ -502,5 +620,65 @@ export const learningHandlers: RequestHandler[] = [
         },
       });
     },
+  ),
+
+  http.get("/api/me/online-courses/:code/quizzes/:id", async ({ cookies, params }) => {
+    await delay(300);
+    const found = await openQuiz(cookies, params);
+    return found instanceof Response ? found : found.view();
+  }),
+
+  http.post("/api/me/online-courses/:code/quizzes/:id/attempts", ({ cookies, params }) =>
+    oneAtATime(async () => {
+      const found = await openQuiz(cookies, params);
+      if (found instanceof Response) return found;
+      const { tries, step, done, save, view } = found;
+      if (done) return problem(409, "already_passed");
+      if (!openTry(tries)) {
+        if (triesLeft(tries) === 0) return problem(409, "no_tries_left");
+        await save([...tries, newTry(step)]);
+      }
+      return view();
+    }),
+  ),
+
+  http.put(
+    "/api/me/online-courses/:code/quizzes/:id/attempts/:attemptId",
+    ({ cookies, params, request }) =>
+      oneAtATime(async () => {
+        const found = await openQuiz(cookies, params);
+        if (found instanceof Response) return found;
+        const { tries, save } = found;
+        const attempt = tries.find((a) => a.id === params.attemptId);
+        if (!attempt) return problem(404, "attempt_not_found");
+        if (attempt.submittedAt) return problem(409, "attempt_closed");
+        const parsed = answersSchema.safeParse(await request.json().catch(() => null));
+        if (!parsed.success || !answersFit(attempt, parsed.data.answers, false))
+          return problem(400, "validation_error");
+        const { answers } = parsed.data;
+        await save(tries.map((a) => (a === attempt ? { ...a, answers } : a)));
+        return new HttpResponse(null, { status: 204 });
+      }),
+  ),
+
+  http.post(
+    "/api/me/online-courses/:code/quizzes/:id/attempts/:attemptId/submit",
+    ({ cookies, params, request }) =>
+      oneAtATime(async () => {
+        const found = await openQuiz(cookies, params);
+        if (found instanceof Response) return found;
+        const { tries, save, view } = found;
+        const attempt = tries.find((a) => a.id === params.attemptId);
+        if (!attempt) return problem(404, "attempt_not_found");
+        const parsed = answersSchema.safeParse(await request.json().catch(() => null));
+        if (!parsed.success || !answersFit(attempt, parsed.data.answers, true))
+          return problem(400, "validation_error");
+        const { answers } = parsed.data;
+        if (!attempt.submittedAt) {
+          const submittedAt = new Date().toISOString();
+          await save(tries.map((a) => (a === attempt ? { ...a, answers, submittedAt } : a)));
+        } else if (!sameAnswers(attempt, answers)) return problem(409, "attempt_closed");
+        return view(attempt.id);
+      }),
   ),
 ];

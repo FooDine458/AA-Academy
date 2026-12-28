@@ -1,5 +1,5 @@
 import type { Messages } from "next-intl";
-import { GraduationCap, Info, Star, Mail } from "lucide-react";
+import { BookOpen, GraduationCap, Info, Star, Mail } from "lucide-react";
 import type { SVGProps } from "react";
 
 import { features } from "@/lib/features";
@@ -38,6 +38,9 @@ export const mainNav: NavEntry[] = [
       ...(features.certificates ? [{ key: "verify" as const, href: "/verify" }] : []),
     ],
   },
+  ...(features.lms
+    ? [{ key: "myLearning" as const, href: "/learn", icon: BookOpen }]
+    : []),
   { key: "membership", icon: Star, href: "/membership" },
   { key: "contact", icon: Mail, href: "/contact" },
 ];

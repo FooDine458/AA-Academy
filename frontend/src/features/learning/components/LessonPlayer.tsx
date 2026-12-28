@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeftIcon, PauseIcon, PlayIcon } from "lucide-react";
+import { PauseIcon, PlayIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -16,6 +16,7 @@ import { stepHref } from "../steps";
 import { usePlayback } from "../usePlayback";
 import { TOP_SPEED } from "../watch";
 import { FocusHeading } from "./FocusHeading";
+import { ON_DARK, PlayerBar, RED } from "./PlayerBar";
 import { SampleVideo } from "./SampleVideo";
 
 const SPEEDS = [1, 1.25, TOP_SPEED, 0.75];
@@ -24,9 +25,7 @@ type Quality = (typeof QUALITIES)[number];
 const after = <T,>(list: readonly T[], value: T) => list[(list.indexOf(value) + 1) % list.length]!;
 
 const FOCUS = "outline-none focus-visible:ring-3 focus-visible:ring-ring";
-const ON_DARK = "outline-none focus-visible:ring-3 focus-visible:ring-white/70";
 const CONTROL = cn("min-h-11 rounded-md px-3 text-[15px] whitespace-nowrap", ON_DARK);
-const RED = "border-0 bg-lms-red px-[26px] text-base font-bold shadow-none hover:bg-lms-red-deep";
 const TEXT_LINK = cn(
   "inline-flex min-h-11 items-center rounded-md text-[15px] font-semibold underline underline-offset-3",
   FOCUS,
@@ -66,25 +65,14 @@ export function LessonPlayer({
   return (
     // The bar at the bottom of a phone must not cover what has the focus.
     <div className="max-[701px]:[&_:is(a,button,input)]:scroll-mb-28">
-      <div className="flex items-center gap-x-7 gap-y-2.5 rounded-[22px] bg-lms-dark text-white max-[701px]:gap-1 max-[701px]:py-1 max-[701px]:pr-4 max-[701px]:pl-1.5 min-[701px]:flex-wrap min-[701px]:justify-between min-[701px]:px-6 min-[701px]:py-3">
-        <Link
-          href="/learn"
-          className={cn(
-            "inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-md text-[15px] font-semibold max-[701px]:w-11 max-[701px]:justify-center",
-            ON_DARK,
-          )}
-        >
-          <ChevronLeftIcon aria-hidden="true" className="size-5" />
-          <span className="max-[701px]:sr-only">{tHeader("myLearning")}</span>
-        </Link>
-        <p className="min-w-0 truncate text-base font-bold">{lesson.courseTitle}</p>
+      <PlayerBar href="/learn" back={tHeader("myLearning")} title={lesson.courseTitle}>
         <p className="text-[15px] text-lms-dark-muted max-[701px]:hidden">
           {tHome("steps", {
             done: steps.filter((s) => s.state === "done").length,
             total: steps.length,
           })}
         </p>
-      </div>
+      </PlayerBar>
 
       <div className="mt-5 flex flex-wrap items-start gap-x-8 gap-y-10 max-[701px]:gap-y-0">
         <div className="min-w-0 flex-[999_1_560px] max-[701px]:basis-full">

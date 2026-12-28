@@ -21,6 +21,18 @@ export function useShortDate() {
   return (iso: string) => format.format(new Date(iso));
 }
 
+/** "2 December 2026", as on the certificate. */
+export function useLongDate() {
+  const locale = useLocale();
+  const format = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Phnom_Penh",
+  });
+  return (iso: string) => format.format(new Date(iso));
+}
+
 /** 8160 seconds as hours and minutes, for "2 h 16 min". */
 export function hoursMinutes(seconds: number) {
   const minutes = Math.round(seconds / 60);

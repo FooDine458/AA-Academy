@@ -17,12 +17,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
+import { features } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { currentLink, isActive, isGroup, isLink, mainNav } from "./nav-items";
 
-// Navigation below lg: a full-height sheet with every link visible (no nested menus on touch).
+// Navigation below lg (xl with the LMS): a full-height sheet with every link visible (no nested menus on touch).
 // `account` replaces the session-driven Login / My account part (the dev member header passes its own).
 export function MobileNav({ account }: { account?: ReactNode }) {
   const t = useTranslations("Nav");
@@ -31,7 +32,12 @@ export function MobileNav({ account }: { account?: ReactNode }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("openMenu")}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={features.lms ? "xl:hidden" : "lg:hidden"}
+          aria-label={t("openMenu")}
+        >
           <MenuIcon className="size-6" />
         </Button>
       </SheetTrigger>

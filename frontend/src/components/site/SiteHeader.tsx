@@ -7,6 +7,7 @@ import { LocaleSwitcher } from "./LocaleSwitcher";
 import { Logo } from "./Logo";
 import { MainNav } from "./MainNav";
 import { MobileNav } from "./MobileNav";
+import { features } from "@/lib/features";
 
 /** `nav` replaces the main navigation on the pages of the online LMS. */
 export function SiteHeader({ nav }: { nav?: ReactNode }) {
@@ -24,7 +25,10 @@ export function SiteHeader({ nav }: { nav?: ReactNode }) {
         {/* Main nav sits beside the logo; search, language and login stay on the right. */}
         <div className="flex items-center gap-6">
           <Logo />
-          <div className="hidden lg:block">{nav ?? <MainNav />}</div>
+          {/* The LMS adds a fifth item, so its header needs the wider breakpoint. */}
+          <div className={features.lms ? "hidden xl:block" : "hidden lg:block"}>
+            {nav ?? <MainNav />}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">

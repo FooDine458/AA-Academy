@@ -192,7 +192,187 @@ test("the public catalog mixes in the video courses", async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/login\?next=%2Fen%2Flearn%2Fcourses%2FTAX2601-101$/);
 });
 
+test("My learning is in the main navigation on desktop and mobile", async ({ page }) => {
+  await page.goto("/en/about");
+  const desktop = page.getByRole("navigation", { name: "Main navigation" });
+  const link = desktop.getByRole("link", { name: "My learning" });
+  test.skip((await link.count()) === 0, "LMS is off");
+  await expect(link).toHaveAttribute("href", "/en/learn");
+
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByRole("button", { name: "Open menu" }).press("Enter");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "My learning" }),
+  ).toHaveAttribute("href", "/en/learn");
+});
+
 test("the learning pages ask for a login first", async ({ page }) => {
   await page.goto("/en/learn");
   await expect(page).toHaveURL(/\/en\/login\?next=%2Fen%2Flearn$/);
+});
+
+test("a student takes a module quiz, fails it, tries again and passes", async ({ page }) => {
+  const restore = keepMockData(page);
+  // No other test takes the quizzes of this student.
+  await login(page, "nhem.dalin@example.com", {
+    next: "/en/learn/courses/AI2601-201/quizzes/quiz-decks",
+  });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toBeVisible();
+  test.skip((await page.getByRole("navigation", { name: "Learning" }).count()) === 0, "LMS is off");
+
+  const RIGHT = [
+    "One idea",
+    "Say which slide matters most and set the limit again",
+    "Sales grew because repeat customers came back",
+    "Check it against the source document",
+    "Before asking for any slides",
+  ];
+  const take = async (from: number, wrong?: string) => {
+    for (let n = from; n < RIGHT.length; n++) {
+      await expect(page.getByText(`Question ${n + 1} of 5.`)).toBeVisible();
+      const answer = n < 2 && wrong ? page.getByRole("radio").nth(1 - n) : null;
+      await (answer ?? page.getByRole("radio", { name: RIGHT[n] })).press("Space");
+      if (n < RIGHT.length - 1) await page.getByRole("button", { name: "Next", exact: true }).press("Enter");
+    }
+    await page.getByRole("button", { name: "Finish quiz" }).press("Enter");
+    await page.getByRole("dialog").getByRole("button", { name: "Hand in" }).press("Enter");
+  };
+
+  try {
+    await expect(title).toHaveText("What should each slide carry?");
+    await expect(page.getByText("Try 1 of 3")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+    const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.ok());
+    await page.getByRole("radio", { name: "Three bullet points" }).press("Space");
+    await saved;
+    await page.getByRole("button", { name: "Next", exact: true }).press("Enter");
+    await expect(title).toBeFocused();
+    // A reload opens the first question without an answer.
+    await page.reload();
+    await expect(title).toHaveText(/^You ask AI for a five-slide deck/);
+    await page.getByRole("button", { name: "Previous" }).press("Enter");
+    await expect(page.getByRole("radio", { name: "Three bullet points" })).toBeChecked();
+    await page.getByRole("button", { name: "Next", exact: true }).press("Enter");
+    await take(1, "wrong");
+
+    await expect(title).toHaveText("3 of 5 right");
+    await expect(title).toBeFocused();
+    await expect(page.getByText("You need 4 to pass. You have 2 tries left today.")).toBeVisible();
+    await expect(page.getByText(/^Look again at: One idea per slide/)).toBeVisible();
+    await expect(page.getByText("One idea", { exact: true })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Try again" }).press("Enter");
+    await expect(page.getByText("Try 2 of 3")).toBeVisible();
+    await take(0);
+    await expect(title).toHaveText("5 of 5 right");
+    await page.getByRole("link", { name: "Back to the lessons" }).press("Enter");
+    await expect(title).toHaveText("Practical AI for Everyday Work");
+  } finally {
+    await restore();
+  }
+});
+
+test("the final quiz stays locked until the rest is done", async ({ page }) => {
+  await login(page, "student@example.com", {
+    next: "/en/learn/courses/AI2601-201/quizzes/final-quiz",
+  });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toBeVisible();
+  test.skip((await page.getByRole("navigation", { name: "Learning" }).count()) === 0, "LMS is off");
+  await expect(title).toHaveText("The final quiz is still locked");
+  await page.goto("/en/learn/courses/AI2601-201/quizzes/none");
+  await expect(title).toHaveText("Quiz not found");
+});
+
+test("a student downloads, copies and checks their online certificate", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await login(page, "student@example.com", { next: "/en/learn/certificates" });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toBeVisible();
+  test.skip((await page.getByRole("navigation", { name: "Learning" }).count()) === 0, "LMS is off");
+
+  await expect(title).toHaveText("Certificates");
+  await expect(page.getByRole("img", { name: "Sample verification code" })).toBeVisible();
+  await expect(
+    page.getByText("Certificate CERT-2026-00012 for Cybersecurity Basics for Every Employee"),
+  ).toBeAttached();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Cybersecurity Basics for Every Employee" }),
+  ).toBeVisible();
+  await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 Dec 2026", { exact: true })).toBeVisible();
+  await expect(page.getByText("CERT-2026-00012", { exact: true }).last()).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^Download PDF/ }).press("Enter");
+  expect((await download).suggestedFilename()).toBe("CERT-2026-00012.pdf");
+
+  await page.getByRole("button", { name: /^Copy the check link/ }).press("Enter");
+  await expect(page.getByRole("button", { name: /^Link copied/ })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /\/verify\/demo-CERT-2026-00012$/,
+  );
+
+  const next = page.getByRole("region", { name: "Next: Practical AI for Everyday Work" });
+  await expect(next).toBeVisible();
+  await expect(
+    next.getByText(
+      "Finish your lessons and quizzes. The Academic Team then approves your certificate, usually within two working days.",
+    ),
+  ).toBeVisible();
+  const row = (name: string) => next.getByRole("listitem").filter({ hasText: name });
+  await expect(row("Watch the lessons")).toContainText("7 of 12");
+  await expect(row("Pass the module quizzes")).toContainText("2 of 3");
+  await expect(row("Pass the final quiz")).toContainText("0 of 1");
+  await expect(row("Academic Team approval")).toContainText("0 of 1");
+  await expect(next.getByRole("link", { name: "Resume the course" })).toHaveAttribute(
+    "href",
+    "/en/learn/courses/AI2601-201/lessons/building-the-slides",
+  );
+
+  await page.goto("/en/verify/demo-CERT-2026-00012");
+  await expect(page.getByRole("heading", { name: "Valid", exact: true })).toBeVisible();
+  await expect(page.getByText("Cybersecurity Basics for Every Employee")).toBeVisible();
+});
+
+test("a course waiting for approval and a student with no certificates", async ({ page }) => {
+  await login(page, "waiting@example.com", { next: "/en/learn/certificates" });
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toBeVisible();
+  test.skip((await page.getByRole("navigation", { name: "Learning" }).count()) === 0, "LMS is off");
+
+  const next = page.getByRole("region", {
+    name: "Next: Cybersecurity Basics for Every Employee",
+  });
+  await expect(next).toBeVisible();
+  await expect(
+    next.getByText(
+      "Your lessons and quizzes are done. The Academic Team is checking your certificate, usually within two working days.",
+    ),
+  ).toBeVisible();
+  const row = (name: string) => next.getByRole("listitem").filter({ hasText: name });
+  await expect(row("Watch the lessons")).toContainText("6 of 6");
+  await expect(row("Pass the module quizzes")).toContainText("1 of 1");
+  await expect(row("Pass the final quiz")).toContainText("1 of 1");
+  await expect(row("Academic Team approval")).toContainText("0 of 1");
+  await expect(next.getByRole("link", { name: "Open the course" })).toHaveAttribute(
+    "href",
+    "/en/learn/courses/IT2601-201",
+  );
+  await expect(page.getByRole("heading", { name: "No certificates yet" })).toBeVisible();
+
+  await page.context().clearCookies();
+  await login(page, "empty@example.com", { next: "/en/learn/certificates" });
+  await expect(title).toHaveText("Certificates");
+  await expect(page.getByRole("heading", { name: "No certificates yet" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Next:/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Browse the video courses" })).toHaveAttribute(
+    "href",
+    "/en/learn/library",
+  );
 });

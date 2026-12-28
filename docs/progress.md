@@ -2,6 +2,46 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-25 | Main nav: My learning link | done
+
+- Branch: main (not committed).
+- Done (user request): added "My learning" (`/learn`) to the main header navigation on desktop and the mobile menu, between About and Membership, behind the LMS flag.
+- Responsive fix: with the LMS flag on, the header uses the hamburger menu below `xl` so the five nav items never collide at 1024 px; LearnNav uses the same breakpoint. With the flag off, the header stays at `lg`.
+- Updated: frontend/src/components/site/{nav-items.ts,nav-items.test.ts,SiteHeader.tsx,MobileNav.tsx}, frontend/src/app/[locale]/(learn)/layout.tsx, frontend/src/features/learning/components/LearnNav.tsx, frontend/e2e/learning.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (682), learning + header-search + member-look browser tests ✓ (19), visual check at 375/1024/1280 px in English and Khmer at 1280 px.
+
+## 2026-12-25 | Account menu: remove duplicate links | done
+
+- Branch: main (not committed).
+- Done (user request): removed "My enrollments" and "My membership" (and the guest "Become a member") from the header account menu. It now shows My account, My learning when the LMS flag is on, then Log out.
+- Updated: frontend/e2e/member-look.spec.ts and removed the unused `Nav` strings in English and Khmer.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (680), member-look browser tests ✓, visual check of the account menu.
+
+## 2026-12-25 | P3.0-07h Online LMS: certificates | done on mocks
+
+- Branch: main (not committed).
+- Built: `/learn/certificates` (canvas screen 8): each issued online certificate as a preview with the student, course, trainer, date, number and sample QR; status (Valid/Revoked with revoke date), Download PDF, Copy the check link with copied/failure feedback, and the check-link note. Next-course section shows progress bars and counts for lessons, module quizzes, final quiz and Academic Team approval, with Resume the course linking to the next step or Open the course while awaiting approval. Empty state links to the library. English and Khmer.
+- Revoked certificates hide download and copy and explain that the certificate is no longer valid. The QR is a decorative sample, labelled "Sample verification code".
+- Mocks: `CERT-2026-00012` (IT2601-201, 6 lessons, 2 quizzes) issued for students who completed IT; `next` is AI2601-201 with 7/12, 2/3, 0/1 and 0/1; waiting account gets no certificate yet and the awaiting-approval copy; empty account gets the empty state. Phase 2 verify-token, verify-number and certificate PDF mocks also serve online certificates; revoked numeric PDF returns 409.
+- Next step: P3.0-07e, the payment pages (`Checkout.dc.html` and `CheckoutPass.dc.html`), or P3.0-07i, Trainer studio sidebar.
+- Files touched: frontend/src/features/learning/{api.ts,format.ts,components/CertificatesPage.tsx}, frontend/src/app/[locale]/(learn)/learn/certificates/page.tsx, frontend/src/mocks/phase2/{lms-certificates,learning,learning.test,certificates,access.test}.ts, frontend/src/messages/{en,km}.json, frontend/e2e/learning.spec.ts, docs/{api-contract,sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (680), learning browser tests ✓ (13), visual check at 375/768/1280 px and keyboard focus/Enter. Full browser suite on mocks: 79 of 80 in one run (student-flow login timed out), then that test passed alone. Not checked: a production build, a screen reader.
+- Blockers / questions: Khmer texts need a reader.
+- Requests for backend: review `GET /api/me/learning/certificates` and Phase 2 PDF/verify handlers accepting online certificates in `docs/api-contract.md` (Phase 3 draft).
+
+## 2026-12-25 | P3.0-07g Online LMS: module quiz | done on mocks
+
+- Branch: main (not committed).
+- Built: `/learn/courses/[code]/quizzes/[id]` (canvas screen 7): question-by-question quiz with single and multiple choice, autosaved answers, reload back to the first unanswered question, hand-in confirmation, results with right/wrong review and "look again" topic, retry while tries remain, next step after a pass. The final quiz stays locked until every other step is done and shows only the score when failed. English and Khmer.
+- Sample only: the trainer's Deck quiz is real; every other quiz uses clearly labelled placeholder questions (one of each kind D40 allows) until P3.0-07j builds the editor. No timer or shuffle yet.
+- Mocks: tries are kept per student and quiz with a copy of the quiz at start; three tries a day by Phnom Penh time; passing the final quiz completes the course and moves the certificate to `awaiting_approval`.
+- Shared: `PlayerBar` extracted from the lesson player for the quiz header.
+- Next step: P3.0-07h, certificates (`Certificates.dc.html` in the canvas), or P3.0-07e, the payment pages.
+- Files touched: frontend/src/features/learning/{api.ts,components/{QuizPage,QuizPlayer,PlayerBar,LessonPage,LessonPlayer}.tsx}, frontend/src/app/[locale]/(learn)/learn/courses/[code]/quizzes/[id]/page.tsx, frontend/src/mocks/phase2/{quizzes,quizzes.test,quiz-questions,learning,access.test}.ts, frontend/src/messages/{en,km}.json, frontend/e2e/learning.spec.ts, docs/{api-contract,sitemap,progress}.md, PLAN-PHASES-2-4.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (674), learning browser tests ✓ (11). Not checked: the rest of the browser tests, a build, a screen reader.
+- Blockers / questions: Khmer texts need a reader. D40 and D41 are still proposed defaults.
+- Requests for backend: review the quiz endpoints and rules added to `docs/api-contract.md` (draft, Phase 3).
+
 ## 2026-12-25 | P3.0-07f Online LMS: lesson player | done on mocks
 
 - Branch: main (not committed).

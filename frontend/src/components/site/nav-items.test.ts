@@ -68,6 +68,25 @@ describe("certificate check", () => {
   });
 });
 
+describe("my learning", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it.each([
+    ["enabled", true],
+    ["", false],
+  ])("with the LMS flag %j shows the link: %s", async (flag, shown) => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURE_LMS", flag);
+    vi.resetModules();
+    const { mainNav: nav } = await import("./nav-items");
+    expect(
+      nav.some((e) => !isGroup(e) && e.key === "myLearning" && e.href === "/learn"),
+    ).toBe(shown);
+  });
+});
+
 describe("video courses", () => {
   afterEach(() => {
     vi.unstubAllEnvs();

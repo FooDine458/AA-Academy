@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { Library, MyLearning, OnlineCourse, OnlineLesson } from "@/features/learning/api";
+import type {
+  LearningCertificates,
+  Library,
+  MyLearning,
+  OnlineCourse,
+  OnlineLesson,
+} from "@/features/learning/api";
 
 import type { Played } from "@/features/learning/watch";
 
@@ -265,4 +271,98 @@ it("refuses what is not there, and time that is not in the lesson", async () => 
   for (const played of [[[5, 5]], [[-1, 5]], [[0, 921]], [[9, 5]]] as Played[][])
     expect((await save(lesson, played)).status).toBe(400);
   expect((await save(lesson, [], 921)).status).toBe(400);
+});
+
+it("lists an online certificate with its snapshot details and the next course", async () => {
+  const certs = await get<LearningCertificates>("/me/learning/certificates");
+  expect(certs.certificates).toEqual([
+    {
+      number: "CERT-2026-00012",
+      status: "valid",
+      courseCode: "IT2601-201",
+      courseTitle: "Cybersecurity Basics for Every Employee",
+      category: "IT",
+      studentName: "SOK Malis",
+      trainerName: "Mr. SOK Vannak",
+      completedAt: "2026-12-02T09:00:00+07:00",
+      issuedAt: "2026-12-02T09:00:00+07:00",
+      revokedAt: null,
+      lessons: 6,
+      quizzes: 2,
+      verificationUrl: "http://localhost/verify/demo-CERT-2026-00012",
+    },
+  ]);
+  expect(certs.next).toMatchObject({ code: "AI2601-201" });
+  expect(certs.next?.certificate).toMatchObject({
+    status: "not_ready",
+    lessonsDone: 7,
+    lessons: 12,
+    quizzesPassed: 2,
+    quizzes: 3,
+    finalQuiz: "locked",
+  });
+});
+
+it("waits for approval without listing a certificate yet", async () => {
+  const certs = await get<LearningCertificates>("/me/learning/certificates", "waiting");
+  expect(certs.certificates).toEqual([]);
+  expect(certs.next).toMatchObject({
+    code: "IT2601-201",
+    category: "IT",
+    completedAt: "2026-12-24T09:00:00+07:00",
+    certificate: {
+      status: "awaiting_approval",
+      lessonsDone: 6,
+      lessons: 6,
+      quizzesPassed: 1,
+      quizzes: 1,
+      finalQuiz: "passed",
+    },
+  });
+});
+
+it("gives a student with no courses no certificates and no next course", async () => {
+  expect(await get<LearningCertificates>("/me/learning/certificates", "empty")).toEqual({
+    certificates: [],
+    next: null,
+  });
+});
+
+it("answers the signed-out, staff and failing accounts", async () => {
+  expect((await callApi(null, "GET", "/me/learning/certificates")).status).toBe(401);
+  expect((await callApi("trainer", "GET", "/me/learning/certificates")).status).toBe(403);
+  expect(
+    (
+      await callApi("student", "GET", "/me/learning/certificates", undefined, {
+        cookie: "aa_access=1; aa_refresh=profilefail%40example.com",
+      })
+    ).status,
+  ).toBe(500);
+});
+
+it("checks and downloads an online certificate", async () => {
+  const byToken = await callApi<{ certificate: Record<string, unknown> }>(
+    null,
+    "GET",
+    "/verify/demo-CERT-2026-00012",
+  );
+  expect(byToken.status).toBe(200);
+  expect(byToken.body.certificate).toMatchObject({
+    status: "valid",
+    studentName: "SOK Malis",
+    courseTitle: "Cybersecurity Basics for Every Employee",
+    courseCode: "IT2601-201",
+  });
+  expect(byToken.body.certificate).not.toHaveProperty("startsAt");
+  const byNumber = await callApi<{ certificate: Record<string, unknown> }>(
+    null,
+    "GET",
+    "/verify/number/CERT-2026-00012",
+  );
+  expect(byNumber.body.certificate).toEqual({
+    status: "valid",
+    courseTitle: "Cybersecurity Basics for Every Employee",
+    issuedAt: "2026-12-02T09:00:00+07:00",
+  });
+  expect((await callApi("student", "GET", "/certificates/CERT-2026-00012/pdf")).status).toBe(200);
 });

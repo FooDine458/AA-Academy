@@ -64,7 +64,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
           {staff ? null : (
             <nav
               aria-label={t("navLabel")}
-              className="mt-7 flex w-fit max-w-full flex-wrap gap-1 rounded-2xl bg-[#f1efea] p-1"
+              className="mt-7 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl bg-[#f1efea] p-1 [scrollbar-width:none]"
             >
               {TABS.map(({ href, key, Icon }) => {
                 const active = pathname === href;
@@ -74,7 +74,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "hover-motion inline-flex h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring sm:px-5",
+                      "hover-motion inline-flex h-[42px] shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-bold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring",
                       active
                         ? "bg-card text-foreground shadow-[0_2px_8px_rgb(37_36_34/0.1)]"
                         : "text-muted-foreground hover:text-foreground",

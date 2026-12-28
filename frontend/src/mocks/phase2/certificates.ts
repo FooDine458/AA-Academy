@@ -9,6 +9,7 @@ import type {
 import { issueSchema, revokeSchema } from "@/features/admin/certificates/schema";
 import type { AssessmentResult, CompletionRules } from "@/lib/api/phase2";
 
+import { lmsCertificates } from "./lms-certificates";
 import { forbidden, hasActiveSession, mockUser, sessionEmail, unauthorized } from "../session";
 import {
   fieldErrors,
@@ -312,7 +313,9 @@ export const certificatesHandlers: RequestHandler[] = [
   http.get("/api/verify/number/:number", async ({ params }) => {
     await delay(300);
     const number = String(params.number).trim().toUpperCase();
-    const found = (await certificateStore.read()).find((c) => c.number === number);
+    const found =
+      (await certificateStore.read()).find((c) => c.number === number) ??
+      lmsCertificates.find((c) => c.number === number);
     if (!found) return notFound();
     await countLookup("number");
     const { status, courseTitle, issuedAt } = found;
@@ -323,19 +326,19 @@ export const certificatesHandlers: RequestHandler[] = [
     await delay(300);
     // shortcut: no limiter in the mocks; this word shows the screen's "too many tries" state.
     if (params.token === "rate-limited") return answer({ code: "rate_limited" }, 429);
-    const found = (await certificateStore.read()).find((c) => c.token === params.token);
+    const found =
+      (await certificateStore.read()).find((c) => c.token === params.token) ??
+      lmsCertificates.find((c) => c.token === params.token);
     if (!found) return notFound();
     await countLookup("token");
-    const { status, studentName, courseTitle, courseCode } = found;
-    const { startsAt, endsAt, issuedAt, revokedAt } = found;
+    const { status, studentName, courseTitle, courseCode, issuedAt, revokedAt } = found;
     return answer({
       certificate: {
         status,
         studentName,
         courseTitle,
         courseCode,
-        startsAt,
-        endsAt,
+        ...("startsAt" in found ? { startsAt: found.startsAt, endsAt: found.endsAt } : {}),
         issuedAt,
         revokedAt,
       },
@@ -469,7 +472,9 @@ export const certificatesHandlers: RequestHandler[] = [
     const me = await mockUser(sessionEmail(cookies));
     if (me.role !== "student" && me.role !== "coordinator" && me.role !== "admin")
       return forbidden();
-    const found = (await certificateStore.read()).find((c) => c.number === params.number);
+    const found =
+      (await certificateStore.read()).find((c) => c.number === params.number) ??
+      lmsCertificates.find((c) => c.number === params.number);
     if (!found || (me.role === "student" && found.studentId !== me.id))
       return problem(404, "certificate_not_found");
     // Staff may still open a revoked certificate, marked as such; the student may not.
@@ -481,7 +486,7 @@ export const certificatesHandlers: RequestHandler[] = [
       found.number,
       found.studentName,
       `${found.courseCode} ${found.courseTitle}`,
-      `${day(found.startsAt)} to ${day(found.endsAt)}`,
+      ...("startsAt" in found ? [`${day(found.startsAt)} to ${day(found.endsAt)}`] : []),
       `Issued ${day(found.issuedAt)}`,
     ]);
     return new HttpResponse(body, {

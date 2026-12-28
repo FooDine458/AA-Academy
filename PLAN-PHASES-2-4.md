@@ -383,10 +383,10 @@ Tick a screen when it is built on mocks. The P3 tasks named with it stay open un
 - [x] **P3.0-07d** Learning pass (screen 4; P3.2-07)
 - [ ] **P3.0-07e** Pay for a course and for the pass (screens 5 and 5b; P3.2-07)
 - [x] **P3.0-07f** Lesson player, desktop and phone (screens 6 and 9; P3.3-01, 04, 05)
-- [ ] **P3.0-07g** Module quiz (screen 7; P3.4-04)
-- [ ] **P3.0-07h** Certificates (screen 8; P3.4-06)
+- [x] **P3.0-07g** Module quiz (screen 7; P3.4-04)
+- [x] **P3.0-07h** Certificates (screen 8; P3.4-06)
 - [ ] **P3.0-07i** Studio sidebar, all courses and review (screen 10; P3.5-01)
-- [ ] **P3.0-07j** Trainer: edit a course (screen 11; P3.1-07, P3.4-03)
+- [ ] **P3.0-07j** Trainer: edit a course (screen 11; P3.1-07, P3.4-03). Trainers write every question themselves: no "generate quiz" feature (user, 2026-12-25).
 - [ ] **P3.0-07k** Trainer: results (screen 12; P3.5-02, 03)
 - [ ] **P3.0-07l** Administrator: course access (screen 13; P3.2-09)
 
@@ -439,7 +439,7 @@ PDF WBS P3.4. Depends: D40, D41.
 
 - [ ] **P3.4-01 Quiz model** (BE). Quiz on a lesson, module or course end; questions (single choice, multiple choice, true or false); options with correct flags that are never sent before submit; explanation, points, pass mark, attempt limit, timer, shuffle.
 - [ ] **P3.4-02 Attempt API** (BE). Start an attempt (server-side timer), save answers, submit, grade on the server, return feedback per D40. Done when: submitting after the timer, reading answers through the API and replaying an old attempt all fail.
-- [ ] **P3.4-03 Quiz builder** (FE). Question editor and preview for Admin, Coordinator and Trainer.
+- [ ] **P3.4-03 Quiz builder** (FE). Question editor and preview for Admin, Coordinator and Trainer. Trainers write every question themselves: no "generate quiz" feature (user, 2026-12-25).
 - [ ] **P3.4-04 Quiz player** (FE). Question navigation, timer, autosave, submit confirmation, results page, retry.
 - [ ] **P3.4-05 Completion criteria** (BE). Per course: required lessons at the watched threshold and required quizzes passed (D41). Compute completion; a completed course stays completed once a certificate is issued, even if lessons are added later.
 - [ ] **P3.4-06 Completion UI** (FE). Progress toward completion and a checklist of what is missing.

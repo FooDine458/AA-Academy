@@ -59,7 +59,9 @@ The site header with its own menu (My learning, Library, Certificates), no foote
 | Video course library | `/learn/library` (`?q, category, access=open`) | Student | `GET /api/me/online-courses` |
 | Video course | `/learn/courses/[code]` | Student | `GET /api/me/online-courses/:code` |
 | Lesson player | `/learn/courses/[code]/lessons/[id]` | Student | `GET /api/me/online-courses/:code/lessons/:lessonId`, `PUT .../progress`, `GET .../files/:fileId`, `GET /api/me/online-courses/:code` (when locked) |
+| Module and final quiz | `/learn/courses/[code]/quizzes/[id]` | Student | `GET /api/me/online-courses/:code/quizzes/:quizId`, `POST .../attempts`, `PUT .../attempts/:attemptId`, `POST .../attempts/:attemptId/submit`, `GET /api/me/online-courses/:code` (when closed) |
 | Learning pass | `/learn/pass` | Student | `GET /api/me/online-courses`, `GET /api/membership/plan` (`MEMBERSHIP` flag) |
+| Certificates | `/learn/certificates` | Student | `GET /api/me/learning/certificates`, `GET /api/certificates/:number/pdf`, `GET /api/verify/:token` (check link) |
 
 ## Admin portal (`/admin/...`, staff session, English only)
 

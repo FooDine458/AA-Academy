@@ -112,19 +112,9 @@ export function AccountMenu() {
             <DropdownMenuItem asChild>
               <Link href="/account">{t("myAccount")}</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/account/enrollments">{t("myEnrollments")}</Link>
-            </DropdownMenuItem>
             {features.lms ? (
               <DropdownMenuItem asChild>
                 <Link href="/learn">{t("myLearning")}</Link>
-              </DropdownMenuItem>
-            ) : null}
-            {features.membership ? (
-              <DropdownMenuItem asChild>
-                <Link href={member ? "/account/membership" : "/membership"}>
-                  {t(member ? "myMembership" : "becomeMember")}
-                </Link>
               </DropdownMenuItem>
             ) : null}
           </>

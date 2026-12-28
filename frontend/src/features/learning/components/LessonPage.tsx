@@ -36,7 +36,7 @@ export function LessonPage() {
 }
 
 /** P3.3-07: why the course is closed, and how to open it. Nothing about the lesson itself. */
-function LessonClosed({ code, focus = false }: { code: string; focus?: boolean }) {
+export function LessonClosed({ code, focus = false }: { code: string; focus?: boolean }) {
   const t = useTranslations("Learn.lesson");
   const load = useCallback(() => getOnlineCourse(code), [code]);
   return (

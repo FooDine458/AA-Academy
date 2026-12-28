@@ -1435,6 +1435,18 @@ Response: `200 { "courses": LearningCourse[], "pass": LearningPass|null }`. Ever
 Never included: video URLs, playback tokens and quiz answers.
 Errors: `401`, `403 { "code": "forbidden" }` for staff.
 
+### GET /api/me/learning/certificates
+
+Status: draft
+Auth: student
+Request: none.
+Response: `200 { "certificates": LearningCertificate[], "next": LearningCourse|null }`. Every certificate issued for the student's online courses, newest `issuedAt` first, and the course still working toward one.
+`LearningCertificate`: `{ number, status: "valid"|"revoked", courseCode, courseTitle, category, studentName, trainerName, completedAt, issuedAt, revokedAt: string|null, lessons, quizzes, verificationUrl }`. Every field is a snapshot from when the certificate was issued, so a later course or trainer edit does not change it. `quizzes` counts the module quizzes and the final quiz. `verificationUrl` is the full `/verify/<token>` link. A revoked certificate stays in the list with `revokedAt` set and cannot be downloaded.
+`next` is the first course in `GET /api/me/learning` order whose certificate is not `issued` (in progress or `awaiting_approval`), or null when every course has one. Its `certificate` counts the progress toward the certificate.
+The PDF is `GET /api/certificates/:number/pdf` (Phase 2), which also accepts online certificates; the QR link opens `GET /api/verify/:token`.
+Never included: the verification token apart from inside `verificationUrl`; the revoke reason.
+Errors: `401`, `403 { "code": "forbidden" }` for staff.
+
 ### GET /api/me/online-courses
 
 Status: draft
@@ -1486,6 +1498,49 @@ Status: draft
 Auth: student
 Response: `200`, the file as an attachment with a `filename`, or a redirect to a short-lived signed URL (P3.1-05). `canAccess` runs on every request.
 Errors: as for the lesson, `403 { "code": "no_access" }` for a free preview, `404 { "code": "file_not_found" }` for a file that does not belong to this lesson and course.
+
+### GET /api/me/online-courses/:code/quizzes/:quizId
+
+Status: draft
+Auth: student
+Response: `200 OnlineQuiz`: `{ code, courseTitle, id, title, moduleNumber, final: boolean, state: "open"|"done", questionCount, passMark, triesPerDay, triesLeft, nextTryAt: string|null, attempt: { id, questions: [{ id, kind: "single"|"multiple", text, options: [{ id, text }] }], answers: { [questionId]: optionId[] } }|null, result: { attemptId, right, questionCount, passMark, passed, submittedAt, review: [{ questionId, text, right: boolean, answer: string[]|null, lookAgain: string|null }]|null }|null, syllabus }`.
+- Trainers write every question, option, right answer and `lookAgain` text in the course editor (P3.0-07j). Nothing generates questions.
+- True or false is a `single` with two options. `passMark` is a number of right answers. `done` means passed.
+- `attempt` is the try in progress, `result` the try that passed, else the last one handed in. `state: "done"` can come with `result: null`. While a try is open, `questionCount` and `passMark` are those of that try.
+Never included: which options are right, while a try is open.
+Errors: `401`, `403 { "code": "forbidden" }` for staff, `403 { "code": "no_access" }` when `canAccess` refuses (a free preview never opens a quiz), `403 { "code": "quiz_locked" }` for the final quiz until every other step is done, `404 { "code": "course_not_found" }`, `404 { "code": "quiz_not_found" }`, also for the id of a lesson.
+
+### POST /api/me/online-courses/:code/quizzes/:quizId/attempts
+
+Status: draft
+Auth: student
+Request: none. Response: `200 OnlineQuiz` with `attempt` set: a new try, or the one in progress. A student has at most one open try for each quiz (unique constraint). Starting counts as "attempted", so it starts the course, but uses no try.
+Errors: as for `GET`, `409 { "code": "already_passed" }`, `409 { "code": "no_tries_left" }`.
+
+### PUT /api/me/online-courses/:code/quizzes/:quizId/attempts/:attemptId
+
+Status: draft
+Auth: student
+Request: `{ "answers": { [questionId]: optionId[] } }`, all answers so far. Response: `204`. Sent after every change; the last save to arrive wins.
+Errors: as for `GET`, `400 { "code": "validation_error" }`, `404 { "code": "attempt_not_found" }`, also for a try of another student or quiz, `409 { "code": "attempt_closed" }`.
+
+### POST /api/me/online-courses/:code/quizzes/:quizId/attempts/:attemptId/submit
+
+Status: draft
+Auth: student
+Request: `{ "answers" }`, every question answered. Response: `200 OnlineQuiz` with the `result` of this try.
+Rules:
+- The server grades. `multiple` needs exactly the right options. These answers count, not the saved ones.
+- A try keeps a copy of the quiz from when it started (questions, options, right answers, pass mark, `lookAgain`). An edit by the trainer changes neither its grade nor an old result.
+- Unknown questions or options, an option twice, more than one option for a `single`, or a missing answer give `400`, here and (except the missing answer) in `PUT`. A `400` or `403` never closes, counts or deletes the try.
+- Grading, closing and counting are one atomic step. Handing in the same answers again returns the same result and counts nothing; other answers give `409 { "code": "attempt_closed" }`.
+- Three tries a day. A try counts on the day it is handed in, by server time in Phnom Penh. `nextTryAt` is the next midnight there when none is left and the quiz is not passed.
+- `answer` (the right options) is sent for a question answered right, and for all questions once the try passed. It is **not** sent after the last try of the day, because new tries come the next day (narrower than D40).
+- A failed **final** quiz has `review: null`: right or wrong for each question would let a student find the answers by trying, and this quiz is the last automatic check before a certificate.
+- When a lesson or quiz becomes done, the API checks the whole course in the same transaction. Once every required step is done it sets `completedAt`, only once, and moves the certificate from `not_ready` to `awaiting_approval` if the course gives one. This endpoint never issues a certificate; with `autoIssue` the certificate service does that afterwards (D41).
+- A course can be published only when each quiz has a question, `1 <= passMark <= questionCount`, and each question has two or more options with a right one (exactly one for `single`).
+Errors: as for `PUT`.
+Open: timer and order shuffle (P3.4-01, P3.4-02) are not in this draft. Every try has the same questions.
 
 ### Changes to GET /api/courses (online courses in the public catalog)
 

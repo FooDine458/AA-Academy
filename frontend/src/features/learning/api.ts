@@ -57,6 +57,36 @@ export type MyLearning = { courses: LearningCourse[]; pass: LearningPass | null 
 
 export const getMyLearning = () => apiFetch<MyLearning>("/me/learning");
 
+/**
+ * One certificate of an online course. Every field is kept as it was when the certificate was
+ * issued, so a later course or trainer edit does not change it.
+ */
+export type LearningCertificate = {
+  number: string;
+  status: "valid" | "revoked";
+  courseCode: string;
+  courseTitle: string;
+  category: LearningCourse["category"];
+  studentName: string;
+  trainerName: string;
+  completedAt: string;
+  issuedAt: string;
+  revokedAt: string | null;
+  /** Lessons and quizzes together, the final quiz included. */
+  lessons: number;
+  quizzes: number;
+  /** Full `/verify/<token>` link. */
+  verificationUrl: string;
+};
+export type LearningCertificates = {
+  certificates: LearningCertificate[];
+  /** First course in `getMyLearning` order that has no certificate yet. */
+  next: LearningCourse | null;
+};
+
+export const getLearningCertificates = () =>
+  apiFetch<LearningCertificates>("/me/learning/certificates");
+
 /** One published online course, for the student who asks. */
 export type LibraryCourse = Pick<
   LearningCourse,
@@ -168,3 +198,83 @@ export const saveProgress = (
 
 export const lessonFilePath = ({ code, id }: Pick<OnlineLesson, "code" | "id">, fileId: string) =>
   `${lessonPath(code, id)}/files/${encodeURIComponent(fileId)}`;
+
+/**
+ * One quiz that this student may take. A trainer writes the questions, and the API grades them: the
+ * right options are never sent for a try that is still open.
+ */
+export type OnlineQuiz = {
+  code: string;
+  courseTitle: string;
+  id: string;
+  title: string;
+  /** Counts from 1. */
+  moduleNumber: number;
+  /** The last quiz of the course. A failed try gives only the score. */
+  final: boolean;
+  /** `done` is passed. */
+  state: "open" | "done";
+  questionCount: number;
+  /** Right answers needed. */
+  passMark: number;
+  triesPerDay: number;
+  triesLeft: number;
+  /** Set when no try is left today. */
+  nextTryAt: string | null;
+  attempt: {
+    id: string;
+    /** True or false is a `single` with two options. */
+    questions: {
+      id: string;
+      kind: "single" | "multiple";
+      text: string;
+      options: { id: string; text: string }[];
+    }[];
+    answers: QuizAnswers;
+  } | null;
+  /** The try that passed, else the last one handed in. */
+  result: {
+    attemptId: string;
+    right: number;
+    questionCount: number;
+    passMark: number;
+    passed: boolean;
+    submittedAt: string;
+    review:
+      | {
+          questionId: string;
+          text: string;
+          right: boolean;
+          /** The right options. Null for a wrong answer until the quiz is passed. */
+          answer: string[] | null;
+          lookAgain: string | null;
+        }[]
+      | null;
+  } | null;
+  syllabus: OnlineCourse["syllabus"];
+};
+/** Option ids by question id. */
+export type QuizAnswers = Record<string, string[]>;
+
+type QuizKey = Pick<OnlineQuiz, "code" | "id">;
+const quizPath = ({ code, id }: QuizKey) =>
+  `/me/online-courses/${encodeURIComponent(code)}/quizzes/${encodeURIComponent(id)}`;
+
+export const getQuiz = (quiz: QuizKey) => apiFetch<OnlineQuiz>(quizPath(quiz));
+
+/** Gives the open try back when there is one. */
+export const startQuiz = (quiz: QuizKey) =>
+  apiFetch<OnlineQuiz>(`${quizPath(quiz)}/attempts`, { method: "POST" });
+
+export const saveAnswers = (quiz: QuizKey, attemptId: string, answers: QuizAnswers) =>
+  apiFetch<void>(`${quizPath(quiz)}/attempts/${attemptId}`, {
+    method: "PUT",
+    body: JSON.stringify({ answers }),
+    keepalive: true,
+  });
+
+export const submitQuiz = (quiz: QuizKey, attemptId: string, answers: QuizAnswers) =>
+  apiFetch<OnlineQuiz>(`${quizPath(quiz)}/attempts/${attemptId}/submit`, {
+    method: "POST",
+    body: JSON.stringify({ answers }),
+  });
