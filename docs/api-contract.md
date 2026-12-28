@@ -1442,7 +1442,7 @@ Auth: student
 Request: none.
 Response: `200 { "certificates": LearningCertificate[], "next": LearningCourse|null }`. Every certificate issued for the student's online courses, newest `issuedAt` first, and the course still working toward one.
 `LearningCertificate`: `{ number, status: "valid"|"revoked", courseCode, courseTitle, category, studentName, trainerName, completedAt, issuedAt, revokedAt: string|null, lessons, quizzes, verificationUrl }`. Every field is a snapshot from when the certificate was issued, so a later course or trainer edit does not change it. `quizzes` counts the module quizzes and the final quiz. `verificationUrl` is the full `/verify/<token>` link. A revoked certificate stays in the list with `revokedAt` set and cannot be downloaded.
-`next` is the first course in `GET /api/me/learning` order whose certificate is not `issued` (in progress or `awaiting_approval`), or null when every course has one. Its `certificate` counts the progress toward the certificate.
+`next` is the first course in `GET /api/me/learning` order that is `awaiting_approval`, or that is in progress and not `locked`; null when there is none. A course the student can no longer open is skipped, unless its certificate waits for approval. Its `certificate` counts the progress toward the certificate.
 The PDF is `GET /api/certificates/:number/pdf` (Phase 2), which also accepts online certificates; the QR link opens `GET /api/verify/:token`.
 Never included: the verification token apart from inside `verificationUrl`; the revoke reason.
 Errors: `401`, `403 { "code": "forbidden" }` for staff.

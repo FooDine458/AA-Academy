@@ -10,6 +10,7 @@ import type {
 
 import type { Played } from "@/features/learning/watch";
 
+import { lmsCertificates } from "./lms-certificates";
 import { callApi, stubStores } from "./test-api";
 
 beforeEach(stubStores);
@@ -365,4 +366,35 @@ it("checks and downloads an online certificate", async () => {
     issuedAt: "2026-12-02T09:00:00+07:00",
   });
   expect((await callApi("student", "GET", "/certificates/CERT-2026-00012/pdf")).status).toBe(200);
+});
+
+it("does not send a student back to a course they lost", async () => {
+  for (const name of ["revoked", "refunded"])
+    expect((await get<LearningCertificates>("/me/learning/certificates", name)).next, name).toBe(
+      null,
+    );
+});
+
+it("keeps an online certificate from other students, and a revoked one from its owner", async () => {
+  const pdf = (role: "student" | "coordinator", name?: string) =>
+    callApi<{ code: string }>(
+      role,
+      "GET",
+      "/certificates/CERT-2026-00012/pdf",
+      undefined,
+      name ? { cookie: `aa_access=1; aa_refresh=${name}%40example.com` } : undefined,
+    );
+  for (const name of ["waiting", "empty"]) expect((await pdf("student", name)).status).toBe(404);
+
+  const record = lmsCertificates[0]!;
+  const before = { ...record };
+  Object.assign(record, { status: "revoked", revokedAt: "2026-12-20T09:00:00+07:00" });
+  try {
+    const own = await pdf("student");
+    expect(own.status).toBe(409);
+    expect(own.body.code).toBe("certificate_revoked");
+    expect((await pdf("coordinator")).status).toBe(200);
+  } finally {
+    Object.assign(record, before);
+  }
 });

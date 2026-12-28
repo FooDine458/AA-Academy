@@ -295,7 +295,7 @@ async function learningOf(email: string): Promise<MyLearning> {
   };
 }
 
-async function certificatesOf(email: string, origin: string): Promise<LearningCertificates> {
+export async function certificatesOf(email: string, origin: string): Promise<LearningCertificates> {
   const { courses } = await learningOf(email);
   const issued = new Set(
     courses.filter((c) => c.certificate.status === "issued").map((c) => c.code),
@@ -319,7 +319,12 @@ async function certificatesOf(email: string, origin: string): Promise<LearningCe
         quizzes: c.quizzes,
         verificationUrl: `${origin}/verify/${c.token}`,
       })),
-    next: courses.find((c) => c.certificate.status !== "issued") ?? null,
+    // A closed course cannot be worked on; one that waits for approval is already finished.
+    next:
+      courses.find(
+        ({ certificate: { status }, locked }) =>
+          status === "awaiting_approval" || (status !== "issued" && !locked),
+      ) ?? null,
   };
 }
 

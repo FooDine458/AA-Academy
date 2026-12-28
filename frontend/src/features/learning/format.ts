@@ -1,5 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
+import type { OnlineQuiz } from "./api";
+
 /** 408 becomes "6:48", and 3700 becomes "1:01:40". */
 export function clock(seconds: number) {
   const s = Math.floor(seconds);
@@ -62,3 +64,7 @@ const dollars = new Intl.NumberFormat("en-US", {
 });
 /** "$22", and "$19.80" when there are cents. */
 export const price = (cents: number) => dollars.format(cents / 100);
+
+/** Today's try: the open one, else the last one handed in. 0 when none was made today. */
+export const tryNumber = (quiz: Pick<OnlineQuiz, "attempt" | "triesPerDay" | "triesLeft">) =>
+  quiz.triesPerDay - quiz.triesLeft + (quiz.attempt ? 1 : 0);

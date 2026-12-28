@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | P3.0-07g, P3.0-07h follow-up: advisor findings | done on mocks
+
+- Branch: main.
+- Done: the quiz bar no longer says "Try 0 of 3" the day after a failed try. The certificates page no longer sends a student to a course they lost: `next` skips locked courses, unless the certificate waits for approval (contract draft updated). In the mocks, a student can download only the online certificates in their own list. New tests for these, and for a revoked online certificate (409 for the student, 200 for staff).
+- Next step: P3.0-07e, the payment pages (`Checkout.dc.html` and `CheckoutPass.dc.html`).
+- Files touched: frontend/src/features/learning/{format.ts,format.test.ts,components/QuizPlayer.tsx}, frontend/src/mocks/phase2/{learning,learning.test,certificates}.ts, docs/{api-contract,progress}.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (685), learning and certificate browser tests ✓ (19)
+- Blockers / questions: please confirm the quiz rules: three tries a day, no answers shown after the last try of the day, only the score after a failed final quiz. D40 and D41 have no decision file.
+- Requests for backend:
+  - `GET /api/verify/:token` lists `startsAt` and `endsAt` as always present, but online certificates have no class dates. Proposal: leave both out for online certificates, as the mock does.
+  - The contract does not say how the staff certificate list, revoke and report treat online certificates. In the mocks, the list and issued counts leave them out and revoke answers 404. Proposal: cover them in the same endpoints, together with P3.4-07.
+
 ## 2026-12-25 | Main nav: My learning link | done
 
 - Branch: main (not committed).

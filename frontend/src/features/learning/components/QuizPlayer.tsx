@@ -24,7 +24,7 @@ import {
   type OnlineQuiz,
   type QuizAnswers,
 } from "../api";
-import { useShortDate } from "../format";
+import { tryNumber, useShortDate } from "../format";
 import { stepHref } from "../steps";
 import { FocusHeading } from "./FocusHeading";
 import { isNoAccess } from "./LearnPage";
@@ -78,13 +78,13 @@ export function QuizPlayer({ quiz: loaded, closed }: { quiz: OnlineQuiz; closed:
     }
   };
 
-  const used = quiz.triesPerDay - quiz.triesLeft;
+  const n = tryNumber(quiz);
   return (
     <>
       <PlayerBar href={`/learn/courses/${quiz.code}`} back={t("toLessons")} title={quiz.title}>
-        {quiz.state === "done" ? null : (
+        {quiz.state === "done" || n === 0 ? null : (
           <p className="text-[15px] whitespace-nowrap text-lms-dark-muted max-[701px]:ml-auto max-[701px]:pl-2">
-            {t("try", { n: quiz.attempt ? used + 1 : used, total: quiz.triesPerDay })}
+            {t("try", { n, total: quiz.triesPerDay })}
           </p>
         )}
       </PlayerBar>

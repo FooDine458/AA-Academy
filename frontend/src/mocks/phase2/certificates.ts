@@ -9,6 +9,7 @@ import type {
 import { issueSchema, revokeSchema } from "@/features/admin/certificates/schema";
 import type { AssessmentResult, CompletionRules } from "@/lib/api/phase2";
 
+import { certificatesOf } from "./learning";
 import { lmsCertificates } from "./lms-certificates";
 import { forbidden, hasActiveSession, mockUser, sessionEmail, unauthorized } from "../session";
 import {
@@ -477,6 +478,12 @@ export const certificatesHandlers: RequestHandler[] = [
       lmsCertificates.find((c) => c.number === params.number);
     if (!found || (me.role === "student" && found.studentId !== me.id))
       return problem(404, "certificate_not_found");
+    // Mock students share one ID, so an online certificate must also be in this student's own list.
+    if (me.role === "student" && "lessons" in found) {
+      const { certificates } = await certificatesOf(me.email, "");
+      if (!certificates.some((c) => c.number === found.number))
+        return problem(404, "certificate_not_found");
+    }
     // Staff may still open a revoked certificate, marked as such; the student may not.
     const revoked = found.status === "revoked";
     if (revoked && me.role === "student") return problem(409, "certificate_revoked");
