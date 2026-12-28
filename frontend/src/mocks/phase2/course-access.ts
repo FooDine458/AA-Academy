@@ -71,7 +71,7 @@ async function boughtRows(): Promise<Row[]> {
         .filter((p) => p.paidAt)
         .sort((a, b) => Date.parse(a.paidAt!) - Date.parse(b.paidAt!));
       const checking = attempts.find(inReview);
-      if (!paid.length && !checking) return null;
+      if (!paid.length && !checking && !mine.some((o) => o.freeAt)) return null;
 
       const bought = await boughtBy(payer.email, (code) => course(code).accessPeriod);
       const mineBought = bought.courses.find((c) => c.code === courseCode);
@@ -86,7 +86,9 @@ async function boughtRows(): Promise<Row[]> {
         courseCode,
         title: courseCode ? title : PASS_TITLE,
         until,
-        paidBy: (paid.at(-1) ?? checking)!.method,
+        paidBy: mine.some((o) => o.freeAt && o.payToken === mineBought?.paymentId)
+          ? null
+          : (paid.at(-1) ?? checking)!.method,
         open,
         waiting: Boolean(checking),
         paymentId: (courseCode ? mineBought?.paymentId : bought.pass.months.at(-1)?.id) ?? null,

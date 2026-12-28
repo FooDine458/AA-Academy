@@ -62,6 +62,8 @@ export type StoredOrder = {
   /** Attempts, oldest first. Not found by `reference`: a join and its renewals share one. */
   paymentIds: string[];
   closed: boolean;
+  /** Set when there was nothing to pay: the course opened then, without a payment. */
+  freeAt?: string;
 };
 
 export const membershipQuote = (priceCents: number): Quote => ({
@@ -112,7 +114,7 @@ const seed: StoredOrder[] = [
 export const ordersStore = mockStore<StoredOrder[]>("checkout-orders", seed, seedPayments);
 
 export async function openOrder(
-  order: Omit<StoredOrder, "payToken" | "paymentIds" | "closed" | "enrollments"> & {
+  order: Omit<StoredOrder, "payToken" | "paymentIds" | "closed" | "enrollments" | "freeAt"> & {
     /** A fixed link, for the demo data of the groups mock. */
     payToken?: string;
     enrollments?: StoredOrder["enrollments"];

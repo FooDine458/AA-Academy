@@ -5204,7 +5204,9 @@
       "wrong": "Wrong",
       "rightAnswer": "Right answer:",
       "lookAgain": "Look again at: {topic}",
-      "scoreOnly": "The final quiz shows only your score until you pass."
+      "scoreOnly": "The final quiz shows only your score until you pass.",
+      "confirmNoLimit": "You cannot change them after this.",
+      "failedNoLimit": "You need {mark} to pass. You can try again now."
     },
     "certificates": {
       "title": "Certificates",

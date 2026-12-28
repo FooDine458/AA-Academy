@@ -217,8 +217,9 @@ export type OnlineQuiz = {
   questionCount: number;
   /** Right answers needed. */
   passMark: number;
-  triesPerDay: number;
-  triesLeft: number;
+  /** Null is no limit; then `triesLeft` is null too. */
+  triesPerDay: number | null;
+  triesLeft: number | null;
   /** Set when no try is left today. */
   nextTryAt: string | null;
   attempt: {
@@ -279,9 +280,12 @@ export const submitQuiz = (quiz: QuizKey, attemptId: string, answers: QuizAnswer
     body: JSON.stringify({ answers }),
   });
 
-/** Opens the pay link of a course, or gives the one that is still open. The API sets the price. */
+/**
+ * Opens the pay link of a course, or gives the one that is still open. The API sets the price. Null
+ * when there is nothing to pay: then the course is open.
+ */
 export const orderCourse = (code: string) =>
-  apiFetch<{ payToken: string }>(`/me/online-courses/${encodeURIComponent(code)}/order`, {
+  apiFetch<{ payToken: string | null }>(`/me/online-courses/${encodeURIComponent(code)}/order`, {
     method: "POST",
   });
 /** The same for a new pass, or for its next month. */

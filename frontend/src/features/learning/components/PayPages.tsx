@@ -41,12 +41,14 @@ type Loaded<T> = { item: T; pay: Paying | null };
 async function withOrder<T>(
   read: () => Promise<T>,
   sells: (item: T) => boolean,
-  order: () => Promise<{ payToken: string }>,
+  order: () => Promise<{ payToken: string | null }>,
 ): Promise<Loaded<T>> {
   const item = await read();
   if (!sells(item)) return { item, pay: null };
   try {
     const { payToken } = await order();
+    // It cost nothing, so it is open already.
+    if (!payToken) return { item: await read(), pay: null };
     return { item, pay: { payToken, ...(await getCheckout(payToken)) } };
   } catch (e) {
     // Paid or closed since the page was read: show what is true now.

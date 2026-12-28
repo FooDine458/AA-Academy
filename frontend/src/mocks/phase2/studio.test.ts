@@ -6,6 +6,7 @@ import type {
   StudioCourse,
   StudioCourseDetail,
 } from "@/features/admin/online-courses/api";
+import type { OnlineCourse, OnlineQuiz } from "@/features/learning/api";
 
 import { auditStore } from "./store";
 import { callApi, stubStores } from "./test-api";
@@ -44,6 +45,36 @@ const submit = (path: string, version: number, note = "New video") =>
   callApi<Answer>("admin", "POST", `${path}/submit`, { version, note });
 
 describe("course studio mocks", () => {
+  it("keeps a lesson done that a lower rule finished, when the rule goes up again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-28T10:00:00+07:00") });
+    const mine = "/me/online-courses/LAW2601-201";
+    const lesson = `${mine}/lessons/what-makes-a-contract`;
+    const state = async () =>
+      (await callApi<OnlineCourse>("student", "GET", mine)).body.syllabus[0]!.steps[0]!.state;
+    const { body } = await callApi<{ durationSeconds: number }>("student", "GET", lesson);
+    vi.setSystemTime(Date.now() + 700_000);
+    const played = [[0, Math.ceil(body.durationSeconds * 0.85)]];
+    await callApi("student", "PUT", `${lesson}/progress`, { positionSeconds: 0, played });
+    expect(await state()).toBe("open");
+    for (const [watchedPercent, expected] of [
+      [100, "open"],
+      [80, "done"],
+      [100, "done"],
+    ] as const) {
+      vi.setSystemTime(Date.now() + 1000);
+      const draft = draftOf(await get(LAW));
+      draft.rules = { ...draft.rules, watchedPercent };
+      const { version } = (await put(LAW, draft, "admin")).body.course;
+      await submit(LAW, version);
+      const review = await callApi("admin", "POST", `${LAW}/review`, {
+        version,
+        decision: "approve",
+      });
+      expect(review.status).toBe(200);
+      expect(await state()).toBe(expected);
+    }
+  }, 20_000);
+
   it("keeps roles out and a trainer to their own courses", async () => {
     for (const as of [null, "student", "finance"] as const)
       expect((await callApi(as, "GET", "/admin/online-courses")).status).toBe(as ? 403 : 401);
@@ -164,4 +195,58 @@ describe("course studio mocks", () => {
       biggestDrop: { stepId: "building-the-slides", before: 41, after: 33 },
     });
   });
+
+  it("shows learners a change only once it is approved, and takes nothing finished away", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-28T10:00:00+07:00") });
+    const MINE = "/me/online-courses/LAW2601-201";
+    const student = <T>(method: string, path: string, body?: unknown) =>
+      callApi<T>("student", method, path, body);
+    const seen = async () => (await student<OnlineCourse>("GET", MINE)).body.syllabus;
+    // Finish the first lesson at 90%.
+    const lesson = `${MINE}/lessons/what-makes-a-contract`;
+    await student("GET", lesson);
+    vi.setSystemTime(Date.now() + 700_000);
+    await student("PUT", `${lesson}/progress`, { positionSeconds: 0, played: [[0, 570]] });
+    const before = await seen();
+    expect(before[0]!.steps[0]!.state).toBe("done");
+
+    const draft = draftOf(await get(LAW));
+    const [first, second] = draft.modules[0]!.stepIds;
+    draft.modules[0]!.stepIds.splice(0, 2, second!, first!);
+    draft.quizzes["quiz-contract-basics"]!.pop();
+    draft.quizzes["quiz-contract-basics"]![0]!.text = "Who must sign?";
+    draft.rules = {
+      watchedPercent: 100,
+      passPercent: 60,
+      triesPerDay: null,
+      approveCertificates: true,
+    };
+    const saved = (await put(LAW, draft, "admin")).body.course;
+    await submit(LAW, saved.version);
+    expect(await seen()).toEqual(before);
+    await callApi("admin", "POST", `${LAW}/review`, {
+      version: saved.version,
+      decision: "approve",
+    });
+
+    const [module] = await seen();
+    expect(module!.steps.map((s) => s.id).slice(0, 2)).toEqual([second, first]);
+    expect(module!.steps.map((s) => s.state).slice(0, 2)).toEqual(["open", "done"]);
+    const quiz = (
+      await student<OnlineQuiz>("POST", `${MINE}/quizzes/quiz-contract-basics/attempts`)
+    ).body;
+    expect(quiz).toMatchObject({
+      questionCount: 4,
+      passMark: 3,
+      triesPerDay: null,
+      triesLeft: null,
+    });
+    expect(quiz.attempt!.questions[0]!.text).toBe("Who must sign?");
+    expect(JSON.stringify([quiz, await seen()])).not.toMatch(/"right"|missingCaptions/);
+    // The free lesson is still the same one.
+    const guest = await callApi<OnlineCourse>("student", "GET", MINE, undefined, {
+      cookie: "aa_access=1; aa_refresh=empty%40example.com",
+    });
+    expect(guest.body.syllabus[0]!.steps[1]!.state).toBe("free");
+  }, 20_000);
 });

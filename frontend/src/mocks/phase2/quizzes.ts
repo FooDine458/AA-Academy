@@ -1,8 +1,8 @@
 import { phnomPenhDay } from "@/features/admin/settings/schema";
 import type { OnlineCourse, OnlineQuiz } from "@/features/learning/api";
-import type { CatalogCourse } from "@/features/learning/data";
 
-import { questionsOf, type AnsweredQuestion } from "./quiz-questions";
+import type { LiveCourse } from "./published";
+import type { AnsweredQuestion } from "./quiz-questions";
 import { mockStore } from "./store";
 
 // Quiz tries of the online LMS. Grading happens here, never in the page.
@@ -17,9 +17,8 @@ export type Attempt = {
 };
 /** By `course/quiz`, oldest first. */
 type Tries = Record<string, Attempt[]>;
-type Step = CatalogCourse["syllabus"][number]["steps"][number];
+type Step = LiveCourse["syllabus"][number]["steps"][number];
 
-export const TRIES_PER_DAY = 3;
 const noTries: Tries = {};
 export const triesStore = (email: string) => mockStore(`quiz-tries:${email}`, noTries);
 
@@ -40,19 +39,20 @@ const isPassed = (a: Attempt) => a.submittedAt !== null && rightCount(a) >= a.pa
 export const passedTry = (tries: Attempt[] | undefined) => tries?.find(isPassed);
 export const openTry = (tries: Attempt[] | undefined) => tries?.find((a) => !a.submittedAt);
 
-/** Tries count on the day they were handed in, in Phnom Penh. */
-export function triesLeft(tries: Attempt[]) {
+/** Tries count on the day they were handed in, in Phnom Penh. Null is no limit. */
+export function triesLeft(tries: Attempt[], perDay: number | null) {
+  if (perDay === null) return null;
   const today = phnomPenhDay();
   const used = tries.filter((a) => a.submittedAt && phnomPenhDay(a.submittedAt) === today).length;
-  return Math.max(0, TRIES_PER_DAY - used);
+  return Math.max(0, perDay - used);
 }
 
-export function newTry(step: Step): Attempt {
-  const questions = questionsOf(step);
+export function newTry({ quizzes, rules }: LiveCourse, quizId: string): Attempt {
+  const questions = quizzes[quizId]!;
   return {
     id: crypto.randomUUID(),
     questions,
-    passMark: Math.ceil(questions.length * 0.8),
+    passMark: Math.ceil((questions.length * rules.passPercent) / 100),
     answers: {},
     submittedAt: null,
   };
@@ -110,7 +110,7 @@ function resultOf(attempt: Attempt, final: boolean): NonNullable<OnlineQuiz["res
 }
 
 export function quizView(
-  course: CatalogCourse,
+  course: LiveCourse,
   syllabus: OnlineCourse["syllabus"],
   step: Step,
   done: boolean,
@@ -119,8 +119,8 @@ export function quizView(
   shown = passedTry(tries) ?? tries.findLast((a) => a.submittedAt),
 ): OnlineQuiz {
   const open = done ? undefined : openTry(tries);
-  const current = open ?? newTry(step);
-  const left = triesLeft(tries);
+  const current = open ?? newTry(course, step.id);
+  const left = triesLeft(tries, course.rules.triesPerDay);
   const final = step.id === course.syllabus.at(-1)!.steps.at(-1)!.id;
   return {
     code: course.code,
@@ -132,10 +132,10 @@ export function quizView(
     state: done ? "done" : "open",
     questionCount: current.questions.length,
     passMark: current.passMark,
-    triesPerDay: TRIES_PER_DAY,
+    triesPerDay: course.rules.triesPerDay,
     triesLeft: left,
     nextTryAt:
-      done || left > 0
+      done || left !== 0
         ? null
         : new Date(Date.parse(`${phnomPenhDay()}T00:00:00+07:00`) + 86_400_000).toISOString(),
     attempt: open

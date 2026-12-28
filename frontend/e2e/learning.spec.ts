@@ -269,6 +269,20 @@ test("a student takes a module quiz, fails it, tries again and passes", async ({
 
     await page.getByRole("button", { name: "Try again" }).press("Enter");
     await expect(page.getByText("Try 2 of 3")).toBeVisible();
+    // The answer of the API when a new step was added since: the try is kept for later.
+    // The mock service worker answers before page.route would, so the answer is made in the page.
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = (input, init) =>
+        String(input instanceof Request ? input.url : input).includes("/attempts/")
+          ? Promise.resolve(Response.json({ code: "quiz_locked" }, { status: 403 }))
+          : real(input, init);
+    });
+    await page.getByRole("radio", { name: RIGHT[0] }).press("Space");
+    await expect(title).toHaveText("The final quiz is still locked");
+    await expect(title).toBeFocused();
+    await page.reload();
+    await expect(page.getByText("Try 2 of 3")).toBeVisible();
     await take(0);
     await expect(title).toHaveText("5 of 5 right");
     await page.getByRole("link", { name: "Back to the lessons" }).press("Enter");
@@ -411,7 +425,19 @@ test("a student sends a bank transfer for the learning pass and waits", async ({
     await page.getByRole("button", { name: /^Bank transfer/ }).press("Enter");
     await page.getByRole("button", { name: "Show bank details" }).click();
     await page.locator("#transfer-reference").fill("TRF-E2E-PASS");
+    // Pressing KHQR while the transfer is sent must do nothing, or the student could pay twice.
+    const khqr = page.locator("[aria-pressed]").filter({ hasText: "KHQR" });
+    const pressed = khqr.evaluate(
+      (tile: HTMLElement) =>
+        new Promise<string | null>((resolve) =>
+          new MutationObserver(() => {
+            tile.click();
+            resolve(tile.getAttribute("aria-disabled"));
+          }).observe(tile, { attributeFilter: ["aria-disabled"] }),
+        ),
+    );
     await page.getByRole("button", { name: "Send for checking" }).click();
+    expect(await pressed).toBe("true");
     const checking = page.getByRole("heading", { name: "We are checking your transfer" });
     await expect(checking).toBeFocused({ timeout: 15_000 });
     await page.reload();

@@ -289,4 +289,18 @@ describe("the student page and the staff list agree", () => {
     expect((await student("POST", PASS)).status).toBe(409);
     expect(await pass()).toBeNull();
   }, 20_000);
+
+  it("keeps removed access closed when a transfer was already sent, and hands it to Finance", async () => {
+    await buy(PASS);
+    wait(32);
+    const id = await send(PASS);
+    await remove(passId);
+    const { payment } = (
+      await callApi<{ payment: { status: string } }>("finance", "GET", `/admin/payments/${id}`)
+    ).body;
+    expect(payment.status).toBe("under_review");
+    await approve(id);
+    expect(await pass()).toBeNull();
+    expect((await row(passId))!.status).toBe("removed");
+  }, 20_000);
 });

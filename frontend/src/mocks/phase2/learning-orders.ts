@@ -74,9 +74,16 @@ export async function boughtBy(email: string, periodOf: (code: string) => Period
   const mine = all
     .filter((p) => p.paidAt)
     .sort((a, b) => Date.parse(a.paidAt!) - Date.parse(b.paidAt!));
-  const paidFor = mine.filter((p) => p.type === "online_course");
+  // A course that cost nothing has no payment, only its order.
+  const free = orders
+    .filter((o) => isMine(email)(o) && o.freeAt)
+    .map((o) => ({ id: o.payToken, courseCode: o.courseCode, paidAt: o.freeAt!, paid: true }));
+  const paidFor = [
+    ...mine.filter((p) => p.type === "online_course").map((p) => ({ ...p, paid: isPaid(p) })),
+    ...free,
+  ].sort((a, b) => Date.parse(a.paidAt!) - Date.parse(b.paidAt!));
   const courses = [...new Set(paidFor.map((p) => p.courseCode!))].map((code): Bought => {
-    const last = paidFor.findLast((p) => p.courseCode === code && isPaid(p));
+    const last = paidFor.findLast((p) => p.courseCode === code && p.paid);
     if (!last) return { code, expiresAt: null, lost: "refunded", paymentId: null };
     const end = extensionsOf(code, [last.id]).reduce(
       extend,
@@ -185,7 +192,7 @@ export const learningOrder = (
   kind: Kind,
   courseCode: string | null,
   offer: () => Promise<Purchase | Response>,
-): Promise<{ payToken: string; created: boolean } | Response> =>
+): Promise<{ payToken: string | null; created: boolean } | Response> =>
   oneAtATime(async () => {
     await settle(me.email);
     const [orders, payments] = await Promise.all([ordersStore.read(), paymentsStore.read()]);
@@ -205,8 +212,6 @@ export const learningOrder = (
     const wanted = await offer();
     if (wanted instanceof Response) return wanted;
     const { title, priceCents, member, payBy } = wanted;
-    // shortcut: a 100% member discount would open an order of $0. Decide with the backend how a free
-    // course is given before settings may allow it.
     const quote = oneLine(kind, courseCode, title, priceCents, member);
     if (open && open.quote.totalCents === quote.totalCents) return same!;
     // Nobody started to pay the old price, for example before joining the membership.
@@ -224,5 +229,12 @@ export const learningOrder = (
       payer: { name: me.name, email: me.email, studentId: me.id },
       membershipId: null,
     });
-    return { payToken, created: true };
+    if (quote.totalCents > 0) return { payToken, created: true };
+    // Nothing to pay, for example with a member discount of 100%: the course opens now.
+    await ordersStore.write(
+      (await ordersStore.read()).map((o) =>
+        o.payToken === payToken ? { ...o, closed: true, freeAt: new Date().toISOString() } : o,
+      ),
+    );
+    return { payToken: null, created: true };
   });

@@ -65,6 +65,8 @@ const dollars = new Intl.NumberFormat("en-US", {
 /** "$22", and "$19.80" when there are cents. */
 export const price = (cents: number) => dollars.format(cents / 100);
 
-/** Today's try: the open one, else the last one handed in. 0 when none was made today. */
+/** Today's try: the open one, else the last one handed in. 0 when none was made today or there is no limit. */
 export const tryNumber = (quiz: Pick<OnlineQuiz, "attempt" | "triesPerDay" | "triesLeft">) =>
-  quiz.triesPerDay - quiz.triesLeft + (quiz.attempt ? 1 : 0);
+  quiz.triesPerDay === null || quiz.triesLeft === null
+    ? 0
+    : quiz.triesPerDay - quiz.triesLeft + (quiz.attempt ? 1 : 0);

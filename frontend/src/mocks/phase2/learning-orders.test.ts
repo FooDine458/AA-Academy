@@ -225,3 +225,54 @@ it("gives a new price to an order nobody started to pay", async () => {
   expect((await look(now)).quote.totalCents).toBe(1980);
   expect((await look(before)).paymentStatus).toBe("expired");
 });
+
+it("opens a course that costs nothing at once, without a payment", async () => {
+  expect((await callApi("admin", "PATCH", "/admin/settings", { memberPercent: 100 })).status).toBe(
+    200,
+  );
+  const free = await order("nhem.dalin", `${TAX}/order`);
+  expect(free).toMatchObject({ status: 201, body: { payToken: null } });
+  expect(await course("nhem.dalin")).toMatchObject({
+    locked: null,
+    access: [{ source: "purchase", expiresAt: "2027-06-28T03:00:00.000Z" }],
+  });
+  expect((await order("nhem.dalin", `${TAX}/order`)).body.code).toBe("already_owned");
+  const list = await callApi<{ access: { id: string; paidBy: string | null; status: string }[] }>(
+    "admin",
+    "GET",
+    "/admin/course-access?pageSize=100",
+  );
+  expect(list.body.access.find((a) => a.id === "nhem.dalin@example.com:TAX2601-101")).toMatchObject(
+    {
+      status: "active",
+      paidBy: null,
+    },
+  );
+
+  const change = (action: string) =>
+    callApi("admin", "POST", `/admin/course-access/nhem.dalin@example.com:TAX2601-101/${action}`, {
+      reason: "Asked by email",
+    });
+  expect((await change("extend")).status).toBe(200);
+  const { expiresAt } = (await course("nhem.dalin")).access[0]!;
+  expect(expiresAt! > "2027-06-29").toBe(true);
+  wait(Date.parse(expiresAt!) - Date.now() + 1000);
+  expect((await course("nhem.dalin")).locked).toBe("expired");
+  // The membership is over by now, so the course has its price again.
+  const { payToken } = (await order("nhem.dalin", `${TAX}/order`)).body;
+  expect((await look(payToken)).quote.totalCents).toBe(2200);
+}, 20_000);
+
+it("keeps a free course closed after the Administrator removed it", async () => {
+  await callApi("admin", "PATCH", "/admin/settings", { memberPercent: 100 });
+  expect((await order("nhem.dalin", `${TAX}/order`)).body.payToken).toBeNull();
+  const removed = await callApi(
+    "admin",
+    "POST",
+    "/admin/course-access/nhem.dalin@example.com:TAX2601-101/remove",
+    { reason: "Asked by email" },
+  );
+  expect(removed.status).toBe(200);
+  expect(await course("nhem.dalin")).toMatchObject({ access: [], locked: "revoked" });
+  expect((await order("nhem.dalin", `${TAX}/order`)).body.code).toBe("access_revoked");
+}, 20_000);

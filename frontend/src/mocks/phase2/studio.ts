@@ -6,12 +6,12 @@ import { catalog } from "@/features/learning/data";
 import { can } from "@/lib/auth/permissions";
 
 import { readTrainers } from "../trainers-store";
+import { publish } from "./published";
 import { fieldErrors, mockStore, problem, recordAudit, requirePermission } from "./store";
 import { numbers, seedStudio, type StoredCourse, type StoredStep } from "./studio-seed";
 
-// Course studio (Phase 3 draft). Results come from the catalog, which is what learners see.
-// shortcut: a draft never changes what the student endpoints return and approving only changes the
-// state; the backend publishes the approved draft.
+// Course studio (Phase 3 draft). A draft changes nothing for learners until it is approved.
+// shortcut: the results are sample numbers for the steps of the catalog, not of an approved draft.
 const studioStore = mockStore("studio", seedStudio);
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -406,6 +406,12 @@ export const studioHandlers: RequestHandler[] = [
       // Sent back and handed in again since the reviewer read it.
       if (course.version !== body.version) return problem(409, "version_conflict");
       const state = approve ? "live" : "editing";
+      if (approve)
+        await publish(course.code, {
+          modules: course.modules.map((m) => ({ ...m, steps: m.steps.map(liveStep) })),
+          quizzes: course.quizzes,
+          rules: course.rules,
+        });
       const response = await save(me, all, {
         ...course,
         state,

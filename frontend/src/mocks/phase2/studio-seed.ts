@@ -6,8 +6,8 @@ import type {
 } from "@/features/admin/online-courses/api";
 import { catalog, type CatalogCourse } from "@/features/learning/data";
 
+import { defaultRules } from "./published";
 import { questionsOf } from "./quiz-questions";
-import { TRIES_PER_DAY } from "./quizzes";
 
 // What the course studio has on top of the catalog, as in the LMS design.
 export type StoredStep = DraftStep & { /** When the video was added. */ addedAt?: string };
@@ -71,10 +71,5 @@ export const seedStudio: StoredCourse[] = catalog.map((course) => ({
       .filter((s) => s.kind === "quiz")
       .map((s) => [s.id, questionsOf(s)]),
   ),
-  rules: {
-    watchedPercent: 90,
-    passPercent: 80,
-    triesPerDay: TRIES_PER_DAY,
-    approveCertificates: true,
-  },
+  rules: defaultRules,
 }));

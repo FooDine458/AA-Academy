@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | P3.0-07e, j follow-up: approved changes reach learners, free courses open | done on mocks
+
+- Branch: main.
+- Done: approving a course change now publishes its lessons, quizzes and rules to the student pages. Finished lessons stay finished and the free lesson stays the same. A quiz without a daily limit shows no try count. A course that costs $0 (member discount of 100%) opens at once, without a payment.
+- Not done: the video file is still not sent anywhere (no video host, D33). A course that does not ask for approval still waits for it: nothing issues online certificates yet (P3.4-07). The public catalog and the results page still count the first version of a course.
+- Next step: giving access by hand (P3.2-09), or the next open Phase 3 task.
+- Files touched: frontend/src/mocks/phase2/{published,learning,learning-orders,quizzes,studio,studio-seed,course-access,checkout-store}.ts, frontend/src/features/learning, frontend/src/messages, docs/api-contract.md.
+- After the advisor review: a finished lesson stays finished when the watch rule goes down and up again; a quiz that gets locked while a try is open now says so, and keeps the try.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (740), learning and staff browser tests ✓ (22), builds with the LMS on and off ✓. Not checked: a screen reader.
+- Blockers / questions: two new Khmer texts on the quiz page need a reader.
+- Requests for backend: a course order can answer `payToken: null`; `triesPerDay` and `triesLeft` can be null.
+
 ## 2026-12-28 | P3.0-07e, i, j, k, l: online payments, course studio and course access | done on mocks
 
 - Branch: main.

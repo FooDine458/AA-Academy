@@ -33,21 +33,33 @@ import { PlayerBar, RED } from "./PlayerBar";
 const OUTLINE = "border-lms-control bg-white px-[26px] text-base font-semibold";
 type Notice = "startFailed" | "elsewhere" | null;
 
+export const hasCode = (e: unknown, code: string) =>
+  e instanceof ApiError && (e.body as { code?: string } | null)?.code === code;
+
 // LMS design screen 7 (P3.4-04). The API grades: this page never knows a right answer before that.
-export function QuizPlayer({ quiz: loaded, closed }: { quiz: OnlineQuiz; closed: ReactNode }) {
+export function QuizPlayer({
+  quiz: loaded,
+  closed,
+  locked,
+}: {
+  quiz: OnlineQuiz;
+  closed: ReactNode;
+  /** A new step was added since: the final quiz waits for it. */
+  locked: ReactNode;
+}) {
   const t = useTranslations("Learn.quiz");
   const tSite = useTranslations("Metadata");
   const [quiz, setQuiz] = useState(loaded);
   // The first page load leaves the focus alone.
   const [moved, setMoved] = useState(false);
-  const [denied, setDenied] = useState(false);
+  const [denied, setDenied] = useState<"closed" | "locked">();
   const [notice, setNotice] = useState<Notice>(null);
   const [starting, setStarting] = useState(false);
   const pageTitle = `${quiz.title} | ${tSite("title")}`;
   useEffect(() => {
     document.title = pageTitle;
   }, [pageTitle]);
-  if (denied) return closed;
+  if (denied) return denied === "locked" ? locked : closed;
 
   const show = (next: OnlineQuiz, why: Notice = null) => {
     setQuiz(next);
@@ -57,8 +69,9 @@ export function QuizPlayer({ quiz: loaded, closed }: { quiz: OnlineQuiz; closed:
   };
   /** True when the error is dealt with: no way in any more, or handed in from another tab. */
   const handled = async (e: unknown) => {
-    if (isNoAccess(e)) {
-      setDenied(true);
+    const isLocked = hasCode(e, "quiz_locked");
+    if (isLocked || isNoAccess(e)) {
+      setDenied(isLocked ? "locked" : "closed");
       return true;
     }
     if (!(e instanceof ApiError && e.status === 409)) return false;
@@ -84,7 +97,7 @@ export function QuizPlayer({ quiz: loaded, closed }: { quiz: OnlineQuiz; closed:
       <PlayerBar href={`/learn/courses/${quiz.code}`} back={t("toLessons")} title={quiz.title}>
         {quiz.state === "done" || n === 0 ? null : (
           <p className="text-[15px] whitespace-nowrap text-lms-dark-muted max-[701px]:ml-auto max-[701px]:pl-2">
-            {t("try", { n, total: quiz.triesPerDay })}
+            {t("try", { n, total: quiz.triesPerDay ?? 0 })}
           </p>
         )}
       </PlayerBar>
@@ -263,7 +276,9 @@ function Asking({
           <DialogHeader>
             <DialogTitle>{t("confirmTitle")}</DialogTitle>
             <DialogDescription className="text-base">
-              {t("confirmText", { left: quiz.triesLeft })}
+              {quiz.triesLeft === null
+                ? t("confirmNoLimit")
+                : t("confirmText", { left: quiz.triesLeft })}
             </DialogDescription>
           </DialogHeader>
           {sending === "failed" ? (
@@ -339,7 +354,9 @@ function Result({
               : t("passedNext", { title: next.title })
           : quiz.nextTryAt
             ? t("failedTomorrow", { mark: quiz.passMark, date: date(quiz.nextTryAt) })
-            : t("failed", { mark: quiz.passMark, left: quiz.triesLeft })}
+            : quiz.triesLeft === null
+              ? t("failedNoLimit", { mark: quiz.passMark })
+              : t("failed", { mark: quiz.passMark, left: quiz.triesLeft })}
       </p>
       <div className="mt-7 flex flex-wrap gap-3">
         {passed ? (

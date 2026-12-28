@@ -2,20 +2,16 @@
 
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { ApiError } from "@/lib/api/client";
 
 import { getQuiz, startQuiz } from "../api";
 import { LearnPage } from "./LearnPage";
 import { LessonClosed } from "./LessonPage";
 import { RED } from "./PlayerBar";
-import { QuizPlayer } from "./QuizPlayer";
-
-const hasCode = (e: unknown, code: string) =>
-  e instanceof ApiError && (e.body as { code?: string } | null)?.code === code;
+import { hasCode, QuizPlayer } from "./QuizPlayer";
 
 /** Null while the final quiz waits for the other steps. */
 async function openQuiz(code: string, id: string) {
@@ -50,20 +46,37 @@ export function QuizPage() {
             key={`${quiz.code}/${quiz.id}/${quiz.attempt?.id}/${quiz.result?.attemptId}/${quiz.triesLeft}`}
             quiz={quiz}
             closed={<LessonClosed code={code} focus />}
+            locked={<QuizLocked code={code} focus />}
           />
         ) : (
-          <>
-            <h1 className="text-[40px] leading-[1.1] font-bold tracking-[-1px]">
-              {t("lockedTitle")}
-            </h1>
-            <p className="mt-3 mb-7 text-base leading-[1.6] text-lms-body">{t("lockedText")}</p>
-            <Button asChild className={RED}>
-              <Link href={`/learn/courses/${code}`}>{t("toLessons")}</Link>
-            </Button>
-          </>
+          <QuizLocked code={code} />
         )
       }
     </LearnPage>
+  );
+}
+
+/** `focus` when it takes the place of a quiz that was open. */
+function QuizLocked({ code, focus = false }: { code: string; focus?: boolean }) {
+  const t = useTranslations("Learn.quiz");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focus) heading.current?.focus();
+  }, [focus]);
+  return (
+    <>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-[40px] leading-[1.1] font-bold tracking-[-1px] outline-none"
+      >
+        {t("lockedTitle")}
+      </h1>
+      <p className="mt-3 mb-7 text-base leading-[1.6] text-lms-body">{t("lockedText")}</p>
+      <Button asChild className={RED}>
+        <Link href={`/learn/courses/${code}`}>{t("toLessons")}</Link>
+      </Button>
+    </>
   );
 }
 
