@@ -25,7 +25,12 @@ export type FieldError =
   TextError | "optionsCount" | "rightRequired" | "rightOne" | "videoType" | "videoSize";
 
 export const draftSchema = z.object({
-  modules: z.array(z.object({ title: text(120, "title") })),
+  modules: z.array(
+    z.object({
+      title: text(120, "title"),
+      steps: z.array(z.object({ title: text(120, "title") })),
+    }),
+  ),
   quizzes: z.record(z.string(), z.array(question)),
 });
 

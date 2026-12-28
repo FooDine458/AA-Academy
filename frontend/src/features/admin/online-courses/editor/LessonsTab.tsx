@@ -1,16 +1,32 @@
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/admin/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { controlClass, Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-import { ADMIN_BTN_OUTLINE, ADMIN_PANEL } from "../../components/AdminPage";
+import { ADMIN_BTN_OUTLINE, ADMIN_BTN_RED, ADMIN_PANEL } from "../../components/AdminPage";
 import type { DraftStep } from "../api";
-import { addModule, moduleIssues, moveStep, stepState, type Draft } from "./draft";
+import {
+  addModule,
+  addQuiz,
+  moduleIssues,
+  moveStep,
+  removeStep,
+  stepState,
+  type Draft,
+} from "./draft";
 import { videoSchema, type FieldError } from "./schema";
 
 const moveButton =
@@ -41,7 +57,11 @@ export function LessonsTab({
 }) {
   const t = useTranslations("Admin.courseEditor");
   const [announcement, setAnnouncement] = useState("");
+  const [removing, setRemoving] = useState<DraftStep | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
+  const addQuizButton = useRef<HTMLButtonElement>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const nameOf = (step: DraftStep) => step.title.trim() || t("lessons.noName");
 
   function move(moduleId: string, step: DraftStep, delta: -1 | 1, button: HTMLElement) {
     const modules = moveStep(draft.modules, moduleId, step.id, delta);
@@ -49,7 +69,7 @@ export function LessonsTab({
     const steps = modules.find((m) => m.id === moduleId)!.steps;
     setAnnouncement(
       t("lessons.moved", {
-        title: step.title,
+        title: nameOf(step),
         position: steps.findIndex((s) => s.id === step.id) + 1,
         total: steps.length,
       }),
@@ -137,6 +157,8 @@ export function LessonsTab({
                   <ol>
                     {group.steps.map((step, i) => {
                       const state = stepState(step, draft.quizzes[step.id]);
+                      const stepError = errors[`modules.${index}.steps.${i}.title`];
+                      const errorId = `step-error-${step.id}`;
                       return (
                         <li
                           key={step.id}
@@ -156,7 +178,7 @@ export function LessonsTab({
                                         draft.modules
                                       }
                                       aria-label={t(delta < 0 ? "lessons.up" : "lessons.down", {
-                                        title: step.title,
+                                        title: nameOf(step),
                                       })}
                                       className={moveButton}
                                       onClick={(e) => move(group.id, step, delta, e.currentTarget)}
@@ -170,9 +192,41 @@ export function LessonsTab({
                                   ))}
                             </span>
                           )}
-                          <span className="min-w-0 flex-[1_1_12rem] font-semibold break-words">
-                            {i + 1}. {step.title}
-                          </span>
+                          {readOnly ? (
+                            <span className="min-w-0 flex-[1_1_12rem] font-semibold break-words">
+                              {i + 1}. {step.title}
+                            </span>
+                          ) : (
+                            <span className="min-w-0 flex-[1_1_14rem] max-sm:order-first max-sm:basis-full">
+                              <Input
+                                aria-label={t("lessons.stepName", { number: i + 1 })}
+                                aria-invalid={stepError ? true : undefined}
+                                aria-describedby={stepError ? errorId : undefined}
+                                className="h-11 font-semibold"
+                                value={step.title}
+                                onChange={(e) =>
+                                  onChange({
+                                    ...draft,
+                                    modules: draft.modules.map((m) => ({
+                                      ...m,
+                                      steps: m.steps.map((s) =>
+                                        s.id === step.id ? { ...s, title: e.target.value } : s,
+                                      ),
+                                    })),
+                                  })
+                                }
+                              />
+                              {stepError ? (
+                                <span
+                                  id={errorId}
+                                  role="alert"
+                                  className="text-sm text-destructive"
+                                >
+                                  {t(`errors.${stepError}`)}
+                                </span>
+                              ) : null}
+                            </span>
+                          )}
                           <span
                             className={cn(
                               "text-sm font-semibold",
@@ -187,19 +241,50 @@ export function LessonsTab({
                               percent: state.key === "processing" ? state.percent : 0,
                             })}
                           </span>
-                          <span className="ml-auto min-w-20 text-right text-sm text-admin-muted">
+                          <span className="ml-auto sm:min-w-20 text-right text-sm text-admin-muted">
                             {step.kind === "quiz"
-                              ? t("lessons.questions", {
-                                  count: draft.quizzes[step.id]?.length ?? 0,
-                                })
+                              ? draft.quizzes[step.id]?.length
+                                ? t("lessons.questions", { count: draft.quizzes[step.id]!.length })
+                                : ""
                               : step.durationSeconds
                                 ? duration(step.durationSeconds)
                                 : ""}
                           </span>
+                          {readOnly ? null : (
+                            <span className="flex w-11 shrink-0">
+                              {step.final || step.free ? null : (
+                                <button
+                                  type="button"
+                                  aria-label={t("lessons.remove", { title: nameOf(step) })}
+                                  className={moveButton}
+                                  onClick={(e) => {
+                                    removeButton.current = e.currentTarget;
+                                    setRemoving(step);
+                                  }}
+                                >
+                                  <Trash2Icon aria-hidden="true" className="size-4" />
+                                </button>
+                              )}
+                            </span>
+                          )}
                         </li>
                       );
                     })}
                   </ol>
+                  {readOnly ? null : (
+                    <Button
+                      ref={addQuizButton}
+                      type="button"
+                      variant="outline"
+                      className={cn(ADMIN_BTN_OUTLINE, "mt-3 h-11")}
+                      onClick={() => {
+                        onChange(addQuiz(draft, group.id, `new-${crypto.randomUUID()}`));
+                        setAnnouncement(t("lessons.quizAdded"));
+                      }}
+                    >
+                      {t("lessons.addQuiz")}
+                    </Button>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -248,6 +333,52 @@ export function LessonsTab({
           </div>
         ))}
       </aside>
+
+      <Dialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
+        <DialogContent
+          closeLabel={t("send.close")}
+          onCloseAutoFocus={(event) => {
+            // The row, and its button, are gone after removing.
+            event.preventDefault();
+            const button = removeButton.current;
+            (button?.isConnected ? button : addQuizButton.current)?.focus();
+          }}
+        >
+          {removing ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="break-words">
+                  {t("lessons.removeTitle", { title: nameOf(removing) })}
+                </DialogTitle>
+                <DialogDescription>
+                  {t(removing.kind === "quiz" ? "lessons.removeQuiz" : "lessons.removeLesson")}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={ADMIN_BTN_OUTLINE}
+                  onClick={() => setRemoving(null)}
+                >
+                  {t("send.cancel")}
+                </Button>
+                <Button
+                  type="button"
+                  className={ADMIN_BTN_RED}
+                  onClick={() => {
+                    onChange(removeStep(draft, removing.id));
+                    setAnnouncement(t("lessons.removed", { title: nameOf(removing) }));
+                    setRemoving(null);
+                  }}
+                >
+                  {t("lessons.removeConfirm")}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

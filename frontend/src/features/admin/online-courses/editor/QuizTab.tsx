@@ -78,7 +78,7 @@ export function QuizTab({
         >
           {quizzes.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.title}
+              {s.title.trim() || t("lessons.noName")}
             </option>
           ))}
         </select>

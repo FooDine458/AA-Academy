@@ -20,7 +20,7 @@ export const toRequest = (draft: Draft, version: number): CourseDraft => ({
   modules: draft.modules.map((m) => ({
     id: m.id,
     title: m.title,
-    stepIds: m.steps.map((s) => s.id),
+    steps: m.steps.map(({ id, title }) => ({ id, title })),
   })),
   quizzes: draft.quizzes,
   rules: draft.rules,
@@ -60,6 +60,41 @@ export const addModule = (modules: DraftModule[], id: string): DraftModule[] => 
   ...modules,
   { id, title: "", steps: [] },
 ];
+
+/** Adds a quiz at the end of a module. The final quiz stays the last step of the course. */
+export function addQuiz(draft: Draft, moduleId: string, id: string): Draft {
+  const quiz: DraftStep = {
+    id,
+    kind: "quiz",
+    title: "",
+    durationSeconds: 0,
+    final: false,
+    free: false,
+    video: null,
+    missingCaptions: [],
+  };
+  const final = draft.modules.flatMap((m) => m.steps).find((s) => s.final);
+  const from = draft.modules.findIndex((m) => m.steps.some((s) => s.final));
+  const to = draft.modules.findIndex((m) => m.id === moduleId);
+  const modules = draft.modules.map((m, i) => {
+    const steps = m.steps.filter((s) => !s.final);
+    if (i === to) steps.push(quiz);
+    if (final && i === Math.max(from, to)) steps.push(final);
+    return { ...m, steps };
+  });
+  return { ...draft, modules, quizzes: { ...draft.quizzes, [id]: [] } };
+}
+
+/** Takes a lesson or quiz out, with its questions. */
+export function removeStep(draft: Draft, id: string): Draft {
+  const quizzes = { ...draft.quizzes };
+  delete quizzes[id];
+  return {
+    ...draft,
+    modules: draft.modules.map((m) => ({ ...m, steps: m.steps.filter((s) => s.id !== id) })),
+    quizzes,
+  };
+}
 
 export type StepState =
   | { key: "ready" | "failed" | "noQuestions" | "quizFix" }

@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { DraftStep, StudioCourseDetail } from "../api";
 import {
   addModule,
+  addQuiz,
   fromCourse,
   isDirty,
   moduleIssues,
   moveStep,
   passCounts,
+  removeStep,
   toRequest,
   validate,
 } from "./draft";
@@ -19,6 +21,7 @@ const step = (id: string, extra: Partial<DraftStep> = {}): DraftStep => ({
   title: id,
   durationSeconds: 60,
   final: false,
+  free: false,
   video: { status: "ready", percent: 100 },
   missingCaptions: [],
   ...extra,
@@ -59,10 +62,28 @@ describe("course draft", () => {
 
   it("builds the request and counts what to fix", () => {
     const draft = fromCourse(course);
-    expect(toRequest(draft, 3).modules[0]!.stepIds).toEqual(["s1", "s2", "f"]);
+    expect(toRequest(draft, 3).modules[0]!.steps.map((s) => s.id)).toEqual(["s1", "s2", "f"]);
     const [, added] = addModule(draft.modules, "new-1");
     expect(moduleIssues(added!, {})).toBe(2);
     expect(moduleIssues(draft.modules[0]!, draft.quizzes)).toBe(0);
+  });
+
+  it("adds and removes a quiz and keeps the final quiz last", () => {
+    const start = { ...fromCourse(course), modules: addModule(course.modules, "m2") };
+    const ids = (draft: typeof start) => draft.modules.map((m) => m.steps.map((s) => s.id));
+    expect(ids(addQuiz(start, "m1", "new-q"))).toEqual([["s1", "s2", "new-q", "f"], []]);
+    const added = addQuiz(start, "m2", "new-q");
+    expect(ids(added)).toEqual([
+      ["s1", "s2"],
+      ["new-q", "f"],
+    ]);
+    expect(validate(added)).toEqual({
+      "modules.1.title": "titleRequired",
+      "modules.1.steps.0.title": "titleRequired",
+    });
+    const removed = removeStep(added, "new-q");
+    expect(ids(removed)).toEqual([["s1", "s2"], ["f"]]);
+    expect(Object.keys(removed.quizzes)).toEqual(["f"]);
   });
 
   it("validates like the server", () => {

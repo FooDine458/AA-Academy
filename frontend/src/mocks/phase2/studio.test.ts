@@ -25,7 +25,11 @@ const TAX = "/admin/online-courses/TAX2601-101";
 const get = async (path: string) => (await callApi<Answer>("admin", "GET", path)).body.course;
 const draftOf = (c: StudioCourseDetail): CourseDraft => ({
   version: c.version,
-  modules: c.modules.map((m) => ({ id: m.id, title: m.title, stepIds: m.steps.map((s) => s.id) })),
+  modules: c.modules.map((m) => ({
+    id: m.id,
+    title: m.title,
+    steps: m.steps.map(({ id, title }) => ({ id, title })),
+  })),
   quizzes: c.quizzes,
   rules: c.rules,
 });
@@ -91,7 +95,7 @@ describe("course studio mocks", () => {
   it("saves a draft once per version and locks it while in review", async () => {
     const course = await get(AI);
     const draft = draftOf(course);
-    draft.modules.splice(3, 0, { id: "new-1", title: "Extra", stepIds: [] });
+    draft.modules.splice(3, 0, { id: "new-1", title: "Extra", steps: [] });
     const saved = await put(AI, draft);
     expect(saved.body.course.version).toBe(course.version + 1);
     expect(saved.body.course.modules[3]!.id).toMatch(/^mod-/);
@@ -127,7 +131,7 @@ describe("course studio mocks", () => {
     first!.text = " ";
     second!.options = second!.options.slice(0, 1);
     draft.modules[0]!.title = "x".repeat(121);
-    draft.modules[0]!.stepIds.pop();
+    draft.modules[0]!.steps[0]!.id = "made-up";
     expect((await put(AI, draft)).body.errors).toMatchObject({
       modules: "stepsInvalid",
       "modules.0.title": "titleTooLong",
@@ -137,8 +141,12 @@ describe("course studio mocks", () => {
       "quizzes.quiz-decks.1.right": "rightRequired",
     });
     const moved = draftOf(await get(AI));
-    moved.modules[3]!.stepIds.reverse();
+    moved.modules[3]!.steps.reverse();
     expect((await put(AI, moved)).body.errors).toEqual({ modules: "finalNotLast" });
+    // One answer must not count for two questions.
+    const twice = draftOf(await get(AI));
+    twice.quizzes["quiz-decks"]![1]!.id = twice.quizzes["quiz-decks"]![0]!.id;
+    expect((await put(AI, twice)).body.errors).toEqual({ quizzes: "quizzesInvalid" });
   });
 
   it("checks the video and waits for it before review", async () => {
@@ -211,8 +219,8 @@ describe("course studio mocks", () => {
     expect(before[0]!.steps[0]!.state).toBe("done");
 
     const draft = draftOf(await get(LAW));
-    const [first, second] = draft.modules[0]!.stepIds;
-    draft.modules[0]!.stepIds.splice(0, 2, second!, first!);
+    const [first, second] = draft.modules[0]!.steps;
+    draft.modules[0]!.steps.splice(0, 2, second!, first!);
     draft.quizzes["quiz-contract-basics"]!.pop();
     draft.quizzes["quiz-contract-basics"]![0]!.text = "Who must sign?";
     draft.rules = {
@@ -230,7 +238,7 @@ describe("course studio mocks", () => {
     });
 
     const [module] = await seen();
-    expect(module!.steps.map((s) => s.id).slice(0, 2)).toEqual([second, first]);
+    expect(module!.steps.map((s) => s.id).slice(0, 2)).toEqual([second!.id, first!.id]);
     expect(module!.steps.map((s) => s.state).slice(0, 2)).toEqual(["open", "done"]);
     const quiz = (
       await student<OnlineQuiz>("POST", `${MINE}/quizzes/quiz-contract-basics/attempts`)
@@ -249,4 +257,59 @@ describe("course studio mocks", () => {
     });
     expect(guest.body.syllabus[0]!.steps[1]!.state).toBe("free");
   }, 20_000);
+
+  it("renames and removes steps and adds a quiz, and learners see it once approved", async () => {
+    const MINE = "/me/online-courses/LAW2601-201";
+    const seen = async () =>
+      (await callApi<OnlineCourse>("student", "GET", MINE)).body.syllabus.flatMap((m) => m.steps);
+    const before = await seen();
+    const draft = draftOf(await get(LAW));
+    const quiz = "quiz-contract-basics";
+    const [free, second] = draft.modules[0]!.steps;
+    const question = draft.quizzes[quiz]![0]!;
+    second!.title = " Signing well ";
+    draft.modules[0]!.steps = draft.modules[0]!.steps.filter((s) => s.id !== quiz);
+    delete draft.quizzes[quiz];
+    draft.modules[0]!.steps.push({ id: "new-q", title: "Quick check" });
+    draft.quizzes["new-q"] = [question];
+
+    // The free lesson and the final quiz stay, and a quiz never comes without its questions.
+    for (const id of [free!.id, before.at(-1)!.id]) {
+      const without = structuredClone(draft);
+      without.modules.forEach((m) => (m.steps = m.steps.filter((s) => s.id !== id)));
+      delete without.quizzes[id];
+      expect((await put(LAW, without, "admin")).body.errors).toMatchObject({
+        modules: "stepsInvalid",
+      });
+    }
+    const lost = structuredClone(draft);
+    delete lost.quizzes["new-q"];
+    expect((await put(LAW, lost, "admin")).body.errors).toEqual({ quizzes: "quizzesInvalid" });
+
+    const saved = (await put(LAW, draft, "admin")).body.course;
+    const added = saved.modules[0]!.steps.at(-1)!;
+    expect(added).toMatchObject({ kind: "quiz", title: "Quick check", final: false });
+    expect(added.id).toMatch(/^quiz-/);
+    expect(saved.quizzes[added.id]).toEqual([question]);
+    expect(saved.quizzes[quiz]).toBeUndefined();
+    expect(await seen()).toEqual(before);
+
+    await submit(LAW, saved.version);
+    await callApi("admin", "POST", `${LAW}/review`, {
+      version: saved.version,
+      decision: "approve",
+    });
+    const after = await seen();
+    expect(after.map((s) => s.id)).not.toContain(quiz);
+    expect(after.map((s) => s.title)).toEqual(
+      expect.arrayContaining(["Signing well", "Quick check"]),
+    );
+    expect((await callApi("student", "GET", `${MINE}/quizzes/${quiz}`)).status).toBe(404);
+    const taken = await callApi<OnlineQuiz>(
+      "student",
+      "POST",
+      `${MINE}/quizzes/${added.id}/attempts`,
+    );
+    expect(taken.body).toMatchObject({ questionCount: 1 });
+  });
 });

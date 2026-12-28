@@ -204,6 +204,10 @@ function Editor({ code }: { code: string }) {
       // A new module gets its real id from the server.
       const open = edits.draft.modules.findIndex((m) => m.id === openModule);
       if (open >= 0) setOpenModule(answer.course.modules[open]?.id);
+      // So does a new quiz.
+      const place = (c: Draft) => c.modules.flatMap((m) => m.steps);
+      const chosen = place(edits.draft).findIndex((s) => s.id === at.quizId);
+      if (chosen >= 0) setAt({ ...at, quizId: place(answer.course)[chosen]!.id });
       return answer.course;
     } catch (e) {
       failed(e);

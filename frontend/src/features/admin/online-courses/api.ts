@@ -39,6 +39,8 @@ export type DraftStep = {
   durationSeconds: number;
   /** The last quiz of the course. It stays the last step. */
   final: boolean;
+  /** The free preview lesson. Like the final quiz, it cannot be removed. */
+  free: boolean;
   /** Null for a quiz. */
   video: { status: "ready" | "processing" | "failed"; percent: number } | null;
   /** Languages the lesson has no captions for, though the course promises them. */
@@ -66,10 +68,13 @@ export type StudioCourseDetail = StudioCourse & {
     freePreview: string | null;
   };
 };
-/** Everything a trainer can change. A module id that starts with `new-` is a new module. */
+/**
+ * Everything a trainer can change. An id that starts with `new-` is a new module or a new quiz. A
+ * lesson or quiz that is left out is removed.
+ */
 export type CourseDraft = {
   version: number;
-  modules: { id: string; title: string; stepIds: string[] }[];
+  modules: { id: string; title: string; steps: { id: string; title: string }[] }[];
   quizzes: StudioCourseDetail["quizzes"];
   rules: CourseRules;
 };

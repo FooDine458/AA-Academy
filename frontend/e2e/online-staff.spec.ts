@@ -45,6 +45,33 @@ test("a trainer edits a quiz question, saves it and still has it after a reload"
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("not ready");
 });
 
+test("a trainer renames a lesson, removes one and adds a quiz", async ({ page }) => {
+  await open(page, "trainer@example.com", "/admin/online-courses", "Online courses");
+  await page.getByRole("link", { name: /^Edit / }).click();
+  const names = page.getByRole("textbox", { name: /^Name of step/ });
+  await expect(names.first()).toBeVisible();
+  const steps = await names.count();
+  await names.first().fill("A better name");
+  // The first lesson is the free preview, so the first remove button belongs to the second.
+  const remove = page.getByRole("button", { name: /^Remove (?!this)/ });
+  await expect(remove).toHaveCount(steps - 1);
+  await remove.first().press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).press("Enter");
+  await expect(names).toHaveCount(steps - 1);
+  await expect(page.getByRole("button", { name: "Add quiz" })).toBeFocused();
+  await page.getByRole("button", { name: "Add quiz" }).press("Enter");
+  await expect(names).toHaveCount(steps);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Enter a name.")).toBeVisible();
+  await expect(names.last()).toBeFocused();
+  await names.last().fill("Quick check");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await page.reload();
+  await expect(names.first()).toHaveValue("A better name");
+  await expect(names.last()).toHaveValue("Quick check");
+});
+
 test("Trainer Management sends a change back with a comment", async ({ page }) => {
   await open(page, "coordinator@example.com", "/admin/online-courses", "Online courses");
   await page.getByRole("button", { name: /^Send back/ }).press("Enter");

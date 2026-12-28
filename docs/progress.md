@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | Course editor: rename, remove and add quizzes (part of P3.1-07, P3.4-03) | done on mocks
+
+- Branch: main.
+- Done: on the Lessons tab a trainer can rename a lesson or quiz, remove one (with a warning) and add a quiz to any module. The free preview lesson and the final quiz cannot be removed. Learners see the change once it is approved. A student whose open quiz was removed now gets the "not found" page instead of a "try again" that can never work. The mock refuses two questions with the same id.
+- Not done: captions, files and replacing a video in the editor. The review does not list what was removed. The text about an email in the certificate dialog stays: the contract says the API sends it, the mocks do not.
+- Next step: ask the user which open answer to work on; most of what is left needs one.
+- Files touched: frontend/src/features/admin/online-courses, frontend/src/features/learning/components/QuizPlayer.tsx, frontend/src/mocks/phase2/{studio,studio-seed}.ts and tests, frontend/src/messages/en.json, frontend/e2e/online-staff.spec.ts, docs/api-contract.md, docs/guides/trainers.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (798), learning, staff, certificate, search and journey browser tests ✓ (37), builds with the LMS flag on and off ✓ (before a last change to one style class), editor at 375, 768 and 1280 px and axe ✓. Advisor: push; both small findings fixed. Not tested: the page shown when a quiz is removed while a student has it open.
+- Blockers / questions: none new.
+- Requests for backend: review the change in "Course studio" of the contract: `stepIds` is now `steps: [{ id, title }]`, a step left out is removed, and a `new-` step id is a new quiz. Please add a list of removed steps to the review.
+
 ## 2026-12-28 | Online learning: PDF view, tests, guides, accessibility (P3.3-05, P3.5-07, 08, 09, 11) | frontend parts done on mocks
 
 - Branch: main. Built by four subagents and the main session.

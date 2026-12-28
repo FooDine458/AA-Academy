@@ -10,7 +10,9 @@ import { defaultRules } from "./published";
 import { questionsOf } from "./quiz-questions";
 
 // What the course studio has on top of the catalog, as in the LMS design.
-export type StoredStep = DraftStep & { /** When the video was added. */ addedAt?: string };
+export type StoredStep = Omit<DraftStep, "free"> & {
+  /** When the video was added. */ addedAt?: string;
+};
 export type StoredCourse = Pick<StudioCourse, "code" | "state" | "submitted" | "sentBack"> & {
   version: number;
   modules: { id: string; title: string; steps: StoredStep[] }[];

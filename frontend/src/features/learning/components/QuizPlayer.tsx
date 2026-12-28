@@ -69,6 +69,11 @@ export function QuizPlayer({
   };
   /** True when the error is dealt with: no way in any more, or handed in from another tab. */
   const handled = async (e: unknown) => {
+    // Removed from the course meanwhile: loading again shows the "not found" page.
+    if (hasCode(e, "quiz_not_found")) {
+      window.location.reload();
+      return true;
+    }
     const isLocked = hasCode(e, "quiz_locked");
     if (isLocked || isNoAccess(e)) {
       setDenied(isLocked ? "locked" : "closed");

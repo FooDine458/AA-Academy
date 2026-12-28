@@ -144,11 +144,7 @@ it("issues by itself when the course does not ask for approval", async () => {
   const { course } = (await callApi<{ course: StudioCourseDetail }>("admin", "GET", path)).body;
   const saved = await callApi<{ course: StudioCourseDetail }>("admin", "PUT", `${path}/draft`, {
     version: course.version,
-    modules: course.modules.map((m) => ({
-      ...m,
-      stepIds: m.steps.map((s) => s.id),
-      steps: undefined,
-    })),
+    modules: course.modules,
     quizzes: course.quizzes,
     rules: { ...course.rules, approveCertificates: false },
   });
@@ -228,3 +224,60 @@ it("records the finished course when the student hands in again after a failure"
   expect(added).toMatchObject({ courseCode: ai.code, completedAt: result!.submittedAt });
   write.mockRestore();
 }, 30_000);
+
+it("neither finishes a course nor takes a certificate away when steps are removed or added", async () => {
+  const path = `/admin/online-courses/${law.code}`;
+  type Answer = { course: StudioCourseDetail };
+  const publish = async (change: (course: StudioCourseDetail) => void) => {
+    const { course } = (await callApi<Answer>("admin", "GET", path)).body;
+    change(course);
+    const saved = await callApi<Answer>("admin", "PUT", `${path}/draft`, {
+      version: course.version,
+      modules: course.modules,
+      quizzes: course.quizzes,
+      rules: course.rules,
+    });
+    const { version } = saved.body.course;
+    await callApi("admin", "POST", `${path}/submit`, { version, note: "Steps" });
+    const done = await callApi("admin", "POST", `${path}/review`, { version, decision: "approve" });
+    expect(done.status).toBe(200);
+  };
+  const progress = async () =>
+    (await student<MyLearning>("GET", "/me/learning")).body.courses.find(
+      (c) => c.code === law.code,
+    )!;
+
+  // Everything still open is removed, except the final quiz.
+  await publish((course) => {
+    course.modules.forEach((m) => (m.steps = m.steps.filter((s) => s.final || s.free)));
+    course.modules = course.modules.filter((m) => m.steps.length);
+    const left = course.modules.flatMap((m) => m.steps.map((s) => s.id));
+    course.quizzes = Object.fromEntries(
+      Object.entries(course.quizzes).filter(([id]) => left.includes(id)),
+    );
+  });
+  const free = law.syllabus[0]!.steps[0]!;
+  if (free.kind === "quiz") throw new Error("the first step is a lesson");
+  await student("GET", `${pathOf(law)}/lessons/${free.id}`);
+  vi.setSystemTime(Date.now() + free.durationSeconds * 1000);
+  await student("PUT", `${pathOf(law)}/lessons/${free.id}/progress`, {
+    positionSeconds: 0,
+    played: [[0, free.durationSeconds]],
+  });
+  expect(await progress()).toMatchObject({ completedAt: null, locked: null });
+  expect(await ready()).toHaveLength(1);
+
+  await passQuiz(law, law.syllabus.at(-1)!.steps.at(-1)!.id);
+  const finished = await progress();
+  expect(finished.completedAt).not.toBeNull();
+  expect(await ready()).toHaveLength(2);
+
+  await publish((course) => {
+    course.modules[0]!.steps.push({ ...course.modules[0]!.steps[0]!, id: "new-q", title: "More" });
+    course.quizzes["new-q"] = Object.values(course.quizzes)[0]!.slice(0, 1);
+  });
+  const after = await progress();
+  expect(after.completedAt).toBe(finished.completedAt);
+  expect(after.certificate.status).toBe(finished.certificate.status);
+  expect(await ready()).toHaveLength(2);
+});

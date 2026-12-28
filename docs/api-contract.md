@@ -1583,16 +1583,16 @@ Types: `frontend/src/features/admin/online-courses/api.ts`. Learners keep the li
 
 Rules:
 - `StudioCourseDetail` holds the right answers of every quiz. No student endpoint may return this type.
-- A save has every existing step exactly once, and the final quiz last. A module needs a title; an id that starts with `new-` is a new module and gets its id from the server. Titles have at most 120 characters, questions and `lookAgain` 500, options 200. A question has 2 to 6 options with text and at least one right one (exactly one for `single`).
+- `modules` in `CourseDraft` is `[{ id, title, steps: [{ id, title }] }]`. A save has each step at most once, and the final quiz last. **A lesson or quiz that is left out is removed from the draft, a quiz with its questions**; the final quiz and the free preview lesson (`final`, `free` in `DraftStep`) cannot be left out. Learners keep a removed step until the draft is approved; what they did in it is kept in the database but no longer counts or shows. Modules and steps need a title. An id that starts with `new-` is a new module, or a new quiz with its questions under the same id in `quizzes`; both get their id from the server. Titles have at most 120 characters, questions and `lookAgain` 500, options 200. A question has 2 to 6 options with text and at least one right one (exactly one for `single`).
 - MP4 or MOV, at most 4 GB. The API checks the type and size again after the upload.
 - `sale` (price, access period, pass, free preview) is read-only here; only an Administrator sets it.
-- Error fields are paths: `modules`, `modules.0.title`, `quizzes`, `quizzes.<stepId>.<i>.text`, `.options`, `.right`. Question and option ids are unique in their list; the server replaces those that start with `new-`.
+- Error fields are paths: `modules`, `modules.0.title`, `modules.0.steps.1.title`, `quizzes`, `quizzes.<stepId>.<i>.text`, `.options`, `.right`. Question and option ids are unique in their list; the server replaces those that start with `new-`.
 - A video added to a module after the final quiz moves that quiz to the end of the module.
 - The pass mark is `passPercent` of the questions, rounded up. `approveCertificates` is the opposite of `autoIssue` (D41).
 - Approving publishes the lessons, quizzes and rules at once. A finished lesson, a passed quiz and an issued certificate stay so, also when the order or the rules change; new steps are open work. The API stores that a lesson is done; it does not work it out again from a later rule. A new step can lock the final quiz again: an open try is kept, and handing it in answers `403 quiz_locked` until the new step is done. The free preview stays the same lesson after a reorder.
 - An edit never changes a quiz try that already started, nor its result.
 Errors: `400 { "errors": { [field]: key } }`, `403 { "code": "forbidden" }`, `404 { "code": "course_not_found" }`, also for the course of another trainer, `409 { "code": "version_conflict" }` for an old `version`, also in `review`, `409 { "code": "in_review" }` for a change during a review, `409 { "code": "nothing_to_review" }`, `409 { "code": "not_ready" }` while a video is processing or failed, a module is empty or a quiz has no question, `409 { "code": "invalid_status" }` for a review of a draft that is not `in_review`.
-Open: creating a course (its code needs D34), uploading captions and files (P3.1-03, P3.1-05), replacing or deleting a lesson (needed after a failed upload, else the course can never be sent), and how the browser uploads the file and reports the end of it.
+Open: creating a course (its code needs D34), uploading captions and files (P3.1-03, P3.1-05), replacing the video of a lesson (after a failed upload, remove the lesson and add it again), and how the browser uploads the file and reports the end of it.
 
 ### Course access: /api/admin/course-access (P3.0-07l)
 

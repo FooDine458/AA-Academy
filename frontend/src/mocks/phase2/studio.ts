@@ -43,6 +43,7 @@ function liveStep({ addedAt, ...step }: StoredStep) {
 type Me = Exclude<Awaited<ReturnType<typeof requirePermission>>, Response>;
 type Cookies = Parameters<typeof requirePermission>[0];
 const courseOf = (code: string) => catalog.find((c) => c.code === code)!;
+const freeId = (code: string) => courseOf(code).syllabus[0]!.steps[0]!.id;
 
 /** A trainer account is linked to its TRN- profile by name, as in trainer.ts. */
 async function visibleTo(me: Me) {
@@ -74,14 +75,19 @@ function detail(me: Me, stored: StoredCourse): StudioCourseDetail {
   const course = courseOf(stored.code);
   return {
     ...summary(me, stored),
-    modules: stored.modules.map((m) => ({ ...m, steps: m.steps.map(liveStep) })),
+    modules: stored.modules.map((m) => ({
+      ...m,
+      steps: m.steps.map((s) => ({ ...liveStep(s), free: s.id === freeId(stored.code) })),
+    })),
     quizzes: stored.quizzes,
     rules: stored.rules,
     sale: {
       priceCents: course.priceCents,
       accessPeriod: course.accessPeriod,
       passEligible: course.passEligible,
-      freePreview: course.syllabus[0]!.steps[0]!.title,
+      freePreview:
+        stored.modules.flatMap((m) => m.steps).find((s) => s.id === freeId(stored.code))?.title ??
+        null,
     },
   };
 }
@@ -111,7 +117,9 @@ const locked = (course: StoredCourse, version: unknown) =>
 const id = z.string().min(1);
 const draftBody = z.object({
   version: z.number(),
-  modules: z.array(z.object({ id, title: z.string(), stepIds: z.array(id) })),
+  modules: z.array(
+    z.object({ id, title: z.string(), steps: z.array(z.object({ id, title: z.string() })) }),
+  ),
   quizzes: z.record(
     id,
     z.array(
@@ -143,22 +151,37 @@ function draftErrors(course: StoredCourse, draft: z.infer<typeof draftBody>) {
     if (key) errors[field] ??= key;
   };
   const steps = course.modules.flatMap((m) => m.steps);
-  const sent = draft.modules.flatMap((m) => m.stepIds);
+  const kept = draft.modules.flatMap((m) => m.steps);
+  const sent = kept.map((s) => s.id);
+  const isNew = (step: string) => step.startsWith("new-");
   const ids = draft.modules.map((m) => m.id);
   const known = new Set(course.modules.map((m) => m.id));
   if (!unique(ids) || ids.some((i) => !i.startsWith("new-") && !known.has(i)))
     add("modules", "modulesInvalid");
-  if (sent.length !== steps.length || !unique(sent) || steps.some((s) => !sent.includes(s.id)))
+  // Lessons and quizzes may be left out, which removes them, but not the final quiz or the free one.
+  const must = steps.filter((s) => s.final || s.id === freeId(course.code));
+  if (
+    !unique(sent) ||
+    sent.some((s) => !isNew(s) && !steps.some((old) => old.id === s)) ||
+    must.some((s) => !sent.includes(s.id))
+  )
     add("modules", "stepsInvalid");
   else if (sent.at(-1) !== steps.find((s) => s.final)?.id) add("modules", "finalNotLast");
   draft.modules.forEach((m, i) => add(`modules.${i}.title`, textKey(m.title, 120, "title")));
+  draft.modules.forEach((m, i) =>
+    m.steps.forEach((s, j) => add(`modules.${i}.steps.${j}.title`, textKey(s.title, 120, "title"))),
+  );
 
-  const quizIds = steps.filter((s) => s.kind === "quiz").map((s) => s.id);
+  // A new step without a video is a quiz.
+  const quizIds = sent.filter(
+    (s) => isNew(s) || steps.some((old) => old.id === s && old.kind === "quiz"),
+  );
   const sentQuizzes = Object.keys(draft.quizzes);
   // A quiz left out would lose its questions.
   if (sentQuizzes.length !== quizIds.length || quizIds.some((q) => !draft.quizzes[q]))
     add("quizzes", "quizzesInvalid");
   for (const [quiz, questions] of Object.entries(draft.quizzes)) {
+    if (!unique(questions.map((q) => q.id))) add("quizzes", "quizzesInvalid");
     questions.forEach((q, i) => {
       const at = `quizzes.${quiz}.${i}`;
       const options = q.options.map((o) => o.id);
@@ -297,6 +320,19 @@ export const studioHandlers: RequestHandler[] = [
 
       const steps = new Map(course.modules.flatMap((m) => m.steps).map((s) => [s.id, s]));
       const { modules, quizzes, rules } = parsed.data;
+      const ids = new Map(
+        Object.keys(quizzes).map((q) => [
+          q,
+          q.startsWith("new-") ? `quiz-${crypto.randomUUID()}` : q,
+        ]),
+      );
+      const newQuiz = {
+        kind: "quiz" as const,
+        durationSeconds: 0,
+        final: false,
+        video: null,
+        missingCaptions: [],
+      };
       return save(me, all, {
         ...course,
         state: "editing",
@@ -304,9 +340,14 @@ export const studioHandlers: RequestHandler[] = [
         modules: modules.map((m) => ({
           id: m.id.startsWith("new-") ? `mod-${crypto.randomUUID()}` : m.id,
           title: m.title.trim(),
-          steps: m.stepIds.map((s) => steps.get(s)!),
+          steps: m.steps.map((s) => ({
+            ...(steps.get(s.id) ?? { ...newQuiz, id: ids.get(s.id)! }),
+            title: s.title.trim(),
+          })),
         })),
-        quizzes,
+        quizzes: Object.fromEntries(
+          Object.entries(quizzes).map(([q, questions]) => [ids.get(q)!, questions]),
+        ),
         rules,
       });
     }),
@@ -408,7 +449,7 @@ export const studioHandlers: RequestHandler[] = [
       const state = approve ? "live" : "editing";
       if (approve)
         await publish(course.code, {
-          modules: course.modules.map((m) => ({ ...m, steps: m.steps.map(liveStep) })),
+          modules: detail(me, course).modules,
           quizzes: course.quizzes,
           rules: course.rules,
         });
