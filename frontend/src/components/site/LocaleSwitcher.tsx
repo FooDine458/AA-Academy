@@ -18,6 +18,7 @@ type Props = { className?: string; compact?: boolean; onSelect?: () => void };
 // Keeps the query string (catalog filters). Reading it needs Suspense under cacheComponents;
 // the prerendered fallback links to the bare path until the page hydrates.
 export function LocaleSwitcher(props: Props) {
+  if (routing.locales.length < 2) return null;
   return (
     <Suspense fallback={<LocaleLinks {...props} search="" />}>
       <LocaleLinksWithQuery {...props} />

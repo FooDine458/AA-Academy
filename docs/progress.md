@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | Khmer switched off for now (user request) | done
+
+- Branch: main.
+- Done: the site is English only. The language switcher is gone, old `/km` links open the same page in English, and the sitemap lists English pages only. The trainer invitation no longer asks for a language and sends "en". `messages/km.json` stays and must keep matching `en.json`. To switch Khmer on again, put `"km"` back in `locales` in `frontend/src/i18n/routing.ts` and update the search test in `e2e/staff-forms.spec.ts`.
+- Next step: ask the user about the online certificate template (P3.4-08).
+- Files touched: frontend/src/{i18n/routing.ts,proxy.ts,app/sitemap.test.ts}, frontend/src/components/site/LocaleSwitcher.tsx, frontend/src/features/admin/trainers/TrainerAccess.tsx, frontend/e2e/staff-forms.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (754), staff form and trainer browser tests ✓ (4), build ✓.
+- Blockers / questions: none.
+- Requests for backend: none.
+
 ## 2026-12-28 | P3.4-07 Certificates for online courses | frontend done on mocks
 
 - Branch: main.

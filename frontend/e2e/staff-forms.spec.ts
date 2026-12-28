@@ -139,14 +139,12 @@ test("marks and results can be saved after a student left the batch", async ({ p
 test("search finds the membership page by its description, and dots are not a certificate", async ({
   page,
 }) => {
-  for (const [locale, word] of [
-    ["en", "monthly"],
-    ["km", "ប្រចាំខែ"],
-  ]) {
-    await page.goto(`/${locale}/search?q=${encodeURIComponent(word)}`);
-    await expect(page.locator(`main a[href="/${locale}/membership"]`).first()).toBeVisible();
-    await expect(page.getByText("Membership.hero.lead")).toHaveCount(0);
-  }
+  // Khmer is switched off (i18n/routing.ts): its links open the English page.
+  await page.goto("/km/search?q=monthly");
+  await expect(page).toHaveURL(/\/en\/search\?q=monthly$/);
+  await expect(page.locator('main a[href="/en/membership"]').first()).toBeVisible();
+  await expect(page.getByText("Membership.hero.lead")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Language" })).toHaveCount(0);
   await page.goto("/en/verify?number=..");
   const missing = page.getByText("This page could not be found");
   const answer = page.getByRole("heading", { name: "Certificate not found" });

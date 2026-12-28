@@ -265,18 +265,20 @@ function InviteForm({
           }
           {...register("email")}
         />
-        <div>
-          <label htmlFor="invite-locale" className="mb-1.5 block text-[12px] font-bold">
-            {t("dialog.language")}
-          </label>
-          <select id="invite-locale" className={controlClass} {...register("locale")}>
-            {routing.locales.map((locale) => (
-              <option key={locale} value={locale}>
-                {t(`dialog.${locale}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+        {routing.locales.length > 1 && (
+          <div>
+            <label htmlFor="invite-locale" className="mb-1.5 block text-[12px] font-bold">
+              {t("dialog.language")}
+            </label>
+            <select id="invite-locale" className={controlClass} {...register("locale")}>
+              {routing.locales.map((locale) => (
+                <option key={locale} value={locale}>
+                  {t(`dialog.${locale}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       <DialogFooter className="mt-6">
         <Button type="button" variant="cancel" onClick={onClose}>

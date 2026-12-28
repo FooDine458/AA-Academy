@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
 
 import { isProtectedPath, loginUrl, SESSION_COOKIES } from "./lib/auth/routes";
@@ -8,6 +9,10 @@ const intl = createMiddleware(routing);
 
 export default function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // While Khmer is switched off (i18n/routing.ts), old /km links open the English page.
+  if (/^\/km(?:\/|$)/.test(pathname) && !hasLocale(routing.locales, "km")) {
+    return NextResponse.redirect(new URL(`/en${pathname.slice(3)}${search}`, request.url));
+  }
   // T4.4: no session cookie at all means login first. Only presence is checked here;
   // the API verifies the tokens, and pages refresh or redirect on a 401 (apiFetch).
   if (isProtectedPath(pathname) && !SESSION_COOKIES.some((c) => request.cookies.has(c))) {
