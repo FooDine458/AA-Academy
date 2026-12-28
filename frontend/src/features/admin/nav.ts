@@ -45,8 +45,14 @@ export type AdminNavKey =
   | "users"
   | "settings";
 
+/** Menu categories, in the order of the sidebar. */
+const NAV_GROUPS = ["people", "teaching", "online", "sales", "office"] as const;
+export type AdminNavGroup = (typeof NAV_GROUPS)[number];
+
 export type AdminNavItem = {
   key: AdminNavKey;
+  /** None: it stands on its own, above the categories. */
+  group?: AdminNavGroup;
   href: string;
   Icon: LucideIcon;
   permission: Permission;
@@ -64,11 +70,18 @@ export const adminNav: readonly AdminNavItem[] = [
   { key: "dashboard", href: "/admin", Icon: LayoutDashboardIcon, permission: "academy.manage" },
   {
     key: "registrations",
+    group: "people",
     href: "/admin/registrations",
     Icon: ClipboardListIcon,
     permission: "academy.manage",
   },
-  { key: "courses", href: "/admin/courses", Icon: BookOpenIcon, permission: "academy.manage" },
+  {
+    key: "courses",
+    group: "teaching",
+    href: "/admin/courses",
+    Icon: BookOpenIcon,
+    permission: "academy.manage",
+  },
   {
     key: "batches",
     href: "/admin/batches",
@@ -79,21 +92,42 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   {
     key: "students",
+    group: "people",
     href: "/admin/students",
     Icon: GraduationCapIcon,
     permission: "academy.manage",
   },
   {
     key: "trainers",
+    group: "teaching",
     href: "/admin/trainers",
     Icon: PresentationIcon,
     permission: "academy.manage",
   },
-  { key: "events", href: "/admin/events", Icon: CalendarDaysIcon, permission: "academy.manage" },
-  { key: "inquiries", href: "/admin/inquiries", Icon: InboxIcon, permission: "academy.manage" },
-  { key: "reports", href: "/admin/reports", Icon: BarChart3Icon, permission: "academy.manage" },
+  {
+    key: "events",
+    group: "teaching",
+    href: "/admin/events",
+    Icon: CalendarDaysIcon,
+    permission: "academy.manage",
+  },
+  {
+    key: "inquiries",
+    group: "people",
+    href: "/admin/inquiries",
+    Icon: InboxIcon,
+    permission: "academy.manage",
+  },
+  {
+    key: "reports",
+    group: "office",
+    href: "/admin/reports",
+    Icon: BarChart3Icon,
+    permission: "academy.manage",
+  },
   {
     key: "my-batches",
+    group: "teaching",
     href: "/admin/my-batches",
     Icon: CalendarCheckIcon,
     permission: "own.batches",
@@ -101,6 +135,7 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   {
     key: "payments",
+    group: "sales",
     href: "/admin/payments",
     Icon: CreditCardIcon,
     permission: "finance.view",
@@ -112,6 +147,7 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   {
     key: "memberships",
+    group: "sales",
     href: "/admin/memberships",
     Icon: IdCardIcon,
     permission: "memberships.manage",
@@ -119,6 +155,7 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   {
     key: "promotions",
+    group: "sales",
     href: "/admin/promotions",
     Icon: BadgePercentIcon,
     permission: "promotions.manage",
@@ -130,6 +167,7 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   {
     key: "certificates",
+    group: "teaching",
     href: "/admin/certificates",
     Icon: AwardIcon,
     permission: "certificates.view",
@@ -137,6 +175,7 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   {
     key: "online-courses",
+    group: "online",
     href: "/admin/online-courses",
     Icon: TvMinimalPlayIcon,
     permission: "online.edit",
@@ -144,14 +183,22 @@ export const adminNav: readonly AdminNavItem[] = [
   },
   {
     key: "course-access",
+    group: "online",
     href: "/admin/course-access",
     Icon: KeyRoundIcon,
     permission: "access.manage",
     feature: "lms",
   },
-  { key: "users", href: "/admin/users", Icon: UserCogIcon, permission: "accounts.manage" },
+  {
+    key: "users",
+    group: "office",
+    href: "/admin/users",
+    Icon: UserCogIcon,
+    permission: "accounts.manage",
+  },
   {
     key: "settings",
+    group: "office",
     href: "/admin/settings",
     Icon: SettingsIcon,
     permission: "system.manage",
@@ -165,6 +212,15 @@ const canOpen = (item: AdminNavItem, role: Role, flags: Features) =>
 /** Sidebar items visible to a role. */
 export function visibleNavItems(role: Role, flags: Features = features) {
   return adminNav.filter((item) => !item.parent && canOpen(item, role, flags));
+}
+
+/** The same items by category. A category with one item gets no heading (`group` is null). */
+export function navSections(role: Role, flags: Features = features) {
+  const items = visibleNavItems(role, flags);
+  return [undefined, ...NAV_GROUPS]
+    .map((group) => ({ group, items: items.filter((item) => item.group === group) }))
+    .filter((section) => section.items.length > 0)
+    .map(({ group, items }) => ({ group: (items.length > 1 && group) || null, items }));
 }
 
 /** Matched sidebar item for a pathname, including future detail routes (e.g. /admin/courses/123). */

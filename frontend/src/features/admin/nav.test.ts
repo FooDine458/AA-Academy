@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { STAFF_ROLES, type Role } from "@/lib/auth/permissions";
 import type { Features } from "@/lib/features";
 
-import { activeNavItem, adminNav, canAccessAdminPath, visibleNavItems } from "./nav";
+import { activeNavItem, adminNav, canAccessAdminPath, navSections, visibleNavItems } from "./nav";
 
 const flags = (on: boolean): Features => ({
   trainerPortal: on,
@@ -61,6 +61,30 @@ describe("admin nav", () => {
     ["trainer", ["my-batches", "online-courses"]],
   ] as const)("shows %s its sections with every flag on", (role, expected) => {
     expect(keys(role, on)).toEqual(expected);
+  });
+
+  it("puts every item in one category, and gives a short menu no headings", () => {
+    const groups = (role: Role, features: Features) =>
+      navSections(role, features).map((s) => [s.group, s.items.map((item) => item.key)]);
+    expect(groups("admin", on)).toEqual([
+      [null, ["dashboard"]],
+      ["people", ["registrations", "students", "inquiries"]],
+      ["teaching", ["courses", "trainers", "events", "certificates"]],
+      ["online", ["online-courses", "course-access"]],
+      ["sales", ["payments", "memberships", "promotions"]],
+      ["office", ["reports", "users", "settings"]],
+    ]);
+    expect(groups("trainer", on)).toEqual([
+      [null, ["my-batches"]],
+      [null, ["online-courses"]],
+    ]);
+    for (const role of STAFF_ROLES)
+      for (const features of [off, on])
+        expect(
+          navSections(role, features)
+            .flatMap((s) => s.items.map((item) => item.key))
+            .sort(),
+        ).toEqual([...keys(role, features)].sort());
   });
 
   it.each<Role>(["student", "visitor" as Role])("gives %s nothing", (role) => {

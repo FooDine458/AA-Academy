@@ -1421,6 +1421,13 @@
     "brandHome": "Admin dashboard",
     "skipToContent": "Skip to content",
     "navLabel": "Admin sections",
+    "navGroups": {
+      "people": "People",
+      "teaching": "Teaching",
+      "online": "Online learning",
+      "sales": "Sales",
+      "office": "Office"
+    },
     "openMenu": "Open admin menu",
     "closeMenu": "Close admin menu",
     "menuTitle": "Admin menu",

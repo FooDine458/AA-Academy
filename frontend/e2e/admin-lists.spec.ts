@@ -21,6 +21,12 @@ test("Dashboard search always shows the latest search, and paging stays in the U
   }
 
   // The sidebar link clears the search too.
+  // Its category is open on this page, and can be closed.
+  const people = sidebar.getByRole("button", { name: /^People/ });
+  await expect(people).toHaveAttribute("aria-expanded", "true");
+  await people.press("Enter");
+  await expect(sidebar.getByRole("link", { name: "Registrations" })).toHaveCount(0);
+  await people.press("Enter");
   await sidebar.getByRole("link", { name: "Registrations" }).click();
   await expect(box).toHaveValue("");
 

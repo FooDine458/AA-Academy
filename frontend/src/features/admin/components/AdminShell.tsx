@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import {
+  ChevronDownIcon,
   ExternalLinkIcon,
   MenuIcon,
   PanelLeftCloseIcon,
@@ -11,7 +12,7 @@ import {
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,14 @@ import { isStaffRole, type StaffRole } from "@/lib/auth/permissions";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
-import { activeNavItem, canAccessAdminPath, visibleNavItems } from "../nav";
+import {
+  activeNavItem,
+  canAccessAdminPath,
+  navSections,
+  visibleNavItems,
+  type AdminNavGroup,
+  type AdminNavItem,
+} from "../nav";
 import { ADMIN_BTN_PRIMARY } from "./AdminPage";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { useNavCounts } from "./useNavCounts";
@@ -74,9 +82,63 @@ function SidebarContent({
 }) {
   const t = useTranslations("Admin");
   const { logout } = useSession();
-  const items = visibleNavItems(role);
   const activeItem = activeNavItem(pathname);
+  const activeKey = activeItem?.parent ?? activeItem?.key;
   const counts = useNavCounts(role);
+  const id = useId();
+  // The category of this page is open, unless the person closed it. Others open on request.
+  const [toggled, setToggled] = useState<Partial<Record<AdminNavGroup, boolean>>>({});
+
+  const badge = (count: number | undefined) =>
+    count ? (
+      <span className="rounded-full bg-[#d5141c] px-2 py-0.5 text-[11px] leading-snug font-bold text-white">
+        <span aria-hidden="true">{count}</span>
+        <span className="sr-only">{t("navWaiting", { count })}</span>
+      </span>
+    ) : null;
+  const link = ({ key, href, Icon, pages }: AdminNavItem) => {
+    const active = activeKey === key;
+    const openPage = pages?.find((page) => pathname.startsWith(page.href));
+    const count = counts[key];
+    return (
+      <li key={key}>
+        <NextLink
+          href={href}
+          onClick={onNavigate}
+          aria-current={active && !openPage ? "page" : undefined}
+          className={cn(
+            "flex h-[42px] items-center justify-between gap-2 rounded-[10px] px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset",
+            active ? "bg-white/10 text-white" : "text-[#94a3b8] hover:bg-white/5 hover:text-white",
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <Icon aria-hidden="true" className="size-[18px] shrink-0" />
+            <span>{t(`nav.${key}`)}</span>
+          </span>
+          {badge(count)}
+        </NextLink>
+        {active && pages ? (
+          <ul className="mt-1 flex flex-col gap-0.5 pl-[30px]">
+            {pages.map((page) => (
+              <li key={page.key}>
+                <NextLink
+                  href={page.href}
+                  onClick={onNavigate}
+                  aria-current={openPage === page ? "page" : undefined}
+                  className={cn(
+                    "flex h-9 items-center rounded-[10px] px-3 text-[13px] font-semibold outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset",
+                    openPage === page ? "text-white" : "text-[#94a3b8]",
+                  )}
+                >
+                  {t(`sectionTabs.${page.key}`)}
+                </NextLink>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </li>
+    );
+  };
 
   return (
     <div className="relative flex h-full flex-col px-4 pt-7 pb-5">
@@ -111,52 +173,40 @@ function SidebarContent({
       </NextLink>
 
       <nav aria-label={t("navLabel")} className="mt-7 flex-1 overflow-y-auto">
-        <ul className="flex flex-col gap-1 [@media(max-height:960px)]:gap-0.5">
-          {items.map(({ key, href, Icon, pages }) => {
-            const active = (activeItem?.parent ?? activeItem?.key) === key;
-            const openPage = pages?.find((page) => pathname.startsWith(page.href));
-            const count = counts[key];
+        <ul className="flex flex-col gap-1">
+          {navSections(role).map(({ group, items }) => {
+            if (!group) return items.map(link);
+            const active = items.some((item) => item.key === activeKey);
+            const open = toggled[group] ?? active;
+            const waiting = items.reduce((sum, item) => sum + (counts[item.key] ?? 0), 0);
             return (
-              <li key={key}>
-                <NextLink
-                  href={href}
-                  onClick={onNavigate}
-                  aria-current={active && !openPage ? "page" : undefined}
+              <li key={group}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={open ? `${id}-${group}` : undefined}
+                  onClick={() => setToggled((now) => ({ ...now, [group]: !open }))}
                   className={cn(
-                    "flex h-[42px] items-center [@media(max-height:960px)]:h-9 justify-between gap-2 rounded-[10px] px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset",
-                    active
-                      ? "bg-white/10 text-white"
-                      : "text-[#94a3b8] hover:bg-white/5 hover:text-white",
+                    "flex h-[42px] w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 text-left text-[13px] font-bold outline-none transition-colors hover:bg-white/5 focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset",
+                    active ? "text-white" : "text-white/85",
                   )}
                 >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <Icon aria-hidden="true" className="size-[18px] shrink-0" />
-                    <span>{t(`nav.${key}`)}</span>
+                  {t(`navGroups.${group}`)}
+                  <span className="flex items-center gap-2">
+                    {open ? null : badge(waiting)}
+                    <ChevronDownIcon
+                      aria-hidden="true"
+                      className={cn("size-4 text-white/60", !open && "-rotate-90")}
+                    />
                   </span>
-                  {count ? (
-                    <span className="rounded-full bg-[#d5141c] px-2 py-0.5 text-[11px] leading-snug font-bold text-white">
-                      <span aria-hidden="true">{count}</span>
-                      <span className="sr-only">{t("navWaiting", { count })}</span>
-                    </span>
-                  ) : null}
-                </NextLink>
-                {active && pages ? (
-                  <ul className="mt-1 flex flex-col gap-0.5 pl-[30px]">
-                    {pages.map((page) => (
-                      <li key={page.key}>
-                        <NextLink
-                          href={page.href}
-                          onClick={onNavigate}
-                          aria-current={openPage === page ? "page" : undefined}
-                          className={cn(
-                            "flex h-9 items-center rounded-[10px] [@media(max-height:960px)]:h-7 px-3 text-[13px] font-semibold outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset",
-                            openPage === page ? "text-white" : "text-[#94a3b8]",
-                          )}
-                        >
-                          {t(`sectionTabs.${page.key}`)}
-                        </NextLink>
-                      </li>
-                    ))}
+                </button>
+                {open ? (
+                  <ul
+                    id={`${id}-${group}`}
+                    aria-label={t(`navGroups.${group}`)}
+                    className="mb-3 flex flex-col gap-1"
+                  >
+                    {items.map(link)}
                   </ul>
                 ) : null}
               </li>

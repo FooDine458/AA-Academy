@@ -97,6 +97,7 @@ test("a failed logout in the portal keeps the warning about unsaved work", async
   });
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("alert").filter({ hasText: FAILED })).toBeVisible();
+  await page.getByRole("button", { name: /^People/ }).click();
   await page.getByRole("link", { name: "Students" }).click();
   await expect.poll(() => asked).toBe(2);
   await expect(page).toHaveURL(/\/admin\/batches\/crs-2026-00002/);

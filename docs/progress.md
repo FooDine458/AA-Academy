@@ -2,6 +2,16 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | Admin menu in categories (user request) | done
+
+- Branch: main.
+- Done: the admin menu is split into People, Teaching, Online learning, Sales and Office, which open and close. The category of the current page is open. A closed one shows the sum of its red numbers. A category with one item for that role has no heading, so the Accountant and trainers keep a short plain menu.
+- Next step: ask the user about issuing online certificates (P3.4-07).
+- Files touched: frontend/src/features/admin/{nav.ts,nav.test.ts,components/AdminShell.tsx}, frontend/src/messages/en.json, frontend/e2e/{admin-lists,logout}.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (747), staff, logout and certificate browser tests ✓ (47; the Finance queue test needs unused sample payments, so restart the dev server if it fails), build ✓, looked at as Administrator, Trainer Management and Accountant, and on a phone. Not checked: a screen reader.
+- Blockers / questions: none.
+- Requests for backend: none.
+
 ## 2026-12-28 | P3.2-09 Give a course by hand | frontend done on mocks
 
 - Branch: main.
