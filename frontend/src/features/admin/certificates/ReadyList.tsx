@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { RefObject } from "react";
 
 import { Button } from "@/components/admin/button";
+import { formatCourseDate } from "@/features/admin/courses/CourseParts";
 import { cn } from "@/lib/utils";
 
 import { ADMIN_BTN_OUTLINE } from "../components/AdminPage";
@@ -75,12 +76,17 @@ export function ReadyList({
                       ? null
                       : ` · ${t("attendance", { rate: c.attendanceRate })}`}
                   </p>
+                  {c.completedAt ? (
+                    <p className="mt-1 text-[11px] leading-tight text-admin-muted">
+                      {t("online", { code: c.courseCode, date: formatCourseDate(c.completedAt) })}
+                    </p>
+                  ) : null}
                 </div>
                 {canIssue ? (
                   <Button
                     type="button"
                     className="h-8 px-3 text-[12px] font-bold"
-                    aria-label={t("issueOne", { name: c.name })}
+                    aria-label={t("issueOne", { name: c.name, code: c.courseCode })}
                     onClick={(e) => onIssue([c], e.currentTarget)}
                   >
                     {t("issue")}

@@ -10,7 +10,6 @@ import type {
 
 import type { Played } from "@/features/learning/watch";
 
-import { lmsCertificates } from "./lms-certificates";
 import { callApi, stubStores } from "./test-api";
 
 beforeEach(stubStores);
@@ -386,15 +385,9 @@ it("keeps an online certificate from other students, and a revoked one from its 
     );
   for (const name of ["waiting", "empty"]) expect((await pdf("student", name)).status).toBe(404);
 
-  const record = lmsCertificates[0]!;
-  const before = { ...record };
-  Object.assign(record, { status: "revoked", revokedAt: "2026-12-20T09:00:00+07:00" });
-  try {
-    const own = await pdf("student");
-    expect(own.status).toBe(409);
-    expect(own.body.code).toBe("certificate_revoked");
-    expect((await pdf("coordinator")).status).toBe(200);
-  } finally {
-    Object.assign(record, before);
-  }
+  await callApi("admin", "POST", "/admin/certificates/CERT-2026-00012/revoke", { reason: "Test" });
+  const own = await pdf("student");
+  expect(own.status).toBe(409);
+  expect(own.body.code).toBe("certificate_revoked");
+  expect((await pdf("coordinator")).status).toBe(200);
 });

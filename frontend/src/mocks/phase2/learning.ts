@@ -17,8 +17,7 @@ import { creditPlayed, playedSeconds, TOP_SPEED, type Played } from "@/features/
 
 import { accessChanges, accessId } from "./access-changes";
 import { grantsOf } from "./access-grants";
-import { pdf } from "./certificates";
-import { lmsCertificates } from "./lms-certificates";
+import { certificateStore, finishOnline, pdf } from "./certificates";
 import {
   boughtBy,
   learningOrder,
@@ -231,7 +230,6 @@ async function studentOf(email: string, settled = false) {
     .map((code) => ({ code, last: undefined, lessons: {} }));
   // Passing the final quiz completes the course: it only opens after everything else. Then an Admin
   // approves the certificate (D41).
-  // shortcut: also when the course does not ask for approval; nothing here issues one yet (P3.4-07).
   // A bought or given course is listed before its first lesson. One given by mistake disappears again.
   const got = [...bought.courses, ...grants.filter((g) => !g.removed)].map((c) => c.code);
   const unopened = [...new Set(got)]
@@ -252,6 +250,12 @@ async function studentOf(email: string, settled = false) {
         : {}),
     };
   };
+  const certified = (await certificateStore.read()).filter((c) => c.online?.email === email);
+  // Also after it was revoked: the page then shows the certificate as revoked.
+  const withCertificate = (p: Progress): Progress =>
+    p.completedAt && certified.some((c) => c.courseCode === p.code)
+      ? { ...p, status: "issued" }
+      : p;
   const done: Progress[] = [
     // shortcut: a try does not become the step opened last; the backend keeps one order for both.
     ...[...watched, ...quizOnly].map(({ code, last, lessons }) => {
@@ -266,6 +270,7 @@ async function studentOf(email: string, settled = false) {
     ...seeds.filter((p) => ![...watched, ...quizOnly].some((w) => w.code === p.code)),
   ]
     .map(withQuizzes)
+    .map(withCertificate)
     .sort((a, b) => Number(Boolean(a.completedAt)) - Number(Boolean(b.completedAt)));
 
   const access = (course: LiveCourse): LearningCourse["access"] => {
@@ -355,6 +360,7 @@ function certificateOf(
     quizzesPassed: quizzes.filter(isDone).length,
     quizzes: quizzes.length,
     finalQuiz: isDone(final) ? "passed" : finished.size === steps.length - 1 ? "open" : "locked",
+    approval: course.rules.approveCertificates,
     remainingSeconds: lessons
       .filter((s) => !isDone(s))
       .reduce(
@@ -380,19 +386,28 @@ export async function certificatesOf(email: string, origin: string): Promise<Lea
   const issued = new Set(
     courses.filter((c) => c.certificate.status === "issued").map((c) => c.code),
   );
+  const all = (await certificateStore.read()).flatMap((c) =>
+    c.online ? [{ ...c, ...c.online }] : [],
+  );
+  const own = all.filter((c) => c.email === email);
+  const ofDesign = all.filter(
+    (c) =>
+      c.email === null &&
+      issued.has(c.courseCode) &&
+      !own.some((o) => o.courseCode === c.courseCode),
+  );
   return {
-    certificates: lmsCertificates
-      .filter((c) => issued.has(c.courseCode))
+    certificates: [...own, ...ofDesign]
       .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt) || b.number.localeCompare(a.number))
       .map((c) => ({
         number: c.number,
         status: c.status,
         courseCode: c.courseCode,
         courseTitle: c.courseTitle,
-        category: c.category,
+        category: c.category as LearningCourse["category"],
         studentName: c.studentName,
         trainerName: c.trainerName,
-        completedAt: c.completedAt,
+        completedAt: c.completedAt!,
         issuedAt: c.issuedAt,
         revokedAt: c.revokedAt,
         lessons: c.lessons,
@@ -542,6 +557,7 @@ async function openQuiz(
   const key = `${course.code}/${step.id}`;
   const tries = all[key] ?? [];
   return {
+    me,
     course,
     tries,
     step,
@@ -812,17 +828,43 @@ export const learningHandlers: RequestHandler[] = [
       oneAtATime(async () => {
         const found = await openQuiz(cookies, params);
         if (found instanceof Response) return found;
-        const { tries, save, view } = found;
+        const { me, course, step, tries, save, view } = found;
         const attempt = tries.find((a) => a.id === params.attemptId);
         if (!attempt) return problem(404, "attempt_not_found");
         const parsed = answersSchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success || !answersFit(attempt, parsed.data.answers, true))
           return problem(400, "validation_error");
         const { answers } = parsed.data;
+        let now = tries;
         if (!attempt.submittedAt) {
           const submittedAt = new Date().toISOString();
-          await save(tries.map((a) => (a === attempt ? { ...a, answers, submittedAt } : a)));
+          now = tries.map((a) => (a === attempt ? { ...a, answers, submittedAt } : a));
+          await save(now);
         } else if (!sameAnswers(attempt, answers)) return problem(409, "attempt_closed");
+        // The final quiz only opens after everything else, so passing it finishes the course.
+        // Also when handed in again, in case the first time stopped halfway: it is recorded once.
+        const steps = course.syllabus.flatMap((m) => m.steps);
+        const passed = passedTry(now);
+        if (step.id === steps.at(-1)!.id && passed) {
+          const lessons = steps.filter((s) => s.kind === "lesson").length;
+          await finishOnline(
+            {
+              studentId: me.id,
+              name: me.name,
+              courseCode: course.code,
+              courseTitle: course.title,
+              completedAt: passed.submittedAt!,
+              online: {
+                email: me.email,
+                category: course.category,
+                trainerName: course.trainer.name,
+                lessons,
+                quizzes: steps.length - lessons,
+              },
+            },
+            course.rules.approveCertificates,
+          );
+        }
         return view(attempt.id);
       }),
   ),

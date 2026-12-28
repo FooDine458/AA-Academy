@@ -771,9 +771,11 @@ Errors: `400 { "errors": { "results": "resultsInvalid" } }`; `409 { "code": "ass
 
 > Status: endpoints below are **draft**. Frontend proposal from P2.0-06; backend to review, complete and mark `agreed`/`ready`. Admins issue and revoke; Coordinators are read-only. Certificates are never edited or deleted. The template, signer and language are open (D27); English first (proposed, D27).
 
-`AdminCertificate`: `{ number: "CERT-YYYY-NNNNN", status: "valid"|"revoked", reference, studentId, studentName, courseCode, courseTitle, startsAt, endsAt, issuedAt, issuedBy: { id, name }, revokedAt: string|null, revokedBy: { id, name }|null, revokeReason: string|null }`. Student name, course title, code and dates are a snapshot from the moment of issue.
+`AdminCertificate`: `{ number: "CERT-YYYY-NNNNN", status: "valid"|"revoked", reference, studentId, studentName, courseCode, courseTitle, kind: "batch"|"online", startsAt: string|null, endsAt: string|null, completedAt: string|null, issuedAt, issuedBy: { id, name }|null, revokedAt: string|null, revokedBy: { id, name }|null, revokeReason: string|null }`. Student name, course title, code and dates are a snapshot from the moment of issue.
 
-Each certificate also has a random verification token of at least 128 bits, not derived from the number. It appears only in the QR code, the student's email and `GET /api/me/certificates`.
+Each certificate also has a random verification token of at least 128 bits, not derived from the number. It appears only in the QR code, the student's email, `GET /api/me/certificates` and `GET /api/me/learning/certificates`.
+
+**Online courses (P3.4-07, Phase 3 draft).** These endpoints also cover online certificates, from the same number series. When a student finishes an online course, the API stores a completion once, with its own reference `CMP-YYYY-NNNNNN` (proposed format) and a snapshot of the names. It is a candidate until an Admin issues it, and again after a revocation. For `kind: "online"`, `startsAt`, `endsAt` and `attendanceRate` are null and `completedAt` is set; for a batch `completedAt` is null. `issuedBy` is null when the course issues by itself (`approveCertificates: false`, D41): then the certificate is issued in the same transaction as the completion. Switching that rule does not issue the ones that already wait. With the LMS flag off, staff lists, reports and issuing leave online courses out.
 
 Issuing, revoking and correcting marks change no seat and no enrollment status. A later attendance or result correction does not revoke a certificate; an Admin does that.
 
@@ -784,13 +786,13 @@ Admin endpoints: `401 { "code": "unauthorized" }` signed out; `403 { "code": "fo
 Status: draft
 Auth: coordinator, admin
 Request: optional query `course` (course code), `q` (name, `STU-` or `ENR-`), `eligible` (`true|false`), `page`, `pageSize` (default 20, max 100). Unknown or malformed values are ignored; `page` is clamped.
-Response: `200 { "candidates": [{ reference, studentId, name, courseCode, courseTitle, endsAt, attendanceRate: number|null, assessment: AssessmentResult|null, eligibility: Eligibility }], "total", "page", "pageSize" }`, latest `endsAt` first. Holds confirmed enrollments in completed batches of courses with `certificate: true` that have no valid certificate.
+Response: `200 { "candidates": [{ reference, studentId, name, courseCode, courseTitle, kind, endsAt: string|null, completedAt: string|null, attendanceRate: number|null, assessment: AssessmentResult|null, eligibility: Eligibility }], "total", "page", "pageSize" }`, latest `endsAt` or `completedAt` first. Holds confirmed enrollments in completed batches of courses with `certificate: true` that have no valid certificate, and finished online courses without one.
 
 ### POST /api/admin/certificates
 
 Status: draft
 Auth: admin
-Request: `{ references: ["ENR-YYYY-NNNNNN", ...] }`, 1 to 100. Sending this request is the Admin's approval, so the screen asks for confirmation first.
+Request: `{ references: ["ENR-YYYY-NNNNNN" or "CMP-YYYY-NNNNNN", ...] }`, 1 to 100. Sending this request is the Admin's approval, so the screen asks for confirmation first.
 Response: `201 { "certificates": AdminCertificate[] }`. The API checks again that each reference is a candidate (confirmed enrollment, completed batch, course with `certificate: true`) and is eligible, takes numbers from a locked yearly sequence and issues all or none. Each student is emailed the verification link with the PDF attached. Written to AuditLog.
 Errors: `400 { "errors": { "references": "referencesInvalid" } }`; `409 { "code": "not_eligible", "references": [...] }` when any reference fails one of these checks; `409 { "code": "already_issued", "references": [...] }` when a valid certificate exists, so a repeated request never issues twice.
 
@@ -814,7 +816,7 @@ Errors: `400 { "errors": { "reason": "reasonRequired"|"reasonTooLong" } }`; `404
 Status: draft
 Auth: student
 Request: optional query `page`, `pageSize` (default 20, max 100).
-Response: `200 { "certificates": [{ number, status, courseCode, courseTitle, startsAt, endsAt, issuedAt, revokedAt: string|null, verificationUrl }], "total", "page", "pageSize" }`, own certificates only, newest first. `verificationUrl` is the full `/verify/<token>` link. The revoke reason is not included.
+Response: `200 { "certificates": [{ number, status, courseCode, courseTitle, startsAt, endsAt, issuedAt, revokedAt: string|null, verificationUrl }], "total", "page", "pageSize" }`, own batch certificates only, newest first (online ones: `GET /api/me/learning/certificates`). `verificationUrl` is the full `/verify/<token>` link. The revoke reason is not included.
 Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for staff accounts.
 
 ### GET /api/certificates/:number/pdf
@@ -828,7 +830,7 @@ Errors: `401 { "code": "unauthorized" }`; `403 { "code": "forbidden" }` for trai
 
 Status: draft
 Auth: public
-Response: `200 { "certificate": { status: "valid"|"revoked", studentName, courseTitle, courseCode, startsAt, endsAt, issuedAt, revokedAt: string|null } }` (proposed, D28). `Cache-Control: no-store`, so a revocation shows at once. A successful lookup is counted for reports, without storing who looked.
+Response: `200 { "certificate": { status: "valid"|"revoked", studentName, courseTitle, courseCode, startsAt, endsAt, issuedAt, revokedAt: string|null } }` (proposed, D28). `startsAt` and `endsAt` are left out for an online course. `Cache-Control: no-store`, so a revocation shows at once. A successful lookup is counted for reports, without storing who looked.
 Errors: `404 { "code": "certificate_not_found" }`, the same answer for unknown and malformed; `429` rate limited.
 
 ### GET /api/verify/number/:number
@@ -1429,7 +1431,7 @@ Status: draft
 Auth: student
 Request: none.
 Response: `200 { "courses": LearningCourse[], "pass": LearningPass|null }`. Every course bought by or granted to the student, and pass courses once started. A course stays in the list after its access ends, with its progress. `canAccess` (P3.2-01) decides whether it is locked. Last opened first, completed courses last.
-`LearningCourse`: `{ code, title, category, completedAt: string|null, access: [{ source: "purchase"|"pass"|"grant", expiresAt: string|null }], locked: "expired"|"pass_ended"|"refunded"|"revoked"|null, modules: [{ title, steps, stepsDone }], next: LearningStep|null, certificate: { status: "not_ready"|"awaiting_approval"|"issued", lessonsDone, lessons, quizzesPassed, quizzes, finalQuiz: "locked"|"open"|"passed"|null, remainingSeconds } }`. `steps` counts lessons and quizzes together, the final quiz in the last module. `quizzes` leaves out the final quiz, and `finalQuiz` is null when there is none. `access` has every source that works now, so a purchase stays visible beside a pass; it is empty when `locked` is set. A completed course can still wait for an Admin to approve its certificate (D41). `expiresAt` is null for `pass`, whose end is in `LearningPass`. `revoked` is only for access that an Admin took away, and hides buying; after `expired`, `pass_ended` and `refunded` the student can buy the course again.
+`LearningCourse`: `{ code, title, category, completedAt: string|null, access: [{ source: "purchase"|"pass"|"grant", expiresAt: string|null }], locked: "expired"|"pass_ended"|"refunded"|"revoked"|null, modules: [{ title, steps, stepsDone }], next: LearningStep|null, certificate: { status: "not_ready"|"awaiting_approval"|"issued", lessonsDone, lessons, quizzesPassed, quizzes, finalQuiz: "locked"|"open"|"passed"|null, approval: boolean, remainingSeconds } }`. `steps` counts lessons and quizzes together, the final quiz in the last module. `quizzes` leaves out the final quiz, and `finalQuiz` is null when there is none. `access` has every source that works now, so a purchase stays visible beside a pass; it is empty when `locked` is set. A completed course can still wait for an Admin to approve its certificate (D41). `expiresAt` is null for `pass`, whose end is in `LearningPass`. `revoked` is only for access that an Admin took away, and hides buying; after `expired`, `pass_ended` and `refunded` the student can buy the course again.
 `LearningStep`: `{ id, kind: "lesson"|"quiz", title, moduleNumber, stepNumber, positionSeconds, durationSeconds, thumbnailUrl: string|null }`, the unfinished step the student opened last, else the first step that is not done. Null when no step is open work, and while the course is locked.
 `LearningPass`: `{ status: "active"|"grace"|"cancelled", currentPeriodEnd, graceUntil: string|null, courseCount, renewalPriceCents: number|null }`, following the membership states. Null when the pass gives no access. `courseCount` is the number of pass-eligible published courses. `renewalPriceCents` is what this student pays to renew now, which can differ from `passOffer`; null when they cannot renew now.
 Never included: video URLs, playback tokens and quiz answers.
@@ -1557,7 +1559,7 @@ Rules:
 - Three tries a day, unless the course has another limit. A try counts on the day it is handed in, by server time in Phnom Penh. `nextTryAt` is the next midnight there when none is left and the quiz is not passed.
 - `answer` (the right options) is sent for a question answered right, and for all questions once the try passed. It is **not** sent after the last try of the day, because new tries come the next day (narrower than D40).
 - A failed **final** quiz has `review: null`: right or wrong for each question would let a student find the answers by trying, and this quiz is the last automatic check before a certificate.
-- When a lesson or quiz becomes done, the API checks the whole course in the same transaction. Once every required step is done it sets `completedAt`, only once, and moves the certificate from `not_ready` to `awaiting_approval` if the course gives one. This endpoint never issues a certificate; with `autoIssue` the certificate service does that afterwards (D41).
+- When a lesson or quiz becomes done, the API checks the whole course in the same transaction. Once every required step is done it sets `completedAt`, only once, and moves the certificate from `not_ready` to `awaiting_approval` if the course gives one. Without `approveCertificates` the certificate service issues it at once and the status is `issued` (D41). `approval` in `LearningCourse.certificate` says which of the two applies. The status stays `issued` after a revocation; the certificate itself then says `revoked`.
 - A course can be published only when each quiz has a question, `1 <= passMark <= questionCount`, and each question has two or more options with a right one (exactly one for `single`).
 Errors: as for `PUT`.
 Open: timer and order shuffle (P3.4-01, P3.4-02) are not in this draft. Every try has the same questions.

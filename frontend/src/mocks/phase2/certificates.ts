@@ -8,9 +8,16 @@ import type {
 } from "@/features/admin/certificates/api";
 import { issueSchema, revokeSchema } from "@/features/admin/certificates/schema";
 import type { AssessmentResult, CompletionRules } from "@/lib/api/phase2";
+import { features } from "@/lib/features";
 
 import { certificatesOf } from "./learning";
-import { lmsCertificates } from "./lms-certificates";
+import { oneCertificateAtATime } from "./checkout-store";
+import {
+  completionStore,
+  seedCompletions,
+  type OnlineCompletion,
+  type OnlineSnapshot,
+} from "./lms-certificates";
 import { forbidden, hasActiveSession, mockUser, sessionEmail, unauthorized } from "../session";
 import {
   fieldErrors,
@@ -27,11 +34,13 @@ import { attendanceRate, attendanceTally, loadBatches, view } from "./batches-st
 // verification token; only GET /api/me/certificates may hand it out, inside verificationUrl.
 // shortcut: besides the live batch data, fixed sample completions fill the screens with people who
 // have no registration; drop them when the batch seeds hold enough completed enrollments.
-type StoredCertificate = AdminCertificate & { token: string };
+type StoredCertificate = AdminCertificate & { token: string; online?: OnlineSnapshot };
 
+/** For staff answers: without the token, and without the snapshot, which holds an email. */
 const withoutToken = (stored: StoredCertificate): AdminCertificate => {
-  const certificate: AdminCertificate & { token?: string } = { ...stored };
+  const certificate: Partial<StoredCertificate> & AdminCertificate = { ...stored };
   delete certificate.token;
+  delete certificate.online;
   return certificate;
 };
 
@@ -67,7 +76,7 @@ export function isEligibleForCertificate(input: {
   return { eligible: reasons.length === 0, reasons };
 }
 
-type Completion = CertificateCandidate & { startsAt: string };
+type Completion = CertificateCandidate & { startsAt: string | null; online?: OnlineSnapshot };
 
 const batches = {
   "AI2601-101": {
@@ -97,6 +106,8 @@ function completion(
     name,
     courseCode,
     ...batches[courseCode],
+    kind: "batch",
+    completedAt: null,
     attendanceRate,
     assessment: null,
     eligibility: { eligible: reasons.length === 0, reasons },
@@ -127,6 +138,17 @@ const holders = [
 const revokedSeed = 31;
 samples.push(...holders.filter((h) => h.number !== revokedSeed).map((h) => h.holder));
 
+/** An online course is recorded as finished only once every lesson and quiz is done. */
+const onlineCompletion = (c: OnlineCompletion): Completion => ({
+  ...c,
+  kind: "online",
+  startsAt: null,
+  endsAt: null,
+  attendanceRate: null,
+  assessment: null,
+  eligibility: { eligible: true, reasons: [] },
+});
+
 /** Confirmed enrollments of completed certificate courses, then the samples without batch data. */
 async function completions(): Promise<Completion[]> {
   const ctx = await loadBatches();
@@ -147,8 +169,10 @@ async function completions(): Promise<Completion[]> {
           name,
           courseCode,
           courseTitle,
+          kind: "batch",
           startsAt,
           endsAt,
+          completedAt: null,
           attendanceRate: attendanceRate(tally),
           assessment: result,
           eligibility: isEligibleForCertificate({
@@ -163,7 +187,11 @@ async function completions(): Promise<Completion[]> {
       }),
     );
   const registered = new Set(ctx.registrations.map((r) => r.reference));
-  return [...live, ...samples.filter((sample) => !registered.has(sample.reference))];
+  return [
+    ...(features.lms ? (await completionStore.read()).map(onlineCompletion) : []),
+    ...live,
+    ...samples.filter((sample) => !registered.has(sample.reference)),
+  ];
 }
 
 const admin = { id: "usr-admin", name: "Administrator" };
@@ -172,7 +200,8 @@ const certificateNumber = (year: string, sequence: number) =>
   `CERT-${year}-${String(sequence).padStart(5, "0")}`;
 
 function certificateFor(source: Completion, number: string, issuedAt: string): AdminCertificate {
-  const { reference, studentId, name, courseCode, courseTitle, startsAt, endsAt } = source;
+  const { reference, studentId, name, courseCode, courseTitle } = source;
+  const { kind, startsAt, endsAt, completedAt } = source;
   return {
     number,
     status: "valid",
@@ -181,8 +210,10 @@ function certificateFor(source: Completion, number: string, issuedAt: string): A
     studentName: name,
     courseCode,
     courseTitle,
+    kind,
     startsAt,
     endsAt,
+    completedAt,
     issuedAt,
     issuedBy: admin,
     revokedAt: null,
@@ -219,7 +250,65 @@ const seedCertificates = holders.map(({ number, holder }): StoredCertificate => 
     : certificate;
 });
 
-const certificateStore = mockStore("certificates", seedCertificates);
+const finished = seedCompletions[0]!;
+seedCertificates.push({
+  ...certificateFor(onlineCompletion(finished), "CERT-2026-00012", finished.completedAt),
+  online: finished.online,
+  token: "demo-CERT-2026-00012",
+});
+
+export const certificateStore = mockStore("certificates", seedCertificates);
+
+/** With the LMS off, staff see nothing of the online courses. */
+const staffCertificates = async () =>
+  (await certificateStore.read()).filter((c) => features.lms || c.kind === "batch");
+
+/** Gives each its certificate, with the next numbers. Only inside `oneCertificateAtATime`. */
+async function issueTo(sources: Completion[], by: Parameters<typeof recordAudit>[0]) {
+  const certificates = await certificateStore.read();
+  const now = new Date().toISOString();
+  const year = day(now).slice(0, 4);
+  // Nothing is ever deleted, so the highest number of the year is never handed out again.
+  const last = Math.max(
+    0,
+    ...certificates
+      .filter((c) => c.number.startsWith(`CERT-${year}-`))
+      .map((c) => Number(c.number.slice(10))),
+  );
+  const created = sources.map((source, i): StoredCertificate => ({
+    ...certificateFor(source, certificateNumber(year, last + i + 1), now),
+    issuedBy: by && person(by),
+    ...(source.online ? { online: source.online } : {}),
+    token: newToken(),
+  }));
+  await certificateStore.write([...certificates, ...created]);
+  for (const certificate of created) {
+    await recordAudit(by, {
+      action: "certificate.issued",
+      objectType: "certificate",
+      objectId: certificate.number,
+      changes: [{ field: "status", from: null, to: "valid" }],
+    });
+  }
+  return created;
+}
+
+/**
+ * Records a finished online course, once. It waits for an Administrator, unless the course issues
+ * by itself (D41).
+ */
+export const finishOnline = (completion: Omit<OnlineCompletion, "reference">, approve: boolean) =>
+  oneCertificateAtATime(async () => {
+    const all = await completionStore.read();
+    const { online, courseCode, completedAt } = completion;
+    if (all.some((c) => c.online.email === online.email && c.courseCode === courseCode)) return;
+    const year = day(completedAt).slice(0, 4);
+    const count = all.filter((c) => c.reference.startsWith(`CMP-${year}-`)).length + 1;
+    const reference = `CMP-${year}-${String(count).padStart(6, "0")}`;
+    const added = { reference, ...completion };
+    await completionStore.write([...all, added]);
+    if (!approve) await issueTo([onlineCompletion(added)], null);
+  });
 
 // Successful lookups made here, on top of the samples: the day and the kind, never who.
 const lookupStore = mockStore<{ day: string; by: string }[]>("certificate-lookups", []);
@@ -243,6 +332,9 @@ function period(params: URLSearchParams) {
 
 const matches = (needle: string | null, ...values: string[]) =>
   !needle?.trim() || values.join(" ").toLowerCase().includes(needle.trim().toLowerCase());
+
+/** The last class day, or the day an online course was finished. */
+const endOf = (c: Completion) => (c.endsAt ?? c.completedAt)!;
 
 const hasValid = (certificates: StoredCertificate[], reference: string) =>
   certificates.some((c) => c.reference === reference && c.status === "valid");
@@ -294,7 +386,8 @@ export const certificatesHandlers: RequestHandler[] = [
     if (me.role !== "student") return forbidden();
     const url = new URL(request.url);
     const own = (await certificateStore.read())
-      .filter((c) => c.studentId === me.id)
+      // Online certificates have their own page, GET /api/me/learning/certificates.
+      .filter((c) => c.studentId === me.id && c.kind === "batch")
       .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt) || b.number.localeCompare(a.number))
       .map((c) => ({
         number: c.number,
@@ -314,9 +407,7 @@ export const certificatesHandlers: RequestHandler[] = [
   http.get("/api/verify/number/:number", async ({ params }) => {
     await delay(300);
     const number = String(params.number).trim().toUpperCase();
-    const found =
-      (await certificateStore.read()).find((c) => c.number === number) ??
-      lmsCertificates.find((c) => c.number === number);
+    const found = (await certificateStore.read()).find((c) => c.number === number);
     if (!found) return notFound();
     await countLookup("number");
     const { status, courseTitle, issuedAt } = found;
@@ -327,9 +418,7 @@ export const certificatesHandlers: RequestHandler[] = [
     await delay(300);
     // shortcut: no limiter in the mocks; this word shows the screen's "too many tries" state.
     if (params.token === "rate-limited") return answer({ code: "rate_limited" }, 429);
-    const found =
-      (await certificateStore.read()).find((c) => c.token === params.token) ??
-      lmsCertificates.find((c) => c.token === params.token);
+    const found = (await certificateStore.read()).find((c) => c.token === params.token);
     if (!found) return notFound();
     await countLookup("token");
     const { status, studentName, courseTitle, courseCode, issuedAt, revokedAt } = found;
@@ -339,7 +428,7 @@ export const certificatesHandlers: RequestHandler[] = [
         studentName,
         courseTitle,
         courseCode,
-        ...("startsAt" in found ? { startsAt: found.startsAt, endsAt: found.endsAt } : {}),
+        ...(found.kind === "batch" ? { startsAt: found.startsAt, endsAt: found.endsAt } : {}),
         issuedAt,
         revokedAt,
       },
@@ -362,9 +451,12 @@ export const certificatesHandlers: RequestHandler[] = [
           (eligible !== "true" || c.eligibility.eligible) &&
           (eligible !== "false" || !c.eligibility.eligible),
       )
-      .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))
-      // The candidate shape has no start date.
-      .map((c): CertificateCandidate => ({ ...c, startsAt: undefined }) as CertificateCandidate);
+      .sort((a, b) => Date.parse(endOf(b)) - Date.parse(endOf(a)))
+      // The candidate shape has no start date, and never the email.
+      .map(
+        (c): CertificateCandidate =>
+          ({ ...c, startsAt: undefined, online: undefined }) as CertificateCandidate,
+      );
     const { items, ...page } = pageOf(found, params);
     return HttpResponse.json({ candidates: items, ...page });
   }),
@@ -376,38 +468,18 @@ export const certificatesHandlers: RequestHandler[] = [
     if (!parsed.success || new Set(parsed.data.references).size !== parsed.data.references.length)
       return fieldErrors({ references: "referencesInvalid" });
     const { references } = parsed.data;
-    const certificates = await certificateStore.read();
-    const issued = references.filter((reference) => hasValid(certificates, reference));
-    if (issued.length) return problem(409, "already_issued", { references: issued });
-    const all = await completions();
-    const sources = references.map((r) => all.find((c) => c.reference === r));
-    const notEligible = references.filter((_, i) => !sources[i]?.eligibility.eligible);
-    if (notEligible.length) return problem(409, "not_eligible", { references: notEligible });
+    return oneCertificateAtATime(async () => {
+      const certificates = await certificateStore.read();
+      const issued = references.filter((reference) => hasValid(certificates, reference));
+      if (issued.length) return problem(409, "already_issued", { references: issued });
+      const all = await completions();
+      const sources = references.map((r) => all.find((c) => c.reference === r));
+      const notEligible = references.filter((_, i) => !sources[i]?.eligibility.eligible);
+      if (notEligible.length) return problem(409, "not_eligible", { references: notEligible });
 
-    const now = new Date().toISOString();
-    const year = day(now).slice(0, 4);
-    // Nothing is ever deleted, so the highest number of the year is never handed out again.
-    const last = Math.max(
-      0,
-      ...certificates
-        .filter((c) => c.number.startsWith(`CERT-${year}-`))
-        .map((c) => Number(c.number.slice(10))),
-    );
-    const created = sources.map((source, i) => ({
-      ...certificateFor(source!, certificateNumber(year, last + i + 1), now),
-      issuedBy: person(me),
-      token: newToken(),
-    }));
-    await certificateStore.write([...certificates, ...created]);
-    for (const certificate of created) {
-      await recordAudit(me, {
-        action: "certificate.issued",
-        objectType: "certificate",
-        objectId: certificate.number,
-        changes: [{ field: "status", from: null, to: "valid" }],
-      });
-    }
-    return HttpResponse.json({ certificates: created.map(withoutToken) }, { status: 201 });
+      const created = await issueTo(sources as Completion[], me);
+      return HttpResponse.json({ certificates: created.map(withoutToken) }, { status: 201 });
+    });
   }),
 
   http.get("/api/admin/certificates", async ({ cookies, request }) => {
@@ -417,7 +489,7 @@ export const certificatesHandlers: RequestHandler[] = [
     const params = new URL(request.url).searchParams;
     const inPeriod = period(params);
     const status = params.get("status");
-    const found = (await certificateStore.read())
+    const found = (await staffCertificates())
       .filter(
         (c) =>
           matches(params.get("q"), c.number, c.studentId, c.reference, c.studentName) &&
@@ -446,26 +518,28 @@ export const certificatesHandlers: RequestHandler[] = [
         reason:
           parsed.error.issues[0]?.message === "reasonTooLong" ? "reasonTooLong" : "reasonRequired",
       });
-    const certificates = await certificateStore.read();
-    const found = certificates.find((c) => c.number === params.number);
-    if (!found) return problem(404, "certificate_not_found");
-    if (found.status === "revoked") return problem(409, "invalid_status");
-    const certificate: StoredCertificate = {
-      ...found,
-      status: "revoked",
-      revokedAt: new Date().toISOString(),
-      revokedBy: person(me),
-      revokeReason: parsed.data.reason,
-    };
-    await certificateStore.write(certificates.map((c) => (c === found ? certificate : c)));
-    await recordAudit(me, {
-      action: "certificate.revoked",
-      objectType: "certificate",
-      objectId: certificate.number,
-      changes: [{ field: "status", from: "valid", to: "revoked" }],
-      reason: parsed.data.reason,
+    return oneCertificateAtATime(async () => {
+      const certificates = await certificateStore.read();
+      const found = certificates.find((c) => c.number === params.number);
+      if (!found) return problem(404, "certificate_not_found");
+      if (found.status === "revoked") return problem(409, "invalid_status");
+      const certificate: StoredCertificate = {
+        ...found,
+        status: "revoked",
+        revokedAt: new Date().toISOString(),
+        revokedBy: person(me),
+        revokeReason: parsed.data.reason,
+      };
+      await certificateStore.write(certificates.map((c) => (c === found ? certificate : c)));
+      await recordAudit(me, {
+        action: "certificate.revoked",
+        objectType: "certificate",
+        objectId: certificate.number,
+        changes: [{ field: "status", from: "valid", to: "revoked" }],
+        reason: parsed.data.reason,
+      });
+      return HttpResponse.json({ certificate: withoutToken(certificate) });
     });
-    return HttpResponse.json({ certificate: withoutToken(certificate) });
   }),
 
   http.get("/api/certificates/:number/pdf", async ({ cookies, params }) => {
@@ -473,13 +547,11 @@ export const certificatesHandlers: RequestHandler[] = [
     const me = await mockUser(sessionEmail(cookies));
     if (me.role !== "student" && me.role !== "coordinator" && me.role !== "admin")
       return forbidden();
-    const found =
-      (await certificateStore.read()).find((c) => c.number === params.number) ??
-      lmsCertificates.find((c) => c.number === params.number);
+    const found = (await certificateStore.read()).find((c) => c.number === params.number);
     if (!found || (me.role === "student" && found.studentId !== me.id))
       return problem(404, "certificate_not_found");
     // Mock students share one ID, so an online certificate must also be in this student's own list.
-    if (me.role === "student" && "lessons" in found) {
+    if (me.role === "student" && found.kind === "online") {
       const { certificates } = await certificatesOf(me.email, "");
       if (!certificates.some((c) => c.number === found.number))
         return problem(404, "certificate_not_found");
@@ -493,7 +565,9 @@ export const certificatesHandlers: RequestHandler[] = [
       found.number,
       found.studentName,
       `${found.courseCode} ${found.courseTitle}`,
-      ...("startsAt" in found ? [`${day(found.startsAt)} to ${day(found.endsAt)}`] : []),
+      found.kind === "batch"
+        ? `${day(found.startsAt!)} to ${day(found.endsAt!)}`
+        : `Online course, finished ${day(found.completedAt!)}`,
       `Issued ${day(found.issuedAt)}`,
     ]);
     return new HttpResponse(body, {
@@ -537,7 +611,7 @@ export const certificatesHandlers: RequestHandler[] = [
       row[field]++;
       course[field]++;
     };
-    for (const certificate of await certificateStore.read()) {
+    for (const certificate of await staffCertificates()) {
       if (validCategory && !certificate.courseCode.startsWith(validCategory)) continue;
       count(certificate, "issued", certificate.issuedAt);
       if (certificate.revokedAt) count(certificate, "revoked", certificate.revokedAt);

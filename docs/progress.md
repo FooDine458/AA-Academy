@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | P3.4-07 Certificates for online courses | frontend done on mocks
+
+- Branch: main.
+- Done: a student who passes the final quiz of an online course now shows in "Ready to issue" on `/admin/certificates`, beside the batch students. The Administrator issues it there, which is the approval, and can revoke it. The student then sees it on `/learn/certificates`, downloads it and the QR link verifies. A course with approval switched off issues by itself. The learner page no longer promises an approval in that case.
+- Not done: the certificate template for online courses (P3.4-08) and the email (backend).
+- Next step: ask the user.
+- Files touched: frontend/src/mocks/phase2/{certificates,lms-certificates,learning,store}.ts, frontend/src/features/admin/certificates, frontend/src/features/learning/{api.ts,components/CertificatesPage.tsx}, frontend/src/messages, frontend/e2e/admin-certificates.spec.ts, docs/api-contract.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (754), learning, staff and certificate browser tests ✓ (29), builds with the LMS flag on and off ✓, staff page looked at on 375 and 1280 px and learner page on 375 and 1280 px. The advisor found three faults (issuing could hang behind an overdue order, two changes at once could reuse a number, a completion could be lost after a failure); all fixed with a test each. Not checked: a screen reader.
+- Blockers / questions: is `CMP-YYYY-NNNNNN` fine as the reference of a finished online course? One new Khmer sentence needs a reader.
+- Requests for backend: review "Online courses" in the certificates section.
+
 ## 2026-12-28 | Admin menu in categories (user request) | done
 
 - Branch: main.

@@ -49,6 +49,8 @@ export type LearningCourse = {
     quizzesPassed: number;
     quizzes: number;
     finalQuiz: "locked" | "open" | "passed" | null;
+    /** False: the certificate is issued at once, without an Administrator. */
+    approval: boolean;
     remainingSeconds: number;
   };
 };

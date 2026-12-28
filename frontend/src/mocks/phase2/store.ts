@@ -88,7 +88,8 @@ export const auditStore = mockStore<AuditEntry[]>("audit-log", seedAuditEntries)
 
 /** Every write calls this, so the change shows on the Audit log screen. Never pass contact details. */
 export async function recordAudit(
-  me: NonNullable<AuditEntry["actor"]>,
+  /** Null when the system does it. */
+  me: AuditEntry["actor"],
   entry: {
     action: string;
     objectType: AuditObjectType;
@@ -100,7 +101,7 @@ export async function recordAudit(
   const entries = await auditStore.read();
   const id = `aud-${String(entries.length + 1).padStart(6, "0")}`;
   const { changes = [], reason = null, ...rest } = entry;
-  const actor = { id: me.id, name: me.name, role: me.role };
+  const actor = me && { id: me.id, name: me.name, role: me.role };
   await auditStore.write([
     { id, at: new Date().toISOString(), actor, changes, reason, ...rest },
     ...entries,

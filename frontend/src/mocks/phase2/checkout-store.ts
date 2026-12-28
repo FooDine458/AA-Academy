@@ -25,6 +25,12 @@ export const oneAtATime = makeQueue();
  * other way round, or both wait forever.
  */
 export const oneSeatChangeAtATime = makeQueue();
+/**
+ * Issuing and revoking certificates. Its tasks may use `oneAtATime`, never the other way round.
+ * shortcut: one queue for each tab; the backend needs a transaction, and unique certificate numbers
+ * and one completion for each student and course.
+ */
+export const oneCertificateAtATime = makeQueue();
 
 export async function setEnrollment(
   reference: string,

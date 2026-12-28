@@ -5,6 +5,8 @@ import { fetchAllPages, queryString, type AssessmentResult, type Person } from "
 // Types as in docs/api-contract.md, "Phase 2 certificates endpoints".
 export type CertificateStatus = "valid" | "revoked";
 
+export type CertificateKind = "batch" | "online";
+
 export type AdminCertificate = {
   number: string;
   status: CertificateStatus;
@@ -13,10 +15,15 @@ export type AdminCertificate = {
   studentName: string;
   courseCode: string;
   courseTitle: string;
-  startsAt: string;
-  endsAt: string;
+  kind: CertificateKind;
+  /** The class dates. Null for an online course. */
+  startsAt: string | null;
+  endsAt: string | null;
+  /** When the online course was finished. Null for a batch. */
+  completedAt: string | null;
   issuedAt: string;
-  issuedBy: Person;
+  /** Null when the course issues by itself. */
+  issuedBy: Person | null;
   revokedAt: string | null;
   revokedBy: Person | null;
   revokeReason: string | null;
@@ -36,7 +43,9 @@ export type CertificateCandidate = {
   name: string;
   courseCode: string;
   courseTitle: string;
-  endsAt: string;
+  kind: CertificateKind;
+  endsAt: string | null;
+  completedAt: string | null;
   attendanceRate: number | null;
   assessment: AssessmentResult | null;
   eligibility: { eligible: boolean; reasons: EligibilityReason[] };

@@ -122,10 +122,7 @@ function CertificateView({ certificate }: { certificate: LearningCertificate }) 
 
   const headingId = `certificate-${certificate.number}`;
   return (
-    <article
-      aria-labelledby={headingId}
-      className="flex flex-wrap items-start gap-x-12 gap-y-10"
-    >
+    <article aria-labelledby={headingId} className="flex flex-wrap items-start gap-x-12 gap-y-10">
       <figure className="min-w-0 flex-[999_1_640px]">
         <div className="@container flex aspect-[297/210] overflow-hidden border border-lms-rule bg-white">
           <div
@@ -190,10 +187,7 @@ function CertificateView({ certificate }: { certificate: LearningCertificate }) 
       </figure>
 
       <div className="min-w-0 flex-[1_1_320px]">
-        <h2
-          id={headingId}
-          className="text-[26px] leading-[1.2] font-bold tracking-[-0.4px]"
-        >
+        <h2 id={headingId} className="text-[26px] leading-[1.2] font-bold tracking-[-0.4px]">
           {certificate.courseTitle}
         </h2>
         <dl className="mt-5 grid grid-cols-[100px_minmax(0,1fr)] gap-x-3.5 gap-y-2.5 text-base">
@@ -281,12 +275,17 @@ function NextSection({ course }: { course: LearningCourse }) {
       done: c.finalQuiz === "passed" ? 1 : 0,
       total: 1,
     },
-    {
-      key: "approval",
-      name: t("progress.approval"),
-      done: c.status === "issued" ? 1 : 0,
-      total: 1,
-    },
+    // A course may have switched approval off while this one still waits for it.
+    ...(c.approval || awaiting
+      ? [
+          {
+            key: "approval",
+            name: t("progress.approval"),
+            done: c.status === "issued" ? 1 : 0,
+            total: 1,
+          },
+        ]
+      : []),
   ];
   const resume = !awaiting && course.next && !course.locked ? course.next : null;
   const href = resume
@@ -303,7 +302,7 @@ function NextSection({ course }: { course: LearningCourse }) {
           {t("next", { title: course.title })}
         </h2>
         <p className="mt-2.5 max-w-[420px] text-base leading-[1.6] text-lms-body">
-          {t(awaiting ? "nextAwaitingText" : "nextText")}
+          {t(awaiting ? "nextAwaitingText" : c.approval ? "nextText" : "nextAutoText")}
         </p>
         <Button
           asChild
@@ -314,10 +313,7 @@ function NextSection({ course }: { course: LearningCourse }) {
       </div>
       <ol className="min-w-0 flex-[1_1_520px]">
         {rows.map(({ key, name, done, total }) => (
-          <li
-            key={key}
-            className="flex min-h-16 items-center gap-[18px] border-b border-lms-rule"
-          >
+          <li key={key} className="flex min-h-16 items-center gap-[18px] border-b border-lms-rule">
             <span className="flex-1 text-[17px] font-semibold">{name}</span>
             <span
               aria-hidden="true"

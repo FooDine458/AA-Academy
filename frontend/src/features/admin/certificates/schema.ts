@@ -8,7 +8,7 @@ export type RevokeInput = z.infer<typeof revokeSchema>;
 
 export const issueSchema = z.object({
   references: z
-    .array(z.string().regex(/^ENR-\d{4}-\d{6}$/))
+    .array(z.string().regex(/^(ENR|CMP)-\d{4}-\d{6}$/))
     .min(1)
     .max(100),
 });

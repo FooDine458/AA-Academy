@@ -51,6 +51,39 @@ test("Admin issues several certificates at once, revokes one and filters the lis
   }
 });
 
+// P3.4-07. Needs the LMS flag too.
+test("Admin approves a finished online course, and the student gets the certificate", async ({
+  page,
+}) => {
+  const restore = keepMockData(page);
+  await login(page, "admin@example.com", { next: "/admin/certificates" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const menu = page.getByRole("button", { name: "Online learning" });
+  test.skip((await menu.count()) === 0, "the LMS or certificates flag is off");
+
+  try {
+    const person = page
+      .getByRole("listitem")
+      .filter({ hasText: "Online course IT2601-201, finished 24 Dec 2026" });
+    await person.getByRole("button", { name: /^Issue certificate to .+ for IT2601-201$/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Cybersecurity Basics for Every Employee")).toBeVisible();
+    await dialog.getByRole("button", { name: "Issue certificate" }).click();
+    const issued = page.getByRole("status").filter({ hasText: "Issued certificate CERT-" });
+    await expect(issued).toBeFocused({ timeout: 15_000 });
+    await expect(person).toHaveCount(0);
+    const number = (await issued.innerText()).match(/CERT-\d{4}-\d{5}/)![0];
+
+    await page.context().clearCookies();
+    await login(page, "waiting@example.com", { next: "/en/learn/certificates" });
+    await expect(page.getByText(number, { exact: true }).last()).toBeVisible();
+    await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: /^Next:/ })).toHaveCount(0);
+  } finally {
+    await restore();
+  }
+});
+
 // P2.5-15. Needs the system flag.
 test("Admin filters the audit log, and the export follows the filters", async ({ page }) => {
   await login(page, "admin@example.com", { next: "/admin/settings?tab=audit" });
