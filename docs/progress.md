@@ -2,6 +2,18 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | Online learning: PDF view, tests, guides, accessibility (P3.3-05, P3.5-07, 08, 09, 11) | frontend parts done on mocks
+
+- Branch: main. Built by four subagents and the main session.
+- Done: "View" opens a lesson PDF in the page, where the browser can show one. 38 tests try to get round the access rules, and none got through for bought, given or pass courses. A browser test goes from buying a course to a valid certificate. Draft guides for trainers, Trainer Management and the Administrator, and a support section in the runbook. Six dropdowns in the course editor now have a name for screen readers.
+- Fixed: the type check failed on GitHub since Khmer was switched off (`lib/seo.ts`). The local check used an old cached result; `pnpm typecheck` no longer uses the cache.
+- Not done: Lighthouse, slow connection, real video. The sample student's pass (14 Jan 2027) and AI course (16 Mar 2027) never end, on purpose, so the demo keeps working. A lesson cannot be renamed or removed, a new module cannot get a quiz, and captions and files cannot be added in the course editor.
+- Next step: the course editor gaps.
+- Files touched: frontend/src/features/learning/components/{PdfView,LessonPlayer}.tsx, frontend/src/features/admin/online-courses, frontend/src/lib/seo.ts, frontend/package.json, frontend/src/mocks/phase2/{online-access.test,learning}.ts, frontend/e2e/online-journey.spec.ts, frontend/src/messages, docs/guides, docs/runbook.md.
+- Checks: lint ✓, typecheck ✓ (without cache), unit tests ✓ (795), learning, staff, certificate, search and journey browser tests ✓ (36), builds with the LMS flag on and off ✓, axe on the learning and course editor pages at 1280 and 375 px (only the red menu text of D13 is left).
+- Blockers / questions: does a student keep the certificate after a refund or after staff remove access? The mock keeps it. May a trainer switch off certificate approval? The review shows no warning.
+- Requests for backend: say in the contract what happens to a certificate after a refund.
+
 ## 2026-12-28 | Working QR code on online certificates | done on mocks
 
 - Branch: main.

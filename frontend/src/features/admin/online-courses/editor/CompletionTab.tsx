@@ -33,8 +33,9 @@ export function CompletionTab({
     <section className={cn(ADMIN_PANEL, "max-w-3xl rounded-[20px] p-4 sm:p-7")}>
       <h2 className="text-[22px] font-bold">{t("title")}</h2>
       <div className="mt-5 grid gap-5 sm:grid-cols-3">
-        <FormField label={t("watched")}>
+        <FormField id="rule-watched" label={t("watched")}>
           <select
+            id="rule-watched"
             className={select}
             disabled={readOnly}
             value={rules.watchedPercent}
@@ -49,8 +50,9 @@ export function CompletionTab({
             ))}
           </select>
         </FormField>
-        <FormField label={t("pass")}>
+        <FormField id="rule-pass" label={t("pass")}>
           <select
+            id="rule-pass"
             className={select}
             disabled={readOnly}
             value={rules.passPercent}
@@ -65,8 +67,9 @@ export function CompletionTab({
             ))}
           </select>
         </FormField>
-        <FormField label={t("tries")}>
+        <FormField id="rule-tries" label={t("tries")}>
           <select
+            id="rule-tries"
             className={select}
             disabled={readOnly}
             value={rules.triesPerDay ?? ""}

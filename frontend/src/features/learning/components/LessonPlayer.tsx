@@ -16,6 +16,7 @@ import { stepHref } from "../steps";
 import { usePlayback } from "../usePlayback";
 import { TOP_SPEED } from "../watch";
 import { FocusHeading } from "./FocusHeading";
+import { PdfView } from "./PdfView";
 import { ON_DARK, PlayerBar, RED } from "./PlayerBar";
 import { SampleVideo } from "./SampleVideo";
 
@@ -347,13 +348,13 @@ function Files({ lesson, className }: { lesson: OnlineLesson; className: string 
       {lesson.files.length ? (
         <ul className="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3">
           {lesson.files.map(({ id, title, format, sizeBytes }) => (
-            <li key={id}>
+            <li key={id} className="flex gap-2">
               <button
                 type="button"
                 aria-disabled={busy !== null}
                 onClick={() => void download(id)}
                 className={cn(
-                  "h-full w-full rounded-2xl border border-lms-line bg-white px-5 py-[18px] text-left hover:border-lms-control aria-disabled:opacity-60",
+                  "min-w-0 flex-1 break-words rounded-2xl border border-lms-line bg-white px-5 py-[18px] text-left hover:border-lms-control aria-disabled:opacity-60",
                   FOCUS,
                 )}
               >
@@ -362,6 +363,14 @@ function Files({ lesson, className }: { lesson: OnlineLesson; className: string 
                   {FORMATS[format]}, {fileSize(sizeBytes)}
                 </span>
               </button>
+              {format === "pdf" ? (
+                <PdfView
+                  path={lessonFilePath(lesson, id)}
+                  fileId={id}
+                  title={title}
+                  className={FOCUS}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

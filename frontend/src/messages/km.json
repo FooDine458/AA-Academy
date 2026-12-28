@@ -1970,7 +1970,15 @@
       "start": "ចាប់ផ្តើមមេរៀន",
       "again": "មើលម្តងទៀត",
       "filesNotFree": "ឯកសារមិនរួមក្នុងមេរៀនឥតគិតថ្លៃទេ។",
-      "downloading": "កំពុងទាញយក…"
+      "downloading": "កំពុងទាញយក…",
+      "view": "មើល",
+      "viewFile": "មើល {title}",
+      "viewFrame": "{title} (PDF)",
+      "viewHint": "ប្រសិនបើឯកសារមិនបង្ហាញនៅទីនេះទេ សូមទាញយកវា។",
+      "viewLoading": "កំពុងបើកឯកសារ…",
+      "viewFailed": "យើងមិនអាចបើកឯកសារបានទេ។ សូមព្យាយាមម្តងទៀត។",
+      "downloadPdf": "ទាញយក PDF",
+      "closeView": "បិទ"
     },
     "quiz": {
       "title": "តេស្ត",

@@ -427,7 +427,7 @@ PDF WBS P3.3.
 - [ ] **P3.3-02 Player integration** (FE). Embed the provider player with the signed token; refresh the token before it expires; clear states for expired access, video not ready, network error.
 - [ ] **P3.3-03 Progress API** (BE). Save position every 10 to 15 seconds and on pause; completed at the D41 threshold; idempotent; latest device wins.
 - [ ] **P3.3-04 Resume** (FE). "Continue lesson 4 at 3:12"; course progress bar; completed ticks.
-- [ ] **P3.3-05 Materials panel** (FE). List and download per lesson; view PDFs in the page.
+- [x] **P3.3-05 Materials panel** (FE; built on mocks 2026-12-28). List and download per lesson; view PDFs in the page.
 - [ ] **P3.3-06 Basic protection** (BOTH). Short token lifetime, optional watermark with the student ID, flag accounts used from many places at once for Admin review (D39).
 - [ ] **P3.3-07 Access-denied pages** (FE). Expired shows "Renew"; not purchased shows "Buy" or "Join the pass"; no information about lesson content leaks.
 - [ ] **P3.3-08 Low bandwidth and phones** (FE). Automatic quality, usable on mobile data, tested on a mid-range Android phone.
@@ -457,11 +457,11 @@ PDF WBS P3.5. Depends: D42.
 - [ ] **P3.5-04 Student progress view** (BOTH). Admin, Coordinator and the course's trainer see one student's progress in a course.
 - [ ] **P3.5-05 Usage and cost monitor** (BE). Minutes streamed and storage used against the plan limit; alert at 70% and 90% (PDF risk mitigation).
 - [ ] **P3.5-06 Phase 3 reports** (BOTH). Learning engagement (active learners, lessons completed, assessment pass rates, PDF section 16) and online revenue split between single-course and pass.
-- [ ] **P3.5-07 E2E tests** (BOTH). Buy, watch, resume, quiz, certificate, verify. Pass: subscribe, access eligible only, cancel, access ends. Expired access. Guessed URLs denied.
-- [ ] **P3.5-08 Security review** (BOTH). Entitlement bypass tests: direct API calls, old signed URLs, other students' lessons and materials. Run `claude-security`; advisor reviews.
-- [ ] **P3.5-09 Performance and mobile check** (FE). Lighthouse on the player and course pages; low-bandwidth test; cost projection check.
+- [ ] **P3.5-07 E2E tests** (BOTH). Buy, watch, resume, quiz, certificate, verify. Pass: subscribe, access eligible only, cancel, access ends. Expired access. Guessed URLs denied. Frontend part on mocks 2026-12-28 (`e2e/online-journey.spec.ts`); cancelling a pass and the real backend are open.
+- [ ] **P3.5-08 Security review** (BOTH). Entitlement bypass tests: direct API calls, old signed URLs, other students' lessons and materials. Run `claude-security`; advisor reviews. Bypass tests against the mock API 2026-12-28 (`online-access.test.ts`); the scan, signed URLs and the backend are open.
+- [ ] **P3.5-09 Performance and mobile check** (FE). Lighthouse on the player and course pages; low-bandwidth test; cost projection check. Accessibility and phone width checked 2026-12-28; Lighthouse, low bandwidth and cost need the video host.
 - [ ] **P3.5-10 UAT** (BOTH + BIZ). Content Team and at least 5 pilot students; collect feedback, fix, retest.
-- [ ] **P3.5-11 Guides and runbook** (BOTH). Content Team upload guide, trainer guide, support runbook ("video will not play", "student lost access").
+- [ ] **P3.5-11 Guides and runbook** (BOTH). Content Team upload guide, trainer guide, support runbook ("video will not play", "student lost access"). First drafts 2026-12-28; check on staging.
 - [ ] **P3.5-12 Go-live and sign-off** (BOTH + BIZ). Flags on, real purchase test, Finance check. Milestone M3.
 
 ## Phase 3 cut list

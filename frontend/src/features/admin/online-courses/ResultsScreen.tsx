@@ -135,7 +135,7 @@ function Figures({ results }: { results: CourseResults }) {
           <p className="mt-2 text-sm text-admin-muted">{t("quizzes.empty")}</p>
         ) : (
           <div
-            role="region"
+            role="group"
             aria-labelledby="quizzes-title"
             tabIndex={0}
             className="relative mt-3 overflow-x-auto rounded-md outline-none focus-visible:ring-3 focus-visible:ring-admin-ink/20"

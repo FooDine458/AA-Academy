@@ -309,8 +309,9 @@ function VideoForm({
       >
         <Input value={title} onChange={(e) => setTitle(e.target.value)} />
       </FormField>
-      <FormField label={t("video.module")}>
+      <FormField id="video-module" label={t("video.module")}>
         <select
+          id="video-module"
           className={cn(controlClass, "h-[50px]")}
           value={moduleId}
           onChange={(e) => setChosen(e.target.value)}

@@ -69,8 +69,9 @@ export function QuizTab({
 
   return (
     <section className={cn(panel, "flex flex-col gap-5")}>
-      <FormField label={t("quiz.choose")}>
+      <FormField id="quiz-choose" label={t("quiz.choose")}>
         <select
+          id="quiz-choose"
           className={cn(controlClass, "h-[50px]")}
           value={quiz.id}
           onChange={(e) => onAt({ quizId: e.target.value, index: 0 })}
@@ -124,8 +125,9 @@ export function QuizTab({
               onChange={(e) => patch({ text: e.target.value })}
             />
           </FormField>
-          <FormField label={t("quiz.kind")}>
+          <FormField id="quiz-kind" label={t("quiz.kind")}>
             <select
+              id="quiz-kind"
               className={cn(controlClass, "h-[50px]")}
               value={question.kind}
               disabled={readOnly}

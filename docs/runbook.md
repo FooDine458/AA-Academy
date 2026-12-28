@@ -222,6 +222,55 @@ Payments made after the backup are missing, although the money was received.
    payments. Contact those payers before their seats go to someone else.
 4. Check the newest `ENR-`, `PAY-` and `CERT-` numbers against sent emails, so none is given out twice.
 
+## Support: online courses (Phase 3)
+
+**Draft (P3.5-11).** Nothing here is tested. Video upload, playback and emails do not work yet, and
+the backend does not exist. Check each step on staging.
+
+Ask the student for the email of their account, the course name and what the screen says. Never ask
+for a password.
+
+### The video will not play
+
+Until the video host is connected, the player says "Sample: no video yet." for every lesson.
+
+1. If the page says "This lesson is locked", go to "A student lost access".
+2. Ask the trainer whether the lesson is approved. New lessons stay hidden until then. In **Online
+   courses**, **Edit** shows whether the video is "Processing" or "Upload failed".
+3. Ask the student to try **Data saver**, another browser or device, and a better connection.
+4. If it fails for everyone, ask the developer. Video host: `<provider contact>`.
+
+### A student lost access
+
+1. Ask which message the course shows.
+2. The Administrator searches the student in **Course access** and checks **Status** and **Until**.
+3. "Your access has ended" or "Your learning pass has ended": they buy or renew, or the
+   Administrator chooses **Extend by 30 days**.
+4. "Access removed. Contact the Academy": the Administrator checks the reason in the audit log. A
+   course can be given again with **Give access**. The pass cannot.
+5. "Your payment was refunded": ask the Accountant.
+6. Nothing listed: check they signed in with the right account, then ask the developer.
+
+### A student finished but has no certificate
+
+1. Ask the student to open **Certificates** and read the progress list. Every lesson must be watched
+   far enough, every module quiz passed and the final quiz passed.
+2. If it waits for "Academic Team approval", the Administrator issues it under **Certificates**,
+   **Ready to issue**.
+3. If it is not there, search **Issued certificates**. It may be issued already, or revoked.
+4. If all is passed and it is in neither list, ask the developer.
+
+### A student paid but the course is not open
+
+1. Ask the student not to pay again. Get the reference from **My payments** or their pay page.
+2. The Accountant finds it on **Payments**.
+   - Awaiting verification (bank transfer) or Under review: the Accountant checks the bank record.
+   - Pending, although money left their account: see "Bakong is down" above.
+   - Failed or Expired: the Accountant looks for the money, then tells the Administrator.
+3. If it is Verified and the course is still locked, check they signed in with the account that
+   paid, and ask the Administrator to check **Course access**. Then ask the developer.
+4. Do not use **Give access** while the payment is open: it closes the pay link.
+
 ## Backend handoff notes (when T0.4/T5.2–T5.10 land)
 
 - Publish `backend/openapi.json` from Swagger and run `cd frontend && pnpm api:types`.

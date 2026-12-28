@@ -31,3 +31,23 @@ If someone is missing from that list, check three things: every session is marke
 ## Reports
 
 **Reports** has attendance and certificate views with date and category filters, and a CSV export.
+
+## Online courses
+
+**Draft (P3.5-11).** Written from the screens on sample data. Check it again on staging before training. **Video upload and playback do not work yet**, and no emails are sent.
+
+You open **Online courses** from the menu. You can edit courses like a trainer (see the trainers' guide). You and the Administrator review changes.
+
+### Review a change
+
+1. A box at the top says a course **is waiting for your review**, with who sent it and what changed. Nothing tells you by email, so check this page often.
+2. Choose **Edit** on the course to read it. It cannot be changed while in review. The screen does not mark what is new, and you cannot watch the videos there.
+3. Check the lessons, the quiz questions and right answers, and the **Completion** tab. Pay attention to **Academic Team approves each certificate before it is issued**: without it, certificates issue by themselves.
+4. Back on the list, choose **Approve and go live**. Learners see the new version at once, and this cannot be undone.
+5. Or choose **Send back** and write a comment of up to 500 characters. The trainer sees it, and the course stays as it was for learners.
+
+### Results
+
+Choose **Results** on a course to see active learners, lessons and courses finished, the step where most people stop, and for each quiz how many passed and the most missed question. It shows totals, not names.
+
+Certificates for online courses are issued by the Administrator. You can see them under **Certificates**.

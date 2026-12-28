@@ -134,6 +134,8 @@ function doneSteps(course: LiveCourse, mine: Progress | undefined) {
   );
 }
 
+// shortcut: the end dates of the sample pass and the sample AI course come from the design and are
+// only shown, so the demo keeps working after them. Bought and given access does end.
 const activePass: LearningPass = {
   status: "active",
   currentPeriodEnd: at("2027-01-14"),

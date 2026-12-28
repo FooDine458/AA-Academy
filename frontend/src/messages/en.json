@@ -5194,7 +5194,15 @@
       "start": "Start lesson",
       "again": "Watch again",
       "filesNotFree": "Files are not part of the free lesson.",
-      "downloading": "Downloading…"
+      "downloading": "Downloading…",
+      "view": "View",
+      "viewFile": "View {title}",
+      "viewFrame": "{title} (PDF)",
+      "viewHint": "If the file does not show here, download it.",
+      "viewLoading": "Opening the file…",
+      "viewFailed": "We could not open the file. Try again.",
+      "downloadPdf": "Download PDF",
+      "closeView": "Close"
     },
     "quiz": {
       "title": "Quiz",

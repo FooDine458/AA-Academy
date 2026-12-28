@@ -26,3 +26,47 @@ Some courses need a result: pass or fail, or a score out of 100. Enter it under 
 
 - You see names and organizations only. Ask the Academy if you need to contact a student.
 - If a batch, session or person is wrong or missing, tell the Academy. You cannot change these yourself.
+
+## Online courses
+
+**Draft (P3.5-11).** Written from the screens on sample data. Check it again on staging before training. **Video upload and playback do not work yet**, and no emails are sent.
+
+Open **Online courses**. You see only your own courses. Choose **Edit** on a course. You cannot create a course, rename it, or change its price on this screen. Ask the Academy.
+
+Learners keep seeing the old version until your change is approved. Choose **Save changes** often. It saves your work but does not send it.
+
+### Modules and lessons
+
+1. On the **Lessons** tab, choose **Add module** and type the **Module name**.
+2. To add a lesson, use **Add a lesson video**: choose the **Video file** (MP4 or MOV, up to 4 GB), type the **Lesson title**, choose the **Module** and choose **Add video**. This saves your other changes too.
+3. Use the arrows to change the order inside a module. The final quiz stays last.
+
+For now the lesson is created but the video file is not sent anywhere. **You cannot remove or rename a lesson once added**, so check the title and module first. You can remove only an empty module.
+
+### Files
+
+You cannot attach slides or other files yet. There is no button for it.
+
+### Quiz questions
+
+You write every question yourself.
+
+1. Open the **Quiz** tab and choose the quiz.
+2. Choose **Add question**. Type the **Question** and choose **One right answer** or **More than one right answer**.
+3. Type 2 to 6 answers and mark the right one.
+4. You may fill in **What to look at again**. Learners see it after a wrong answer.
+
+You cannot add a new quiz. A new module has none. The **Completion** tab sets how much of a lesson must be watched, the pass mark, the tries per day, and whether certificates need approval.
+
+### Send for approval
+
+1. Choose **Send for review**, write **What changed?** and choose **Send**.
+2. You cannot edit while the course is in review.
+
+It cannot be sent while a video is processing or failed, a module has no lessons, or a quiz has no questions.
+
+If it comes back, the course shows **Sent back** with the reviewer's comment. Choose **Edit**, fix it, and send it again. Learners have not seen your change.
+
+### Results
+
+Choose **Results** on a course. It shows how many learners were active, where most people stop, and for each quiz how many passed and the most missed question. It shows totals, not names.
