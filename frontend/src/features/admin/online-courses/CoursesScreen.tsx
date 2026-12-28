@@ -222,7 +222,9 @@ export function CoursesScreen() {
               onBusy={(value) => (busy.current = value)}
               onCancel={() => setOpen(false)}
               onDecided={(course) => {
-                list.set((all) => all.map((c) => (c.code === course.code ? course : c)));
+                list.set((all) =>
+                  all.map((c) => (c.code === course.code ? { ...course, changes: [] } : c)),
+                );
                 close(target.decision === "approve" ? "approved" : "sentBack", course.title);
               }}
               onStale={() => {

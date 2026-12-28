@@ -30,7 +30,8 @@ export function keepMockData(page: Page) {
         url,
         response.json().then(
           (body: { value: unknown }) => body.value,
-          () => undefined,
+          // The page moved on before the body was read: the next read comes before any change.
+          () => void before.delete(url),
         ),
       );
   });

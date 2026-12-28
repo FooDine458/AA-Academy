@@ -40,8 +40,8 @@ You open **Online courses** from the menu. You can edit courses like a trainer (
 
 ### Review a change
 
-1. A box at the top says a course **is waiting for your review**, with who sent it and what changed. Nothing tells you by email, so check this page often.
-2. Choose **Edit** on the course to read it. It cannot be changed while in review. The screen does not mark what is new, and you cannot watch the videos there.
+1. A box at the top says a course **is waiting for your review**, with who sent it, their note and a list of **what changes for learners**. The list comes from the system, so compare the note with it. Lines in orange need the most care: a right answer changed, or certificates would be issued without approval. For a new quiz, open the course to read its questions. Nothing tells you by email, so check this page often.
+2. Choose **Edit** on the course to read it. It cannot be changed while in review. You cannot watch the videos there.
 3. Check the lessons, the quiz questions and right answers, and the **Completion** tab. Pay attention to **Academic Team approves each certificate before it is issued**: without it, certificates issue by themselves.
 4. Back on the list, choose **Approve and go live**. Learners see the new version at once, and this cannot be undone.
 5. Or choose **Send back** and write a comment of up to 500 characters. The trainer sees it, and the course stays as it was for learners.

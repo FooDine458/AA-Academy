@@ -6,9 +6,10 @@ import { catalog } from "@/features/learning/data";
 import { can } from "@/lib/auth/permissions";
 
 import { readTrainers } from "../trainers-store";
-import { publish } from "./published";
+import { publish, publishedVersion } from "./published";
 import { fieldErrors, mockStore, problem, recordAudit, requirePermission } from "./store";
-import { numbers, seedStudio, type StoredCourse, type StoredStep } from "./studio-seed";
+import { changesBetween } from "./studio-changes";
+import { numbers, originals, seedStudio, type StoredCourse, type StoredStep } from "./studio-seed";
 
 // Course studio (Phase 3 draft). A draft changes nothing for learners until it is approved.
 // shortcut: the results are sample numbers for the steps of the catalog, not of an approved draft.
@@ -258,7 +259,7 @@ function results(code: string): CourseResults {
 }
 
 const seedQuestion = (code: string, quiz: string) =>
-  seedStudio.find((c) => c.code === code)!.quizzes[quiz]?.[0]?.text ?? null;
+  originals.find((c) => c.code === code)!.quizzes[quiz]?.[0]?.text ?? null;
 
 // The numbers of the design, in course order.
 const aiResults = {
@@ -289,7 +290,13 @@ export const studioHandlers: RequestHandler[] = [
     const me = await requirePermission(cookies, "online.edit");
     if (me instanceof Response) return me;
     const { mine } = await visibleTo(me);
-    return HttpResponse.json({ courses: mine.map((c) => summary(me, c)) });
+    const courses = mine.map(async (c) => {
+      const listed = summary(me, c);
+      if (!listed.canReview) return { ...listed, changes: [] };
+      const live = (await publishedVersion(c.code)) ?? originals.find((o) => o.code === c.code)!;
+      return { ...listed, changes: changesBetween(live, c) };
+    });
+    return HttpResponse.json({ courses: await Promise.all(courses) });
   }),
 
   http.get("/api/admin/online-courses/:code", async ({ cookies, params }) => {

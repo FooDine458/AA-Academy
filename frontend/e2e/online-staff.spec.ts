@@ -152,3 +152,22 @@ test("the Accountant cannot open the online course pages", async ({ page }) => {
     );
   }
 });
+
+test("the reviewer sees every change, also one the note does not name", async ({ page }) => {
+  await open(page, "admin@example.com", "/admin/online-courses", "Online courses");
+  await page.getByRole("link", { name: "Edit Contract Basics for SMEs" }).click();
+  await page.getByRole("button", { name: "Completion", exact: true }).click();
+  await page.getByLabel(/^Academic Team approves each certificate/).click();
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await page.getByLabel(/What changed/).fill("Small fixes");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goto("/admin/online-courses");
+  const law = page.getByRole("region", { name: /waiting for your review/ }).filter({
+    hasText: "Small fixes",
+  });
+  await expect(law.getByRole("listitem")).toHaveText([
+    "Certificates will be issued without approval by the Academic Team.",
+  ]);
+});

@@ -55,6 +55,23 @@ export type CourseRules = {
   triesPerDay: 1 | 3 | null;
   approveCertificates: boolean;
 };
+/** One difference between the version learners see and the draft in review. */
+export type CourseChange =
+  | { kind: "added" | "removed"; what: "module" | "lesson" | "quiz"; title: string }
+  | { kind: "renamed"; what: "module" | "lesson" | "quiz"; from: string; title: string }
+  /** The steps are in another order, or one went to another module. */
+  | { kind: "order" }
+  | { kind: "question"; change: "added" | "removed" | "changed"; quiz: string; text: string }
+  /** Another answer counts as right now. Comes on top of `question` when the text changed too. */
+  | { kind: "right_answer"; quiz: string; text: string; from: string[]; to: string[] }
+  | { kind: "question_order"; quiz: string }
+  /** Languages this lesson has no captions for, though learners have them now or were promised them. */
+  | { kind: "captions_missing"; title: string; languages: DraftStep["missingCaptions"] }
+  | {
+      [R in keyof CourseRules]: { kind: "rule"; rule: R; from: CourseRules[R]; to: CourseRules[R] };
+    }[keyof CourseRules];
+/** `changes` is empty unless this person can review the course now. */
+export type ListedCourse = StudioCourse & { changes: CourseChange[] };
 export type StudioCourseDetail = StudioCourse & {
   modules: DraftModule[];
   /** By step id. */
@@ -108,7 +125,7 @@ type Answer = { course: StudioCourseDetail };
 
 /** A trainer gets their own courses; Trainer Management and the Administrator get all of them. */
 export const getStudioCourses = () =>
-  apiFetch<{ courses: StudioCourse[] }>("/admin/online-courses");
+  apiFetch<{ courses: ListedCourse[] }>("/admin/online-courses");
 export const getStudioCourse = (code: string) => apiFetch<Answer>(path(code));
 export const saveDraft = (code: string, draft: CourseDraft) =>
   send<Answer>(`${path(code)}/draft`, "PUT", draft);

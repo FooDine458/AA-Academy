@@ -23,6 +23,9 @@ const firstWatchRules: Published["watchRules"] = [
   { from: 0, percent: defaultRules.watchedPercent },
 ];
 
+/** The last approved draft, or nothing while learners still have the catalog. */
+export const publishedVersion = async (code: string) => (await publishedStore.read())[code];
+
 /** Learners see this version from now on. */
 export async function publish(code: string, version: Omit<Published, "watchRules">) {
   const all = await publishedStore.read();

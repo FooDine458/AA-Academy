@@ -2,6 +2,17 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-28 | Reviewer sees what changes in an online course (part of P3.5-01) | done on mocks
+
+- Branch: main.
+- Done: each course waiting for review now lists every difference from the version learners see: modules, lessons and quizzes added, removed or renamed, a new order, each question, missing captions, and each rule. A changed right answer (old and new) and certificates without approval stand out in orange. The server works out the list, so a note cannot hide a change. The sample tax course now has a real change waiting.
+- Not done: the old text of a changed question next to the new one.
+- Next step: attach files and captions in the course editor (needs a contract draft first).
+- Files touched: frontend/src/features/admin/online-courses, frontend/src/mocks/phase2/{studio,studio-changes,studio-seed,published}.ts and tests, frontend/src/messages/en.json, frontend/e2e/online-staff.spec.ts, docs/api-contract.md, docs/guides/trainer-management.md.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (806), learning, staff, certificate, search and journey browser tests ✓ (38), builds with the LMS flag on and off ✓, review list looked at in 1280 and 375 px. Advisor: found five faults, all fixed, then push. The orange line for a changed right answer is tested as data, not looked at in a browser.
+- Blockers / questions: may a trainer switch off certificate approval? The reviewer now sees it.
+- Requests for backend: `changes` in `GET /api/admin/online-courses` (replaces the request for a list of removed steps).
+
 ## 2026-12-28 | Course editor: rename, remove and add quizzes (part of P3.1-07, P3.4-03) | done on mocks
 
 - Branch: main.

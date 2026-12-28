@@ -15,7 +15,13 @@ import { errorStatus } from "@/features/auth/components/FormParts";
 import { cn } from "@/lib/utils";
 
 import { ADMIN_BTN_OUTLINE, ADMIN_BTN_PRIMARY, ADMIN_PANEL } from "../components/AdminPage";
-import { reviewDraft, type StudioCourse, type StudioCourseDetail } from "./api";
+import {
+  reviewDraft,
+  type CourseChange,
+  type ListedCourse,
+  type StudioCourse,
+  type StudioCourseDetail,
+} from "./api";
 
 export type Decision = "approve" | "send_back";
 
@@ -23,12 +29,59 @@ const sendBackSchema = z.object({
   comment: z.string().trim().min(1, "commentRequired").max(500, "commentTooLong"),
 });
 
+/** One line for each difference, so nothing goes live unseen. */
+function Change({ change: c }: { change: CourseChange }) {
+  const t = useTranslations("Admin.onlineCourses.review.change");
+  switch (c.kind) {
+    case "added":
+    case "removed":
+    case "renamed":
+      return t(c.kind, { from: "", ...c });
+    case "order":
+      return t("order");
+    case "question":
+      return t(
+        (
+          {
+            added: "questionAdded",
+            removed: "questionRemoved",
+            changed: "questionChanged",
+          } as const
+        )[c.change],
+        { quiz: c.quiz, text: c.text },
+      );
+    case "right_answer": {
+      const list = (texts: string[]) => texts.map((text) => `“${text}”`).join(", ");
+      return (
+        <strong className="text-admin-warn-text">
+          {t("rightAnswer", { quiz: c.quiz, text: c.text, from: list(c.from), to: list(c.to) })}
+        </strong>
+      );
+    }
+    case "captions_missing":
+      return t("captionsMissing", {
+        title: c.title,
+        languages: c.languages.map((l) => t(`language.${l}`)).join(", "),
+      });
+    case "question_order":
+      return t("questionOrder", { quiz: c.quiz });
+    case "rule":
+      if (c.rule === "approveCertificates")
+        return c.to ? (
+          t("approvalOn")
+        ) : (
+          <strong className="text-admin-warn-text">{t("approvalOff")}</strong>
+        );
+      return t(c.rule, { from: c.from ?? t("noLimit"), to: c.to ?? t("noLimit") });
+  }
+}
+
 /** One change waiting for the Academic Team. */
 export function ReviewPanel({
   course,
   onDecide,
 }: {
-  course: StudioCourse;
+  course: ListedCourse;
   onDecide: (decision: Decision, from: HTMLElement) => void;
 }) {
   const t = useTranslations("Admin.onlineCourses.review");
@@ -51,7 +104,21 @@ export function ReviewPanel({
             <p className="mt-2 text-sm whitespace-pre-line">{submitted.note}</p>
           </>
         ) : null}
-        <p className="mt-2 text-sm text-admin-muted">{t("oldVersion")}</p>
+        {course.changes.length ? (
+          <>
+            <h3 className="mt-3 text-sm font-bold">{t("changes")}</h3>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+              {course.changes.map((change, i) => (
+                <li key={i}>
+                  <Change change={change} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="mt-3 text-sm font-semibold">{t("noChanges")}</p>
+        )}
+        <p className="mt-3 text-sm text-admin-muted">{t("oldVersion")}</p>
       </div>
       <div className="flex flex-wrap gap-2.5">
         <Button

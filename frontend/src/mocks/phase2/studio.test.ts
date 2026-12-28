@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CourseDraft,
   CourseResults,
+  ListedCourse,
   StudioCourse,
   StudioCourseDetail,
 } from "@/features/admin/online-courses/api";
@@ -195,6 +196,45 @@ describe("course studio mocks", () => {
     });
   });
 
+  it("shows only a reviewer what changes, against the last approved version", async () => {
+    type List = { courses: ListedCourse[] };
+    const changes = async (as: "admin" | "coordinator" | "trainer", code: string) =>
+      (await callApi<List>(as, "GET", "/admin/online-courses")).body.courses.find(
+        (c) => c.code === code,
+      )!.changes;
+    expect((await changes("coordinator", "TAX2601-101")).map((c) => c.kind)).toEqual([
+      "added",
+      "question",
+    ]);
+    // The trainer's own course, in review. The video still being processed goes, or it cannot be sent.
+    const own = draftOf(await get(AI));
+    own.modules.forEach(
+      (m) => (m.steps = m.steps.filter((s) => s.id !== "reviewing-before-you-send")),
+    );
+    const sent = (await put(AI, own)).body.course;
+    expect((await submit(AI, sent.version)).status).toBe(200);
+    expect(await changes("trainer", "AI2601-201")).toEqual([]);
+    expect((await changes("admin", "AI2601-201")).map((c) => c.kind)).toEqual([
+      "removed",
+      "captions_missing",
+    ]);
+    const send = async (title: string) => {
+      const draft = draftOf(await get(LAW));
+      draft.modules[0]!.title = title;
+      const { version } = (await put(LAW, draft, "admin")).body.course;
+      expect(await changes("admin", "LAW2601-201")).toEqual([]);
+      await submit(LAW, version);
+      return version;
+    };
+    const version = await send("First");
+    expect(await changes("admin", "LAW2601-201")).toMatchObject([{ title: "First" }]);
+    await callApi("admin", "POST", `${LAW}/review`, { version, decision: "approve" });
+    await send("Second");
+    expect(await changes("admin", "LAW2601-201")).toEqual([
+      { kind: "renamed", what: "module", from: "First", title: "Second" },
+    ]);
+  });
+
   it("works out the results from the step numbers", async () => {
     const { body } = await callApi<{ results: CourseResults }>("trainer", "GET", `${AI}/results`);
     expect(body.results).toMatchObject({
@@ -202,6 +242,9 @@ describe("course studio mocks", () => {
       quizPassPercent: 91,
       biggestDrop: { stepId: "building-the-slides", before: 41, after: 33 },
     });
+    // A question that waits for review is not in the results yet.
+    const tax = await callApi("admin", "GET", `${TAX}/results`);
+    expect(JSON.stringify(tax.body)).not.toContain("Choose the best answer");
   });
 
   it("shows learners a change only once it is approved, and takes nothing finished away", async () => {

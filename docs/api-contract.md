@@ -1573,7 +1573,7 @@ Types: `frontend/src/features/admin/online-courses/api.ts`. Learners keep the li
 
 | Endpoint | Request | Response |
 |---|---|---|
-| `GET /api/admin/online-courses` | none | `200 { "courses": StudioCourse[] }` |
+| `GET /api/admin/online-courses` | none | `200 { "courses": ListedCourse[] }`: `StudioCourse` with `changes` |
 | `GET /api/admin/online-courses/:code` | none | `200 { "course": StudioCourseDetail }` |
 | `PUT /api/admin/online-courses/:code/draft` | `CourseDraft`, the whole draft | `200 { "course" }`, `version` + 1, `state: "editing"` |
 | `POST /api/admin/online-courses/:code/submit` | `{ "version", "note" }`, note required, at most 500 | `200 { "course" }`, `state: "in_review"` |
@@ -1584,6 +1584,7 @@ Types: `frontend/src/features/admin/online-courses/api.ts`. Learners keep the li
 Rules:
 - `StudioCourseDetail` holds the right answers of every quiz. No student endpoint may return this type.
 - `modules` in `CourseDraft` is `[{ id, title, steps: [{ id, title }] }]`. A save has each step at most once, and the final quiz last. **A lesson or quiz that is left out is removed from the draft, a quiz with its questions**; the final quiz and the free preview lesson (`final`, `free` in `DraftStep`) cannot be left out. Learners keep a removed step until the draft is approved; what they did in it is kept in the database but no longer counts or shows. Modules and steps need a title. An id that starts with `new-` is a new module, or a new quiz with its questions under the same id in `quizzes`; both get their id from the server. Titles have at most 120 characters, questions and `lookAgain` 500, options 200. A question has 2 to 6 options with text and at least one right one (exactly one for `single`).
+- `changes` lists every difference between the version learners see and the draft in review (`CourseChange`): modules, lessons and quizzes added, removed or renamed, a new order, each question added, removed or changed, each rule, a right answer that changed (`right_answer`, by the text of the options, with the old and the new one) and captions a lesson lacks (`captions_missing`). A step that went to another module counts as a new order. A new quiz is one entry, without its questions. It is empty when `canReview` is false. The server works it out, so a trainer's note cannot hide a change, such as certificates without approval. It never goes to a student.
 - MP4 or MOV, at most 4 GB. The API checks the type and size again after the upload.
 - `sale` (price, access period, pass, free preview) is read-only here; only an Administrator sets it.
 - Error fields are paths: `modules`, `modules.0.title`, `modules.0.steps.1.title`, `quizzes`, `quizzes.<stepId>.<i>.text`, `.options`, `.right`. Question and option ids are unique in their list; the server replaces those that start with `new-`.

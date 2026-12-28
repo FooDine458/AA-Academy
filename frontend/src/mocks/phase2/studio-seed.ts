@@ -43,12 +43,12 @@ function seedStep(course: CatalogCourse, step: CatalogCourse["syllabus"][number]
         ? { status: "processing" as const, percent: 64 }
         : { status: "ready" as const, percent: 100 }
       : null,
-    // The catalog promises English captions.
-    missingCaptions: ai && step.id === "building-the-slides" ? [...course.captions] : [],
+    missingCaptions: [],
   };
 }
 
-export const seedStudio: StoredCourse[] = catalog.map((course) => ({
+/** Every course as in the catalog: what learners see until a change is approved. */
+export const originals: StoredCourse[] = catalog.map((course) => ({
   code: course.code,
   state:
     course.code === "AI2601-201" ? "editing" : course.code === "TAX2601-101" ? "in_review" : "live",
@@ -75,3 +75,45 @@ export const seedStudio: StoredCourse[] = catalog.map((course) => ({
   ),
   rules: defaultRules,
 }));
+
+/** The tax course waits for review with the changes its note names. */
+function withTaxChanges(course: StoredCourse): StoredCourse {
+  if (course.code !== "TAX2601-101") return course;
+  const quiz = "quiz-record-keeping";
+  return {
+    ...course,
+    modules: course.modules.map((m, i) =>
+      i !== 1
+        ? m
+        : {
+            ...m,
+            steps: m.steps.toSpliced(2, 0, {
+              ...m.steps[0]!,
+              id: "how-long-to-keep-records",
+              title: "How long to keep each record",
+              durationSeconds: 435,
+            }),
+          },
+    ),
+    quizzes: {
+      ...course.quizzes,
+      [quiz]: course.quizzes[quiz]!.map((q, i) =>
+        i ? q : { ...q, text: `${q.text} Choose the best answer.` },
+      ),
+    },
+  };
+}
+/** The catalog promises English captions; the draft of the AI course lacks them for one lesson. */
+function withCaptionGap(course: StoredCourse): StoredCourse {
+  if (course.code !== "AI2601-201") return course;
+  return {
+    ...course,
+    modules: course.modules.map((m) => ({
+      ...m,
+      steps: m.steps.map((s) =>
+        s.id === "building-the-slides" ? { ...s, missingCaptions: ["en" as const] } : s,
+      ),
+    })),
+  };
+}
+export const seedStudio = originals.map(withTaxChanges).map(withCaptionGap);

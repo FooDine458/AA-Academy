@@ -4332,7 +4332,28 @@
         "sendBack": "Send back",
         "sendBackLabel": "Send back {course}",
         "approve": "Approve and go live",
-        "approveLabel": "Approve and go live: {course}"
+        "approveLabel": "Approve and go live: {course}",
+        "changes": "What changes for learners",
+        "noChanges": "Nothing changes for learners in the lessons, quizzes or rules.",
+        "change": {
+          "added": "{what, select, module {Module} quiz {Quiz} other {Lesson}} added: {title}",
+          "removed": "{what, select, module {Module} quiz {Quiz} other {Lesson}} removed: {title}",
+          "renamed": "{what, select, module {Module} quiz {Quiz} other {Lesson}} renamed: {from} is now {title}",
+          "order": "The lessons are in a new order.",
+          "questionAdded": "Question added to “{quiz}”: {text}",
+          "questionRemoved": "Question removed from “{quiz}”: {text}",
+          "questionChanged": "Question changed in “{quiz}”: {text}",
+          "rightAnswer": "Right answer changed in “{quiz}”: {text} It is now {to}. It was {from}.",
+          "captionsMissing": "{title} has no captions in: {languages}",
+          "language": { "en": "English", "km": "Khmer" },
+          "questionOrder": "The questions of “{quiz}” are in a new order.",
+          "watchedPercent": "A lesson counts at {to}% watched. It was {from}%.",
+          "passPercent": "The pass mark for quizzes is {to}%. It was {from}%.",
+          "triesPerDay": "Tries per day: {to}. It was {from}.",
+          "noLimit": "no limit",
+          "approvalOff": "Certificates will be issued without approval by the Academic Team.",
+          "approvalOn": "The Academic Team will approve each certificate before it is issued."
+        }
       },
       "dialog": {
         "approve": {
