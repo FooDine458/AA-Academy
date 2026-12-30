@@ -1,4 +1,5 @@
 import { EXTEND_DAYS } from "@/features/admin/course-access/api";
+import { catalog } from "@/features/learning/data";
 import type { AdminPaymentDetail, Quote } from "@/lib/api/phase2";
 
 import { accessChanges, accessId, type Extension } from "./access-changes";
@@ -18,7 +19,7 @@ import { addMonth } from "./memberships";
 // Buying online courses and the learning pass (P3.0-07e). Access is worked out from the paid orders,
 // so an approval or a refund by the Accountant changes it with nothing else to update.
 type Kind = "online_course" | "learning_pass";
-type Period = { count: number; unit: "day" | "month" };
+type Period = NonNullable<StoredOrder["accessPeriod"]>;
 
 const DAY_MS = 86_400_000;
 /** D15 and D55, proposed: three days to pay for the next month. */
@@ -60,7 +61,7 @@ export type BoughtPass = {
 };
 
 /** What this student paid for: one entry for each course, and the pass. */
-export async function boughtBy(email: string, periodOf: (code: string) => Period) {
+export async function boughtBy(email: string) {
   const [orders, payments, changes] = await Promise.all([
     ordersStore.read(),
     paymentsStore.read(),
@@ -70,14 +71,24 @@ export async function boughtBy(email: string, periodOf: (code: string) => Period
     (changes[accessId(email, code)]?.extensions ?? []).filter(
       (e) => e.paymentId && paymentIds.includes(e.paymentId),
     );
-  const all = orders.filter(isMine(email)).flatMap((order) => payments.filter(isAttemptOf(order)));
+  const all = orders
+    .filter(isMine(email))
+    .flatMap((order) =>
+      payments.filter(isAttemptOf(order)).map((p) => ({ ...p, accessPeriod: order.accessPeriod })),
+    );
   const mine = all
     .filter((p) => p.paidAt)
     .sort((a, b) => Date.parse(a.paidAt!) - Date.parse(b.paidAt!));
   // A course that cost nothing has no payment, only its order.
   const free = orders
     .filter((o) => isMine(email)(o) && o.freeAt)
-    .map((o) => ({ id: o.payToken, courseCode: o.courseCode, paidAt: o.freeAt!, paid: true }));
+    .map((o) => ({
+      id: o.payToken,
+      courseCode: o.courseCode,
+      accessPeriod: o.accessPeriod,
+      paidAt: o.freeAt!,
+      paid: true,
+    }));
   const paidFor = [
     ...mine.filter((p) => p.type === "online_course").map((p) => ({ ...p, paid: isPaid(p) })),
     ...free,
@@ -87,7 +98,11 @@ export async function boughtBy(email: string, periodOf: (code: string) => Period
     if (!last) return { code, expiresAt: null, lost: "refunded", paymentId: null };
     const end = extensionsOf(code, [last.id]).reduce(
       extend,
-      addPeriod(last.paidAt!, periodOf(code)),
+      addPeriod(
+        last.paidAt!,
+        // Saved before orders kept it: the period of the catalog, which was the only one then.
+        last.accessPeriod ?? catalog.find((c) => c.code === code)!.accessPeriod,
+      ),
     );
     const over = Date.parse(end) <= Date.now();
     return { code, expiresAt: end, lost: over ? "expired" : null, paymentId: last.id };
@@ -179,6 +194,8 @@ export type Purchase = {
   title: string;
   priceCents: number;
   member: { percent: number; amountCents: number } | null;
+  /** Not for the pass. */
+  accessPeriod?: Period;
   payBy: string;
 };
 
@@ -211,10 +228,13 @@ export const learningOrder = (
 
     const wanted = await offer();
     if (wanted instanceof Response) return wanted;
-    const { title, priceCents, member, payBy } = wanted;
+    const { title, priceCents, member, accessPeriod, payBy } = wanted;
     const quote = oneLine(kind, courseCode, title, priceCents, member);
-    if (open && open.quote.totalCents === quote.totalCents) return same!;
-    // Nobody started to pay the old price, for example before joining the membership.
+    const samePeriod =
+      open?.accessPeriod?.count === accessPeriod?.count &&
+      open?.accessPeriod?.unit === accessPeriod?.unit;
+    if (open && open.quote.totalCents === quote.totalCents && samePeriod) return same!;
+    // Nobody started to pay the old offer, for example before joining the membership.
     if (open) await closeOrder(open.payToken);
     const prefix = kind === "learning_pass" ? "PASS" : "ONL";
     const count = orders.filter((o) => o.type === kind).length + 1;
@@ -225,6 +245,7 @@ export const learningOrder = (
       courseCode,
       startsAt: null,
       quote,
+      accessPeriod,
       payBy,
       payer: { name: me.name, email: me.email, studentId: me.id },
       membershipId: null,

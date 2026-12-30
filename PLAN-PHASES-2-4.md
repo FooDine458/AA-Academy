@@ -351,6 +351,7 @@ Phase 3 is done when all of these pass on staging, then on production:
 | Publish or unpublish online courses | | | | ✓ | | ✓ |
 | View any student's progress | | | R (own courses) | R | | R |
 | Grant or revoke access manually | | | | | | ✓ |
+| Set the price, access period and pass of an online course | | | | | | ✓ |
 | Online course revenue reports | | | | | ✓ | ✓ |
 
 ## Weekly outline

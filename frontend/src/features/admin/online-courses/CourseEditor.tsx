@@ -472,9 +472,11 @@ function Editor({ code }: { code: string }) {
         />
       ) : tab === "completion" ? (
         <CompletionTab draft={draft} readOnly={readOnly} onChange={change} />
-      ) : (
-        <SaleTab course={course} />
-      )}
+      ) : null}
+      {/* Stays mounted, so a price that was typed survives a look at another tab. */}
+      <div hidden={tab !== "access"}>
+        <SaleTab course={course} onSaved={keep} />
+      </div>
 
       <Dialog
         open={dialogOpen}

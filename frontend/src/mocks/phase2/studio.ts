@@ -1,13 +1,22 @@
 import { http, HttpResponse, type RequestHandler } from "msw";
 import { z } from "zod";
 
-import type { CourseResults, StudioCourseDetail } from "@/features/admin/online-courses/api";
-import { formatOf, MAX_FILE_BYTES, MAX_FILES } from "@/features/admin/online-courses/editor/schema";
+import type {
+  CourseResults,
+  CourseSale,
+  StudioCourseDetail,
+} from "@/features/admin/online-courses/api";
+import {
+  formatOf,
+  MAX_FILE_BYTES,
+  MAX_FILES,
+  saleSchema,
+} from "@/features/admin/online-courses/editor/schema";
 import { catalog } from "@/features/learning/data";
 import { can } from "@/lib/auth/permissions";
 
 import { readTrainers } from "../trainers-store";
-import { publish, publishedVersion } from "./published";
+import { publish, publishedVersion, saleOf, setSale } from "./published";
 import { sampleFile } from "./sample-file";
 import { fieldErrors, mockStore, problem, recordAudit, requirePermission } from "./store";
 import { changesBetween } from "./studio-changes";
@@ -74,7 +83,7 @@ function summary(me: Me, stored: StoredCourse) {
   };
 }
 
-function detail(me: Me, stored: StoredCourse): StudioCourseDetail {
+async function detail(me: Me, stored: StoredCourse): Promise<StudioCourseDetail> {
   const course = courseOf(stored.code);
   return {
     ...summary(me, stored),
@@ -86,18 +95,24 @@ function detail(me: Me, stored: StoredCourse): StudioCourseDetail {
     rules: stored.rules,
     captions: course.captions,
     sale: {
-      priceCents: course.priceCents,
-      accessPeriod: course.accessPeriod,
-      passEligible: course.passEligible,
+      ...(await saleOf(stored.code)),
       freePreview:
         stored.modules.flatMap((m) => m.steps).find((s) => s.id === freeId(stored.code))?.title ??
         null,
     },
+    canEditSale: can(me.role, "online.sale"),
   };
 }
 
+const periodText = ({ count, unit }: CourseSale["accessPeriod"]) =>
+  `${count} ${unit}${count === 1 ? "" : "s"}`;
+
 /** Finds the course for this person, or returns the error. */
-async function found(cookies: Cookies, code: unknown, permission: "online.edit" | "online.review") {
+async function found(
+  cookies: Cookies,
+  code: unknown,
+  permission: "online.edit" | "online.review" | "online.sale",
+) {
   const me = await requirePermission(cookies, permission);
   if (me instanceof Response) return me;
   const { all, mine } = await visibleTo(me);
@@ -107,7 +122,7 @@ async function found(cookies: Cookies, code: unknown, permission: "online.edit" 
 
 async function save(me: Me, all: StoredCourse[], next: StoredCourse, status = 200) {
   await studioStore.write(all.map((c) => (c.code === next.code ? next : c)));
-  return HttpResponse.json({ course: detail(me, next) }, { status });
+  return HttpResponse.json({ course: await detail(me, next) }, { status });
 }
 
 /** The 409 for a change to a course that is in review or was saved by someone else since. */
@@ -315,7 +330,7 @@ export const studioHandlers: RequestHandler[] = [
   http.get("/api/admin/online-courses/:code", async ({ cookies, params }) => {
     const ctx = await found(cookies, params.code, "online.edit");
     if (ctx instanceof Response) return ctx;
-    return HttpResponse.json({ course: detail(ctx.me, ctx.course) });
+    return HttpResponse.json({ course: await detail(ctx.me, ctx.course) });
   }),
 
   http.get("/api/admin/online-courses/:code/results", async ({ cookies, params }) => {
@@ -378,6 +393,41 @@ export const studioHandlers: RequestHandler[] = [
     }),
   ),
 
+  // Not part of the draft, so it also works during a review and leaves `version` alone.
+  http.put("/api/admin/online-courses/:code/sale", ({ cookies, params, request }) =>
+    oneAtATime(async () => {
+      const ctx = await found(cookies, params.code, "online.sale");
+      if (ctx instanceof Response) return ctx;
+      const { me, course } = ctx;
+      const parsed = saleSchema.safeParse(await json(request));
+      if (!parsed.success)
+        return fieldErrors(
+          Object.fromEntries(parsed.error.issues.map((i) => [i.path.join("."), i.message])),
+        );
+      const before = await saleOf(course.code);
+      const after = parsed.data;
+      const changes = [
+        { field: "priceCents", from: before.priceCents, to: after.priceCents },
+        {
+          field: "accessPeriod",
+          from: periodText(before.accessPeriod),
+          to: periodText(after.accessPeriod),
+        },
+        { field: "passEligible", from: before.passEligible, to: after.passEligible },
+      ].filter((c) => c.from !== c.to);
+      if (changes.length) {
+        await setSale(course.code, after);
+        await recordAudit(me, {
+          action: "online_course.sale_changed",
+          objectType: "course",
+          objectId: course.code,
+          changes,
+        });
+      }
+      return HttpResponse.json({ course: await detail(me, course) });
+    }),
+  ),
+
   http.post("/api/admin/online-courses/:code/videos", ({ cookies, params, request }) =>
     oneAtATime(async () => {
       const ctx = await found(cookies, params.code, "online.edit");
@@ -425,7 +475,7 @@ export const studioHandlers: RequestHandler[] = [
       };
       await studioStore.write(all.map((c) => (c.code === next.code ? next : c)));
       return HttpResponse.json(
-        { course: detail(me, next), uploadUrl: `https://upload.example.com/${step.id}` },
+        { course: await detail(me, next), uploadUrl: `https://upload.example.com/${step.id}` },
         { status: 201 },
       );
     }),
@@ -466,7 +516,7 @@ export const studioHandlers: RequestHandler[] = [
       };
       await studioStore.write(all.map((c) => (c.code === next.code ? next : c)));
       return HttpResponse.json(
-        { course: detail(me, next), uploadUrl: `https://upload.example.com/${file.id}` },
+        { course: await detail(me, next), uploadUrl: `https://upload.example.com/${file.id}` },
         { status: 201 },
       );
     }),
@@ -527,7 +577,7 @@ export const studioHandlers: RequestHandler[] = [
       const state = approve ? "live" : "editing";
       if (approve)
         await publish(course.code, {
-          modules: detail(me, course).modules,
+          modules: (await detail(me, course)).modules,
           quizzes: course.quizzes,
           rules: course.rules,
         });

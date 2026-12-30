@@ -2,6 +2,28 @@
 
 Newest entry first. Use the handoff template in `AGENT.md`.
 
+## 2026-12-30 | Lesson player: skip icons and full screen (part of P3.3-01) | done on mocks
+
+- Branch: main.
+- Done: a settings button opens a menu with speed, quality and captions, each with its choices, as on YouTube; captions also have an on and off button. Back 10 seconds is an icon too, with a new forward 10 seconds and a full screen button, also in "Preview as student". Skipped time does not count as watched.
+- Not done: full screen on an iPhone. Its browser allows it only for a real video, so the button is hidden there until the video host is chosen (D33).
+- Next step: agree the shared API rules with the backend (docs/backend-alignment.md), then T2.10.
+- Files touched: frontend/src/features/learning/components/{LessonPlayer,PlayerSettings}.tsx, frontend/src/components/ui/dropdown-menu.tsx, frontend/src/messages, frontend/e2e/learning.spec.ts.
+- Checks: lint ✓, typecheck ✓, unit tests ✓, lesson browser tests ✓, looked at in 375 and 1280 px and in full screen.
+- Blockers / questions: none.
+- Requests for backend: none.
+
+## 2026-12-30 | Set the price and access of an online course (part of P3.1-01, P3.2-06) | done on mocks
+
+- Branch: main.
+- Done: on "Price and access" the Administrator can set the price, the access period and whether the learning pass includes the course. It counts at once, without a review, and goes to the audit log. Library, course page, checkout and the price in the public catalog follow it. Each order now keeps the period it was sold with, so buyers keep what they paid for. A started course that leaves the pass says so, instead of "your pass has ended".
+- Not done: the pass price, the free preview lesson, creating a course. The price filter and sort of the public catalog still use the sample price.
+- Next step: agree the shared API rules with the backend (docs/backend-alignment.md), then T2.10.
+- Files touched: frontend/src/features/admin/online-courses, frontend/src/features/{learning,checkout}/api.ts, frontend/src/features/learning/components/PayPages.tsx, frontend/src/lib/auth/permissions.ts, frontend/src/mocks/phase2, frontend/src/messages, frontend/e2e/online-staff.spec.ts, docs.
+- Checks: lint ✓, typecheck ✓, unit tests ✓ (822), learning, staff, journey and checkout browser tests ✓, builds with the LMS flag on and off ✓, the tab looked at in 375, 768 and 1280 px. Advisor: found one fault in the finished change (a student with an ended pass was told to renew for a course that left the pass), fixed with a test.
+- Blockers / questions: is it right that a course taken out of the pass closes at once for people who only have the pass, also in the middle of a paid month?
+- Requests for backend: review `PUT /api/admin/online-courses/:code/sale`, `accessPeriod` stored in the order and in `CheckoutOrder`, and `locked: "not_in_pass"`. The limits (10,000 dollars, 36 months) are proposed.
+
 ## 2026-12-28 | Lesson files and "Preview as student" in the course editor (rest of P3.1-07, screens for P3.1-05) | done on mocks
 
 - Branch: main.

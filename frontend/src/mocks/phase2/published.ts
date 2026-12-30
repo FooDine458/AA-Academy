@@ -1,4 +1,4 @@
-import type { StudioCourseDetail } from "@/features/admin/online-courses/api";
+import type { CourseSale, StudioCourseDetail } from "@/features/admin/online-courses/api";
 import type { LessonFile } from "@/features/learning/api";
 import { catalog, type CatalogCourse } from "@/features/learning/data";
 
@@ -27,6 +27,18 @@ export const catalogFiles: Record<string, LessonFile[]> = {
 };
 const noneYet: Record<string, Published> = {};
 const publishedStore = mockStore("published-courses", noneYet, catalogFiles);
+
+const noSaleYet: Record<string, CourseSale> = {};
+const saleStore = mockStore("course-sale", noSaleYet);
+
+/** Price, access period and pass: what the Administrator saved, or the catalog. */
+export async function saleOf(code: string): Promise<CourseSale> {
+  const { priceCents, accessPeriod, passEligible } = catalog.find((c) => c.code === code)!;
+  return (await saleStore.read())[code] ?? { priceCents, accessPeriod, passEligible };
+}
+export async function setSale(code: string, sale: CourseSale) {
+  await saleStore.write({ ...(await saleStore.read()), [code]: sale });
+}
 
 export const defaultRules: Published["rules"] = {
   watchedPercent: 90,
@@ -116,8 +128,10 @@ function liveCourse(course: CatalogCourse, version: Published | undefined): Live
 }
 
 export async function liveCourses() {
-  const published = await publishedStore.read();
-  return catalog.map((course) => liveCourse(course, published[course.code]));
+  const [published, sales] = await Promise.all([publishedStore.read(), saleStore.read()]);
+  return catalog.map((course) =>
+    liveCourse({ ...course, ...sales[course.code] }, published[course.code]),
+  );
 }
 export const liveCourseOf = async (code: unknown) =>
   (await liveCourses()).find((c) => c.code === code);

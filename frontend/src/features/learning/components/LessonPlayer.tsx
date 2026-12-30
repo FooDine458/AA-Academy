@@ -1,8 +1,17 @@
 "use client";
 
-import { PauseIcon, PlayIcon } from "lucide-react";
+import {
+  CaptionsIcon,
+  CaptionsOffIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  RotateCwIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -18,15 +27,18 @@ import { TOP_SPEED } from "../watch";
 import { FocusHeading } from "./FocusHeading";
 import { PdfView } from "./PdfView";
 import { ON_DARK, PlayerBar, RED } from "./PlayerBar";
+import { PlayerSettings, type PlayerSetting } from "./PlayerSettings";
 import { SampleVideo } from "./SampleVideo";
 
-const SPEEDS = [1, 1.25, TOP_SPEED, 0.75];
+const SPEEDS = [0.75, 1, 1.25, TOP_SPEED];
 const QUALITIES = ["auto", "saver", "high"] as const;
 type Quality = (typeof QUALITIES)[number];
-const after = <T,>(list: readonly T[], value: T) => list[(list.indexOf(value) + 1) % list.length]!;
 
 const FOCUS = "outline-none focus-visible:ring-3 focus-visible:ring-ring";
-const CONTROL = cn("min-h-11 rounded-md px-3 text-[15px] whitespace-nowrap", ON_DARK);
+const ICON_BUTTON = cn(
+  "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-white/10",
+  ON_DARK,
+);
 const TEXT_LINK = cn(
   "inline-flex min-h-11 items-center rounded-md text-[15px] font-semibold underline underline-offset-3",
   FOCUS,
@@ -156,6 +168,30 @@ export function LessonPlayer({
   );
 }
 
+const onFullscreen = (update: () => void) => {
+  document.addEventListener("fullscreenchange", update);
+  return () => document.removeEventListener("fullscreenchange", update);
+};
+
+/** The arrow with the 10 in it. */
+function SkipButton({ by, label, onSkip }: { by: 10 | -10; label: string; onSkip: () => void }) {
+  const Icon = by < 0 ? RotateCcwIcon : RotateCwIcon;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onSkip}
+      className={cn("relative", ICON_BUTTON)}
+    >
+      <Icon aria-hidden="true" strokeWidth={1.75} className="size-7" />
+      <span aria-hidden="true" className="absolute text-[9px] leading-none font-bold">
+        10
+      </span>
+    </button>
+  );
+}
+
 export function Video({
   playback: { lesson, position, playing, speed, setSpeed, seek, toggle },
   moduleTitle,
@@ -171,11 +207,73 @@ export function Video({
   const tLanguage = useTranslations("Learn.course.languages");
   const languages = [...lesson.captions, "off"] as const;
   const [captions, setCaptions] = useState<(typeof languages)[number]>(languages[0]!);
+  const CaptionsNow = captions === "off" ? CaptionsOffIcon : CaptionsIcon;
+  const settings: PlayerSetting[] = [
+    {
+      key: "speed",
+      name: t("speed"),
+      value: String(speed),
+      options: SPEEDS.map((n) => ({
+        value: String(n),
+        label: n === 1 ? t("normalSpeed") : `${n}×`,
+      })),
+      onChange: (value) => setSpeed(Number(value)),
+    },
+    {
+      key: "quality",
+      name: t("qualityName"),
+      value: quality,
+      options: QUALITIES.map((q) => ({ value: q, label: t(`quality.${q}`) })),
+      onChange: (value) => setQuality(value as Quality),
+    },
+    ...(lesson.captions.length
+      ? [
+          {
+            key: "captions",
+            name: t("captions"),
+            value: captions,
+            options: languages.map((l) => ({
+              value: l,
+              label: l === "off" ? t("captionsOff") : tLanguage(l),
+            })),
+            onChange: (value: string) => setCaptions(value as typeof captions),
+          },
+        ]
+      : []),
+  ];
   const control = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLElement>(null);
+  const full = useSyncExternalStore(
+    onFullscreen,
+    () => document.fullscreenElement !== null,
+    () => false,
+  );
+  // An iPhone cannot show a part of a page in full screen, so it gets no button.
+  const canFull = useSyncExternalStore(
+    onFullscreen,
+    () => document.fullscreenEnabled ?? false,
+    () => false,
+  );
+  // Refused by the browser: the page stays as it is.
+  const toggleFull = () =>
+    void (full ? document.exitFullscreen() : frame.current!.requestFullscreen()).catch(() => {});
   const time = { position: clock(position), duration: clock(lesson.durationSeconds) };
   return (
-    <section aria-label={t("video")} className="overflow-hidden rounded-[22px] text-white">
-      <div className="@container relative aspect-video bg-lms-tint">
+    <section
+      ref={frame}
+      aria-label={t("video")}
+      className={cn(
+        "overflow-hidden text-white",
+        full ? "flex flex-col bg-lms-dark" : "rounded-[22px]",
+      )}
+    >
+      <div
+        className={cn(
+          "@container relative aspect-video bg-lms-tint",
+          // As large as fits above the controls.
+          full && "m-auto w-[min(100%,calc((100dvh-140px)*16/9))]",
+        )}
+      >
         <SampleVideo
           lesson={{ id: lesson.id, title: lesson.title, moduleTitle }}
           position={position}
@@ -214,12 +312,13 @@ export function Video({
           className={cn("block h-6 w-full cursor-pointer rounded accent-[#ff5a60]", ON_DARK)}
         />
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 max-[701px]:gap-x-0">
+          <SkipButton by={-10} label={t("back")} onSkip={() => seek(position - 10)} />
           <button
             ref={control}
             type="button"
             aria-label={t(playing ? "pause" : "play")}
             onClick={toggle}
-            className={cn("flex size-11 items-center justify-center rounded-full", ON_DARK)}
+            className={ICON_BUTTON}
           >
             {playing ? (
               <PauseIcon aria-hidden="true" className="size-6 fill-current" />
@@ -227,33 +326,44 @@ export function Video({
               <PlayIcon aria-hidden="true" className="size-6 fill-current" />
             )}
           </button>
-          <button type="button" onClick={() => seek(position - 10)} className={CONTROL}>
-            {t("back")}
-          </button>
+          <SkipButton by={10} label={t("forward")} onSkip={() => seek(position + 10)} />
           <span className="flex-1 text-[15px] whitespace-nowrap text-lms-dark-muted tabular-nums">
             {time.position} / {time.duration}
           </span>
-          <button type="button" onClick={() => setSpeed(after(SPEEDS, speed))} className={CONTROL}>
-            {t("speed", { speed })}
-          </button>
-          <button
-            type="button"
-            onClick={() => setQuality(after(QUALITIES, quality))}
-            className={cn(CONTROL, "max-[701px]:hidden")}
-          >
-            {t(`quality.${quality}`)}
-          </button>
-          {lesson.captions.length ? (
-            <button
-              type="button"
-              onClick={() => setCaptions(after(languages, captions))}
-              className={CONTROL}
-            >
-              {t("captions", {
-                language: captions === "off" ? t("captionsOff") : tLanguage(captions),
-              })}
-            </button>
-          ) : null}
+          <div className="ml-auto flex gap-x-2">
+            {lesson.captions.length ? (
+              <button
+                type="button"
+                aria-label={t("captions")}
+                aria-pressed={captions !== "off"}
+                title={t("captions")}
+                onClick={() => setCaptions(captions === "off" ? languages[0]! : "off")}
+                className={ICON_BUTTON}
+              >
+                <CaptionsNow aria-hidden="true" className="size-6" />
+              </button>
+            ) : null}
+            <PlayerSettings
+              settings={settings}
+              container={full ? (document.fullscreenElement as HTMLElement) : null}
+              className={ICON_BUTTON}
+            />
+            {canFull ? (
+              <button
+                type="button"
+                aria-label={t(full ? "exitFullScreen" : "fullScreen")}
+                title={t(full ? "exitFullScreen" : "fullScreen")}
+                onClick={toggleFull}
+                className={ICON_BUTTON}
+              >
+                {full ? (
+                  <MinimizeIcon aria-hidden="true" className="size-5" />
+                ) : (
+                  <MaximizeIcon aria-hidden="true" className="size-5" />
+                )}
+              </button>
+            ) : null}
+          </div>
         </div>
         <p className="mt-1 px-3 text-[13px] text-lms-dark-muted">{t("sample")}</p>
       </div>

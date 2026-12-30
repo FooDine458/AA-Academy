@@ -80,6 +80,7 @@ const rules: [endpoint: string, allowed: Caller[]][] = [
   ["GET /api/admin/online-courses", marking],
   ["GET /api/admin/online-courses/:code", marking],
   ["PUT /api/admin/online-courses/:code/draft", marking],
+  ["PUT /api/admin/online-courses/:code/sale", admin],
   ["POST /api/admin/online-courses/:code/submit", marking],
   ["POST /api/admin/online-courses/:code/videos", marking],
   ["POST /api/admin/online-courses/:code/files", marking],

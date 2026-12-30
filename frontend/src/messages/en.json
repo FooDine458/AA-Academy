@@ -3232,6 +3232,7 @@
         "mismatch_resolved": "Resolved mismatch",
         "online_course_approved": "Approved online course",
         "online_course_sent_back": "Sent back online course",
+        "online_course_sale_changed": "Changed price and access",
         "access_given": "Gave course access",
         "access_extended": "Extended course access",
         "access_removed": "Removed course access"
@@ -4638,7 +4639,26 @@
         "included": "Included",
         "notIncluded": "Not included",
         "preview": "Free preview",
-        "none": "None"
+        "none": "None",
+        "form": {
+          "intro": "Saved changes count at once, without a review. People who already bought the course keep the access they paid for.",
+          "price": "Price for one course (USD)",
+          "count": "Access after buying",
+          "unit": "Days or months",
+          "day": "Days",
+          "month": "Months",
+          "pass": "Included in the learning pass",
+          "passOff": "When you save, people who only have the pass can no longer open this course.",
+          "save": "Save price and access",
+          "saving": "Saving…",
+          "saved": "Price and access saved. Learners see them now.",
+          "errors": {
+            "priceInvalid": "Enter a price from 0.01 to 10,000, such as 24 or 24.50.",
+            "countInvalid": "Enter a whole number, at most 36 months or 1,095 days.",
+            "forbidden": "Only an administrator can change the price and access.",
+            "generic": "The price and access could not be saved. Try again."
+          }
+        }
       },
       "send": {
         "open": "Send for review",
@@ -5067,6 +5087,7 @@
       "locked": {
         "expired": "Your access has ended",
         "pass_ended": "Your learning pass has ended",
+        "not_in_pass": "No longer in your learning pass",
         "revoked": "Access removed. Contact the Academy",
         "refunded": "Your payment was refunded"
       },
@@ -5225,15 +5246,22 @@
       "seek": "Position in the lesson",
       "play": "Play",
       "pause": "Pause",
-      "back": "Back 10 s",
-      "speed": "Speed {speed}×",
+      "back": "Back 10 seconds",
+      "forward": "Forward 10 seconds",
+      "fullScreen": "Full screen",
+      "exitFullScreen": "Exit full screen",
+      "settings": "Settings",
+      "backToSettings": "{name}, back to settings",
+      "speed": "Speed",
+      "normalSpeed": "Normal",
+      "qualityName": "Quality",
       "ofLength": "{position} of {duration}",
       "quality": {
-        "auto": "Auto quality",
+        "auto": "Auto",
         "saver": "Data saver",
-        "high": "High quality"
+        "high": "High"
       },
-      "captions": "Captions: {language}",
+      "captions": "Captions",
       "captionsOff": "Off",
       "saver": "Data saver",
       "saverText": "Uses less mobile data. The picture is less sharp.",

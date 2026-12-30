@@ -19,6 +19,7 @@ import { settleDueOrders } from "./checkout";
 import { isMember } from "./memberships";
 import { pricedCourses, readPromotions } from "./promotions";
 import { percentOf, priceQuote, promotionState } from "./promotions-pricing";
+import { saleOf } from "./published";
 import { publicBatches, publicSeatFields } from "./public-seats";
 import { fieldErrors, problem } from "./store";
 import { readSettings } from "./system";
@@ -118,9 +119,10 @@ async function coursePrice(code: string, asMember: boolean): Promise<CoursePrice
 }
 
 /** Video courses have the member price only; promotions for them are P3.2-06. */
-async function videoPrice({ code, fee }: VideoCourse, asMember: boolean): Promise<CoursePrice> {
+// shortcut: the price filter and sort of the catalog still use the static price; the API will not.
+async function videoPrice({ code }: VideoCourse, asMember: boolean): Promise<CoursePrice> {
   const { memberPercent } = await readSettings();
-  const priceCents = Math.round(fee * 100);
+  const { priceCents } = await saleOf(code);
   const memberPrice = priceCents - percentOf(priceCents, memberPercent);
   return {
     code,

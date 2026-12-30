@@ -31,6 +31,8 @@ export type CheckoutOrder = {
   title: string;
   courseCode: string | null;
   startsAt: string | null;
+  /** How long an online course opens once this order is paid. Null for everything else. */
+  accessPeriod: { count: number; unit: "day" | "month" } | null;
   quote: Quote;
   paymentStatus: EnrollmentPaymentStatus;
   payBy: string | null;

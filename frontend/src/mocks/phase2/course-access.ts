@@ -77,7 +77,7 @@ async function boughtRows(): Promise<Row[]> {
       const checking = attempts.find(inReview);
       if (!paid.length && !checking && !mine.some((o) => o.freeAt)) return null;
 
-      const bought = await boughtBy(payer.email, (code) => course(code).accessPeriod);
+      const bought = await boughtBy(payer.email);
       const mineBought = bought.courses.find((c) => c.code === courseCode);
       // shortcut: a pass of the sample data (gracepass@) counts here from its first payment only.
       const pass = courseCode ? null : passAfter(null, bought.pass);

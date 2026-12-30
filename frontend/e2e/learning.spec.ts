@@ -140,6 +140,43 @@ test("a student resumes a lesson, watches some of it and finds the place again",
   }
 });
 
+test("a student skips 10 seconds and opens the lesson in full screen", async ({ page }) => {
+  const restore = keepMockData(page);
+  const path = "/en/learn/courses/AI2601-201/lessons/building-the-slides";
+  await login(page, "phan.sreyneang@example.com", { next: path });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  test.skip((await page.getByRole("navigation", { name: "Learning" }).count()) === 0, "LMS is off");
+  const video = page.getByRole("region", { name: "Video" });
+  const position = page.getByRole("slider", { name: "Position in the lesson" });
+  const start = Number(await position.inputValue());
+  await video.getByRole("button", { name: "Forward 10 seconds" }).click();
+  await expect(position).toHaveValue(String(start + 10));
+  await video.getByRole("button", { name: "Back 10 seconds" }).press("Enter");
+  await expect(position).toHaveValue(String(start));
+  await video.getByRole("button", { name: "Full screen", exact: true }).click();
+  const exit = video.getByRole("button", { name: "Exit full screen" });
+  await expect(exit).toBeInViewport();
+
+  // The settings menu also shows in full screen, and works with the keyboard.
+  const settings = video.getByRole("button", { name: "Settings" });
+  await settings.click();
+  await page.getByRole("menuitem", { name: /^Speed/ }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Normal" })).toBeFocused();
+  await page.getByRole("menuitemradio", { name: "1.25×" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await exit.click();
+  await expect(video.getByRole("button", { name: "Full screen", exact: true })).toBeVisible();
+  await settings.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Speed 1.25×" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("menuitemradio", { name: "1.25×" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("menuitem", { name: "Speed 1.25×" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+  await restore();
+});
+
 test("a lesson and the page after it have side margins", async ({ page }) => {
   await login(page, "student@example.com", { next: "/en/learn/courses/LAW2601-201" });
   const title = page.getByRole("heading", { level: 1 });

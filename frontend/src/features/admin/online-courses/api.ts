@@ -82,14 +82,12 @@ export type StudioCourseDetail = StudioCourse & {
   rules: CourseRules;
   /** Languages the course promises captions in. */
   captions: OnlineCourse["captions"];
-  /** Read-only here: only an Administrator sets these. */
-  sale: {
-    priceCents: number;
-    accessPeriod: OnlineCourse["accessPeriod"];
-    passEligible: boolean;
-    freePreview: string | null;
-  };
+  /** Not part of the draft: a change counts at once, without a review. */
+  sale: CourseSale & { freePreview: string | null };
+  /** Only an Administrator. */
+  canEditSale: boolean;
 };
+export type CourseSale = Pick<OnlineCourse, "priceCents" | "accessPeriod" | "passEligible">;
 /**
  * Everything a trainer can change. An id that starts with `new-` is a new module or a new quiz. A
  * lesson or quiz that is left out is removed, and so is a file. A new file has its own request.
@@ -138,6 +136,8 @@ export const getStudioCourses = () =>
 export const getStudioCourse = (code: string) => apiFetch<Answer>(path(code));
 export const saveDraft = (code: string, draft: CourseDraft) =>
   send<Answer>(`${path(code)}/draft`, "PUT", draft);
+export const saveSale = (code: string, sale: CourseSale) =>
+  send<Answer>(`${path(code)}/sale`, "PUT", sale);
 export const submitDraft = (code: string, body: { version: number; note: string }) =>
   send<Answer>(`${path(code)}/submit`, "POST", body);
 export const reviewDraft = (

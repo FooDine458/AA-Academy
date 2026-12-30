@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { dollarsToCents } from "../../settings/schema";
+
 // The same rules as the server (PUT draft). The messages are keys of Admin.courseEditor.errors.
 const text = (max: number, key: "title" | "text" | "option") =>
   z.string().trim().min(1, `${key}Required`).max(max, `${key}TooLong`);
@@ -41,6 +43,36 @@ export const draftSchema = z.object({
   ),
   quizzes: z.record(z.string(), z.array(question)),
 });
+
+const priceCents = z
+  .number("priceInvalid")
+  .int("priceInvalid")
+  .min(1, "priceInvalid")
+  .max(1_000_000, "priceInvalid");
+const count = z.number("countInvalid").int("countInvalid").min(1, "countInvalid");
+const unit = z.enum(["day", "month"]);
+// Three years (proposed).
+const fits = (period: { count: number; unit: "day" | "month" }) =>
+  period.count <= { day: 1095, month: 36 }[period.unit];
+const tooLong = { path: ["count"], error: "countInvalid" };
+/** PUT sale. */
+export const saleSchema = z.object({
+  priceCents,
+  accessPeriod: z.object({ count, unit }).refine(fits, tooLong),
+  passEligible: z.boolean(),
+});
+/** The same, as typed in the form. */
+export const saleFormSchema = z
+  .object({
+    price: z.string().transform(dollarsToCents).pipe(priceCents),
+    count: z
+      .string()
+      .transform((value) => (/^\d+$/.test(value.trim()) ? Number(value) : NaN))
+      .pipe(count),
+    unit,
+    passEligible: z.boolean(),
+  })
+  .refine(fits, tooLong);
 
 /** By file name: a browser often does not know the type of an Office file. No macro files. */
 export const FILE_FORMATS = {

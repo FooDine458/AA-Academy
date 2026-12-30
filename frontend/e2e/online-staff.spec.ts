@@ -217,3 +217,28 @@ test("a trainer adds a file to a lesson and previews the course as a student", a
   await expect(page.getByText("Question 2 of 5")).toBeVisible();
   expect(student).toEqual([]);
 });
+
+test("the Administrator sets the price and access of an online course", async ({ page }) => {
+  const path = "/admin/online-courses/AI2601-201?tab=access";
+  await open(page, "admin@example.com", path, "Practical AI for Everyday Work");
+  const price = page.getByLabel("Price for one course (USD)");
+  await expect(price).toHaveValue("24.00");
+  await price.fill("free");
+  await page.getByRole("button", { name: "Save price and access" }).click();
+  await expect(page.getByText(/^Enter a price from/)).toBeVisible();
+  await expect(price).toBeFocused();
+
+  await price.fill("35.5");
+  await page.getByLabel("Access after buying").fill("90");
+  await page.getByLabel("Days or months").selectOption("day");
+  // Another tab does not lose what was typed.
+  await page.getByRole("button", { name: "Completion", exact: true }).click();
+  await expect(price).toBeHidden();
+  await page.getByRole("button", { name: "Price and access", exact: true }).click();
+  await expect(price).toHaveValue("35.5");
+  await page.getByRole("button", { name: "Save price and access" }).press("Enter");
+  await expect(page.getByText(/^Price and access saved/)).toBeVisible();
+  await page.reload();
+  await expect(price).toHaveValue("35.50");
+  await expect(page.getByLabel("Days or months")).toHaveValue("day");
+});

@@ -92,7 +92,10 @@ export function CoursePayPage() {
                 {item.title}
               </h2>
               <p className="mt-1.5 text-[15px] leading-normal text-lms-muted">
-                {tCourse(`period.${item.accessPeriod.unit}`, { count: item.accessPeriod.count })}
+                {/* What this order was sold with, also when the course changed since. */}
+                {tCourse(`period.${(pay?.order.accessPeriod ?? item.accessPeriod).unit}`, {
+                  count: (pay?.order.accessPeriod ?? item.accessPeriod).count,
+                })}
               </p>
             </>
           }

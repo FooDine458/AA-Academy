@@ -37,7 +37,7 @@ export type LearningCourse = {
    * Why a started course cannot be opened any more. Progress is kept. `revoked` is only for access
    * that an Admin took away; every other one can be bought again.
    */
-  locked: "expired" | "pass_ended" | "refunded" | "revoked" | null;
+  locked: "expired" | "pass_ended" | "not_in_pass" | "refunded" | "revoked" | null;
   /** Lessons and quizzes together. */
   modules: { title: string; steps: number; stepsDone: number }[];
   /** Null when the course is completed or locked. */

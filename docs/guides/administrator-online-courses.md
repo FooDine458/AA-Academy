@@ -31,9 +31,17 @@ A course set to issue without approval does not wait for you. The screen mention
 
 **Revoke:** find the certificate under **Issued certificates**, choose **Revoke**, write the reason and choose **Revoke for good**. It then shows as revoked when checked. If you issue again, it gets a new number.
 
+## Price and access of a course
+
+1. Open **Online courses**, choose **Edit** on the course, then **Price and access**.
+2. Set the price in US dollars, how long access lasts after buying, and whether the learning pass includes the course.
+3. Choose **Save price and access**. It counts at once, without a review. **Save changes** at the top is for the lessons, not the price.
+
+People who already bought the course keep the access they paid for. If you take a course out of the pass, people who only have the pass can no longer open it. The free preview lesson cannot be changed here.
+
 ## Learning pass
 
 - The pass opens the courses marked as included, for as long as it is active. Other courses are bought one by one.
 - The student pays each month themselves. Nothing is charged automatically.
-- You cannot change the pass price, course prices or which courses are included on any screen yet. A course's **Price and access** tab only shows them.
+- You cannot change the pass price on any screen yet. Which courses are included is set for each course, see below.
 - In **Course access** the pass shows as **Learning pass**. You can extend or remove it, but not give it by hand. Be careful when removing it.

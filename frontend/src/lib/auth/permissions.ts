@@ -28,6 +28,7 @@ const permissions = {
   // Phase 3 (D42, proposed). A trainer only edits their own courses (API).
   "online.edit": ["trainer", "coordinator", "admin"],
   "online.review": ["coordinator", "admin"],
+  "online.sale": ["admin"], // price, access period and learning pass of an online course
   "access.manage": ["admin"],
   "accounts.manage": ["admin"],
   "system.manage": ["admin"],

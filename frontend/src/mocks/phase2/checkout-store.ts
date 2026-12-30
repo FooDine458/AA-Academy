@@ -68,6 +68,8 @@ export type StoredOrder = {
   /** Attempts, oldest first. Not found by `reference`: a join and its renewals share one. */
   paymentIds: string[];
   closed: boolean;
+  /** Online course: how long it opens. Stored like the price, so a later change never alters it. */
+  accessPeriod?: { count: number; unit: "day" | "month" };
   /** Set when there was nothing to pay: the course opened then, without a payment. */
   freeAt?: string;
 };

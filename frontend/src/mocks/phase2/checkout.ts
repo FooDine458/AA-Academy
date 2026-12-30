@@ -297,7 +297,7 @@ async function view(payToken: string): Promise<CheckoutOrder> {
   const order = (await ordersStore.read()).find((o) => o.payToken === payToken)!;
   const payment = await latest(order);
   const paymentStatus = statusOf(order, payment);
-  const { type, reference, title, courseCode, startsAt, quote } = order;
+  const { type, reference, title, courseCode, startsAt, accessPeriod = null, quote } = order;
   const open = paymentStatus === "pending";
   return {
     type,
@@ -305,6 +305,7 @@ async function view(payToken: string): Promise<CheckoutOrder> {
     title,
     courseCode,
     startsAt,
+    accessPeriod,
     quote,
     paymentStatus,
     payBy: open ? order.payBy : null,
